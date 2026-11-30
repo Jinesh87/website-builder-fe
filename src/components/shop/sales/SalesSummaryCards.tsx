@@ -58,6 +58,7 @@ const COMPARE_ROWS: { label: string; value: (totals: SalesChannelTotals) => stri
   { label: "Profit", value: (t) => formatInr(t.profitPaise) },
   { label: "Margin", value: margin },
   { label: "Discounts", value: (t) => formatInr(t.discountPaise) },
+  { label: "Delivery charges", value: (t) => formatInr(t.deliveryPaise ?? 0) },
   { label: "Cancelled", value: (t) => String(t.cancelledCount) },
   { label: "Returned", value: (t) => (t.returnedCount > 0 ? `${t.returnedCount} (${formatInr(t.returnedPaise)})` : "0") },
 ];

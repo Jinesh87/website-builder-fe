@@ -185,9 +185,12 @@ export const STYLE_SUPPORT: Record<string, Record<string, readonly StyleControl[
   },
   "product_detail": {
     "*": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "design=accordion": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "design=boutique": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
     "design=compact": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
     "design=editorial": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
     "design=gallery-focus": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "design=showroom": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
     "design=split": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
   },
   "products": {

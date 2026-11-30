@@ -311,16 +311,26 @@ export default function ShopOrderDetail({
             </div>
             <div>
               <dt className="text-xs font-medium text-ink-muted">Total</dt>
-              {order.discountPaise != null && order.discountPaise > 0 ? (
+              {(order.discountPaise ?? 0) > 0 || order.deliveryPaise > 0 ? (
                 <div className="mt-0.5 space-y-1 text-sm">
                   <div className="flex justify-between gap-4 text-ink-muted">
                     <span>Subtotal</span>
-                    <span className="tabular-nums">{formatInr(order.listAmountPaise ?? order.totalPaise + order.discountPaise)}</span>
+                    <span className="tabular-nums">
+                      {formatInr(order.listAmountPaise ?? order.totalPaise - order.deliveryPaise + (order.discountPaise ?? 0))}
+                    </span>
                   </div>
-                  <div className="flex justify-between gap-4 text-emerald-700">
-                    <span>{order.couponCode ? `Coupon ${order.couponCode}` : "Discount"}</span>
-                    <span className="tabular-nums">−{formatInr(order.discountPaise)}</span>
-                  </div>
+                  {(order.discountPaise ?? 0) > 0 && (
+                    <div className="flex justify-between gap-4 text-emerald-700">
+                      <span>{order.couponCode ? `Coupon ${order.couponCode}` : "Discount"}</span>
+                      <span className="tabular-nums">−{formatInr(order.discountPaise ?? 0)}</span>
+                    </div>
+                  )}
+                  {order.deliveryPaise > 0 && (
+                    <div className="flex justify-between gap-4 text-ink-muted">
+                      <span>{order.deliveryLabel || "Delivery"}</span>
+                      <span className="tabular-nums">{formatInr(order.deliveryPaise)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-4 font-semibold text-ink">
                     <span>Paid</span>
                     <span className="tabular-nums">{formatInr(order.totalPaise)}</span>

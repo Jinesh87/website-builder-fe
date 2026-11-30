@@ -671,7 +671,10 @@ export const SHOP_CSS = `
 .wb-shop-detail.is-split .wb-product-returns-body { display: grid; gap: 4px; }
 
 /* Thumbnail rail: thumbs | large photo | purchase card */
-.wb-shop-detail.is-gallery-focus .wb-product { grid-template-columns: minmax(0, 1fr) 360px; gap: 32px; }
+.wb-shop-detail.is-gallery-focus .wb-product { display: flex; flex-direction: column; align-items: stretch; gap: 40px; }
+.wb-shop-detail.is-gallery-focus .wb-product-rail-top {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 400px); gap: 32px; align-items: start;
+}
 .wb-shop-detail.is-gallery-focus .wb-product-gallery { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: start; gap: 16px; }
 .wb-shop-detail.is-gallery-focus .wb-product-gallery:has(.wb-product-thumbs[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .wb-shop-detail.is-gallery-focus .wb-product-hero { grid-column: -2; grid-row: 1; aspect-ratio: 4 / 3; padding: 6%; border-radius: 22px; }
@@ -684,12 +687,12 @@ export const SHOP_CSS = `
 }
 .wb-shop-detail.is-gallery-focus .wb-product-panel .wb-shop-title { font-size: 1.75rem; }
 .wb-shop-detail.is-gallery-focus .wb-product-panel .wb-product-buy {
-  padding: 14px 16px; border-radius: 14px;
+  gap: 16px; padding: 16px; border-radius: 14px;
   background: color-mix(in srgb, var(--wb-text) 5%, var(--wb-bg));
 }
 .wb-shop-detail.is-gallery-focus .wb-product-panel .wb-product-buy-meta { justify-content: space-between; width: 100%; }
 .wb-shop-detail.is-gallery-focus .wb-product-details {
-  grid-column: 1 / -1; max-width: 760px; padding-top: 28px;
+  max-width: 760px; padding-top: 28px;
   border-top: 1px solid color-mix(in srgb, var(--wb-text) 10%, transparent);
 }
 .wb-shop-detail.is-gallery-focus .wb-product-returns {
@@ -708,7 +711,21 @@ export const SHOP_CSS = `
 .wb-shop-detail.is-editorial .wb-product-heading .wb-shop-title { font-size: clamp(2.6rem, 6vw, 4.8rem); line-height: 1; letter-spacing: -0.04em; }
 .wb-shop-detail.is-editorial .wb-product-buy { align-items: center; }
 .wb-shop-detail.is-editorial .wb-product-buy-meta { justify-content: center; }
-.wb-shop-detail.is-editorial .wb-product-buy .wb-shop-actions { width: min(100%, 360px); }
+/* Purchase panel under the photo: choices left, buttons right, delivery and coupons below. */
+.wb-shop-detail.is-editorial .wb-product-purchase {
+  display: grid; gap: 20px; padding: clamp(20px, 2.4vw, 32px); border-radius: 22px;
+  border: 1px solid color-mix(in srgb, var(--wb-text) 10%, transparent);
+}
+.wb-shop-detail.is-editorial .wb-product-purchase-main {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px;
+}
+.wb-shop-detail.is-editorial .wb-product-options { flex-direction: row; flex-wrap: wrap; gap: 16px 36px; }
+.wb-shop-detail.is-editorial .wb-product-purchase .wb-product-buy { flex: 1 1 340px; max-width: 440px; align-items: stretch; }
+.wb-shop-detail.is-editorial .wb-product-purchase .wb-shop-actions { width: 100%; }
+.wb-shop-detail.is-editorial .wb-product-purchase .wb-shop-btn { padding: 0.85rem 1rem; font-size: 0.95rem; }
+.wb-shop-detail.is-editorial .wb-product-purchase-extras {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; align-items: start;
+}
 .wb-shop-detail.is-editorial .wb-product-gallery { align-items: center; }
 .wb-shop-detail.is-editorial .wb-product-hero { width: 100%; aspect-ratio: 16 / 8; padding: 4%; border-radius: 28px; }
 .wb-shop-detail.is-editorial .wb-product-thumbs { justify-content: center; }
@@ -741,23 +758,28 @@ export const SHOP_CSS = `
 }
 
 /* Quick view: one compact card */
-.wb-shop-detail.is-compact { max-width: 940px; margin-inline: auto; width: 100%; }
+.wb-shop-detail.is-compact { width: 100%; }
 .wb-shop-detail.is-compact .wb-product {
-  grid-template-columns: 340px minmax(0, 1fr); gap: 0; overflow: hidden;
+  grid-template-columns: minmax(340px, 1fr) minmax(0, 1fr); gap: 0; overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--wb-text) 10%, transparent); border-radius: 22px;
   background: var(--wb-bg); box-shadow: 0 22px 50px color-mix(in srgb, var(--wb-text) 9%, transparent);
 }
-.wb-shop-detail.is-compact .wb-product-gallery { height: 100%; padding: 22px; background: color-mix(in srgb, var(--wb-text) 5%, var(--wb-bg)); }
-.wb-shop-detail.is-compact .wb-product-hero { padding: 6%; background: transparent; }
+.wb-shop-detail.is-compact .wb-product { align-items: stretch; }
+.wb-shop-detail.is-compact .wb-product-gallery {
+  height: 100%; padding: 22px; background: color-mix(in srgb, var(--wb-text) 5%, var(--wb-bg));
+}
+/* The photo fills the whole left panel instead of sitting small at the top of it. */
+.wb-shop-detail.is-compact .wb-product-hero { flex: 1 1 auto; min-height: 320px; aspect-ratio: auto; padding: 4%; background: transparent; }
 .wb-shop-detail.is-compact .wb-product-thumbs { justify-content: center; gap: 8px; }
 .wb-shop-detail.is-compact .wb-product-thumb { width: 52px; height: 52px; padding: 5px; background: var(--wb-bg); }
-.wb-shop-detail.is-compact .wb-product-copy { gap: 16px; padding: 30px 32px; }
+.wb-shop-detail.is-compact .wb-product-copy { gap: 16px; padding: clamp(28px, 3vw, 44px); }
 .wb-shop-detail.is-compact .wb-product-heading .wb-shop-title { font-size: 1.6rem; }
 .wb-shop-detail.is-compact .wb-product-desc {
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 0.92rem;
 }
+/* One tinted buying box: price, options, then the buttons. */
 .wb-shop-detail.is-compact .wb-product-buy {
-  padding: 12px 16px; border-radius: 12px;
+  gap: 14px; padding: 16px; border-radius: 14px;
   background: color-mix(in srgb, var(--wb-text) 5%, var(--wb-bg));
 }
 .wb-shop-detail.is-compact .wb-product-buy-meta { justify-content: space-between; align-items: center; width: 100%; }
@@ -845,15 +867,18 @@ export const SHOP_CSS = `
   .wb-shop-list.is-showcase .wb-shop-filter-group { grid-column: 1 / -1; grid-row: 2; }
   .wb-shop-list.is-compact .wb-shop-grid, .wb-shop-list.is-compact .wb-shop-grid.is-2 { grid-template-columns: 1fr; }
   .wb-product,
-  .wb-shop-detail.is-gallery-focus .wb-product,
+  .wb-shop-detail.is-gallery-focus .wb-product-rail-top,
   .wb-shop-detail.is-compact .wb-product { grid-template-columns: minmax(0, 1fr); }
   .wb-shop-detail.is-split .wb-product-copy,
   .wb-shop-detail.is-gallery-focus .wb-product-panel { position: static; }
-  .wb-shop-detail.is-gallery-focus .wb-product-gallery { display: flex; }
+  /* Stacked: the photo fills the width (the desktop rail's align-items: start would shrink it to a stamp). */
+  .wb-shop-detail.is-gallery-focus .wb-product-gallery { display: flex; align-items: stretch; }
+  .wb-shop-detail.is-gallery-focus .wb-product-hero { width: 100%; }
   .wb-shop-detail.is-gallery-focus .wb-product-thumbs { flex-direction: row; flex-wrap: wrap; }
   .wb-shop-detail.is-gallery-focus .wb-product-thumb { width: 64px; height: 64px; }
   .wb-shop-detail.is-editorial .wb-product-hero { aspect-ratio: 4 / 3; }
   .wb-shop-detail.is-compact .wb-product-copy { padding: 22px; }
+  .wb-shop-detail.is-compact .wb-product-hero { min-height: 0; aspect-ratio: 1; }
 }
 @container wb-site (max-width: 520px) {
   .wb-shop-grid, .wb-shop-grid.is-2 { grid-template-columns: 1fr; }
@@ -864,5 +889,6 @@ export const SHOP_CSS = `
   .wb-shop-list.is-compact .wb-shop-subtitle { text-align: left; }
   .wb-shop-list.is-compact .wb-shop-grid, .wb-shop-list.is-compact .wb-shop-grid.is-2 { grid-template-columns: 1fr; }
   .wb-shop-detail.is-compact .wb-option { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .wb-shop-detail.is-editorial .wb-product-purchase .wb-product-buy { max-width: none; }
 }
 `;

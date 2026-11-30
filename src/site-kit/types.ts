@@ -1906,6 +1906,15 @@ export type ShopCatalogCoupon = {
   expiresAt: string | null;
 };
 
+/** The shop's public delivery rule. Mirrors the backend ShopDeliveryPublicRule. */
+export type ShopCatalogDelivery = {
+  enabled: boolean;
+  label: string;
+  flatFeePaise: number;
+  freeAbovePaise: number | null;
+  freeAfterCoupon: boolean;
+};
+
 export type ShopCatalog = {
   /** Present when the live shop (or editor bridge) can call shopper auth APIs. */
   websiteId?: string;
@@ -1921,6 +1930,8 @@ export type ShopCatalog = {
   returnGuidelines?: string[];
   /** Applicable coupons when rendering a product detail page. */
   coupons?: ShopCatalogCoupon[];
+  /** The shop's delivery charge (Shop → Delivery), for the product page delivery note. */
+  delivery?: ShopCatalogDelivery | null;
   products: ShopCatalogProduct[];
   /** Products hand-picked by featured strips on this page; a paged list may not include them. */
   picked?: ShopCatalogProduct[];
@@ -1980,7 +1991,7 @@ export type ProductsData = {
 };
 
 export type ProductDetailData = {
-  design?: "split" | "gallery-focus" | "editorial" | "compact";
+  design?: "split" | "gallery-focus" | "editorial" | "compact" | "accordion" | "showroom" | "boutique";
   backLabel?: string;
   backHref?: string;
   showDescription?: boolean;
@@ -1991,6 +2002,10 @@ export type ProductDetailData = {
   showReturnPolicy?: boolean;
   /** Shows active cart-wide and product coupons on the detail page. */
   showCoupons?: boolean;
+  /** Shows the delivery charge from Shop → Delivery near the price. Unset shows it. */
+  showDeliveryNote?: boolean;
+  /** Extra delivery line the shop adds, such as "Ships in 2–3 days". */
+  deliveryNote?: string;
 };
 
 /** Mirrors backend ACCOUNT_VARIANTS. Stored in site data, so values are only ever appended. */

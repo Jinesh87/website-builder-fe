@@ -5,9 +5,11 @@ export type SalesChannelTotals = {
   ordersCount: number;
   revenuePaise: number;
   discountPaise: number;
+  /** Delivery charges collected, inside revenuePaise. */
+  deliveryPaise: number;
   averagePaise: number;
   itemsSold: number;
-  /** Revenue without GST, after discounts. */
+  /** Goods revenue without GST, after discounts; delivery charges are not included. */
   netSalesPaise: number;
   /** Base price × quantity of items sold that have a base price. */
   costPaise: number;

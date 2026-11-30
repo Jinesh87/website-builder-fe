@@ -814,6 +814,7 @@ export const SECTION_DEFINITIONS: { [T in SectionType]: SectionDefinition<T> } =
         showCancellationPolicy: true,
         showReturnPolicy: true,
         showCoupons: true,
+        showDeliveryNote: true,
       }),
     },
     account: {
@@ -5395,6 +5396,30 @@ export const SECTION_PRESETS: SectionPreset[] = [
     category: "Shop",
     description: "Everything in one compact card: photo on the left, choices on the right.",
     create: () => createSection("product_detail", { data: { design: "compact" } }),
+  },
+  {
+    key: "shop-product-detail-accordion",
+    type: "product_detail",
+    label: "Product detail · Folding details",
+    category: "Shop",
+    description: "Photos with thumbnails, a sticky buying column, and description and policies in folding rows.",
+    create: () => createSection("product_detail", { data: { design: "accordion" } }),
+  },
+  {
+    key: "shop-product-detail-showroom",
+    type: "product_detail",
+    label: "Product detail · Showroom",
+    category: "Shop",
+    description: "A tall photo, bold buy panel, shop promises band, and buy buttons that stay on screen on phones.",
+    create: () => createSection("product_detail", { data: { design: "showroom" } }),
+  },
+  {
+    key: "shop-product-detail-boutique",
+    type: "product_detail",
+    label: "Product detail · Boutique",
+    category: "Shop",
+    description: "Quiet and spacious: a large display title, underlined options, square buttons and folding details.",
+    create: () => createSection("product_detail", { data: { design: "boutique" } }),
   },
   {
     key: "blog-detail-minimalist-editorial",

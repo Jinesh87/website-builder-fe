@@ -3346,6 +3346,9 @@ function ProductDetailForm({ data, onChange }: DataFormProps<ProductDetailData>)
           { value: "gallery-focus", label: "Thumbnail rail" },
           { value: "editorial", label: "Centered showcase" },
           { value: "compact", label: "Quick view card" },
+          { value: "accordion", label: "Clean with folding details" },
+          { value: "showroom", label: "Showroom (sticky buy bar on phones)" },
+          { value: "boutique", label: "Boutique" },
         ]}
       />
       <TextField label="Back link label" value={data.backLabel ?? ""} onChange={(backLabel) => onChange({ ...data, backLabel })} maxLength={80} />
@@ -3376,6 +3379,21 @@ function ProductDetailForm({ data, onChange }: DataFormProps<ProductDetailData>)
         onChange={(showCoupons) => onChange({ ...data, showCoupons })}
         hint="Lists active cart-wide and product coupons from Shop → Coupons."
       />
+      <CheckboxField
+        label="Show delivery note"
+        checked={data.showDeliveryNote !== false}
+        onChange={(showDeliveryNote) => onChange({ ...data, showDeliveryNote })}
+        hint="Shows the delivery charge and free-delivery amount from Shop → Delivery near the price."
+      />
+      {data.showDeliveryNote !== false && (
+        <TextField
+          label="Extra delivery note"
+          value={data.deliveryNote ?? ""}
+          onChange={(deliveryNote) => onChange({ ...data, deliveryNote })}
+          maxLength={160}
+          hint='Optional, such as "Ships in 2–3 working days". Shown under the delivery charge, or on its own when delivery is free.'
+        />
+      )}
     </FormGroup>
   );
 }

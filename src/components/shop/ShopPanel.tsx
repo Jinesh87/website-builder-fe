@@ -8,6 +8,7 @@ import { formatPaise } from "../../api/wallet.ts";
 import { websitesApi, type WebsiteDetail } from "../../api/websites.ts";
 import ShopCouponsPanel from "./ShopCouponsPanel.tsx";
 import ShopCustomersPanel from "./ShopCustomersPanel.tsx";
+import ShopDeliveryPanel from "./ShopDeliveryPanel.tsx";
 import ShopInvoiceTemplatePanel from "./ShopInvoiceTemplatePanel.tsx";
 import { ShopInventoryLogPanel, ShopInventoryPanel } from "./ShopInventoryPanel.tsx";
 import ShopOrderEmailsPanel from "./ShopOrderEmailsPanel.tsx";
@@ -47,6 +48,7 @@ type ShopSection =
   | "inventory"
   | "inventory-log"
   | "coupons"
+  | "delivery"
   | "razorpay"
   | "razorpay-logs";
 
@@ -58,6 +60,7 @@ const SHOP_SECTIONS: { id: ShopSection; label: string }[] = [
   { id: "orders", label: "Orders" },
   { id: "returns", label: "Returns" },
   { id: "coupons", label: "Coupons" },
+  { id: "delivery", label: "Delivery" },
   { id: "invoice-template", label: "Invoice template" },
   { id: "order-emails", label: "Order emails" },
   { id: "inventory", label: "Inventory" },
@@ -529,6 +532,7 @@ export default function ShopPanel({
         section === "orders" ||
         section === "returns" ||
         section === "coupons" ||
+        section === "delivery" ||
         section === "invoice-template" ||
         section === "order-emails" ||
         section === "inventory" ||
@@ -547,6 +551,7 @@ export default function ShopPanel({
       {section === "orders" && website.shopEnabled && <ShopOrdersPanel websiteId={website.id} />}
       {section === "returns" && website.shopEnabled && <ShopReturnsPanel websiteId={website.id} />}
       {section === "coupons" && website.shopEnabled && <ShopCouponsPanel websiteId={website.id} />}
+      {section === "delivery" && website.shopEnabled && <ShopDeliveryPanel websiteId={website.id} />}
       {section === "invoice-template" && website.shopEnabled && (
         <ShopInvoiceTemplatePanel
           websiteId={website.id}

@@ -21,6 +21,8 @@ type Props = {
   cartLabel?: string;
   /** false hides the Buy button, leaving one add-to-cart button. */
   showBuy?: boolean;
+  /** Text of the buy button; defaults to "Buy". */
+  buyLabel?: string;
 };
 
 type PendingAction = "add" | "buy";
@@ -46,6 +48,7 @@ export default function ShopCartActions({
   loginPromptVariant = "soft-card",
   cartLabel = "Cart",
   showBuy = true,
+  buyLabel = "Buy",
 }: Props) {
   const [busy, setBusy] = useState<"add" | "buy" | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text?: string } | null>(null);
@@ -267,7 +270,7 @@ export default function ShopCartActions({
             aria-disabled={!variantId || soldOut || undefined}
             onClick={interactive ? () => openQuantity("buy") : undefined}
           >
-            {busy === "buy" ? "Buying…" : "Buy"}
+            {busy === "buy" ? "Buying…" : buyLabel}
           </button>
           )}
         </div>
