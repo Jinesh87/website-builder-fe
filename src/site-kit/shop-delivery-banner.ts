@@ -3,7 +3,8 @@
  * (e.g. the ARA Shops template). Marks it looks for:
  * - `data-wb-delivery-banner` on a "Next delivery" banner, with `data-wb-delivery-next` on the text that
  *   shows the next open slot and `data-wb-delivery-slots` on the row of slot cards, redrawn as
- *   `<div class="past|next"><b>time</b><span>state</span></div>` from the shop's delivery slot settings;
+ *   `<div class="past|next"><b>time</b><span>state</span></div>` from the shop's delivery slot settings, and
+ *   `data-wb-delivery-note` on its sentence: "We deliver three times a day" follows the number of slots;
  * - `data-wb-shop-search` on a search form: submitting it opens /shop?q=…;
  * - `data-wb-cart-summary` on a cart button, with `data-wb-cart-summary-label` ("2 items · ₹378") and
  *   `data-wb-cart-summary-count` inside, filled from the shopper's cart (member or guest);
@@ -47,6 +48,13 @@ export const SHOP_DELIVERY_BANNER_SCRIPT = `(function(){
     node.appendChild(state);
     return node;
   }
+  var COUNT_WORDS=["","once","twice","three times","four times","five times","six times"];
+  function timesADay(count){ return COUNT_WORDS[count]||(count+" times"); }
+  function paintNote(node, count){
+    var text=String(node.textContent||"");
+    var next=text.replace(/(deliver(?:s)?\\s+)(once|twice|\\S+\\s+times)(\\s+a\\s+day)/i, function(_m, a, _b, c){ return a+timesADay(count)+c; });
+    if(next!==text) node.textContent=next;
+  }
   function paintBanners(banners, options){
     var slots=(options&&options.deliverySlots)||[];
     if(!slots.length) return;
@@ -58,6 +66,7 @@ export const SHOP_DELIVERY_BANNER_SCRIPT = `(function(){
       banner.querySelectorAll("[data-wb-delivery-next]").forEach(function(node){
         node.textContent=next?String(next.label):"No delivery slots open";
       });
+      banner.querySelectorAll("[data-wb-delivery-note]").forEach(function(node){ paintNote(node, daySlots.length); });
       banner.querySelectorAll("[data-wb-delivery-slots]").forEach(function(row){
         row.innerHTML="";
         daySlots.forEach(function(slot){
