@@ -5,6 +5,21 @@ export type ShopCategory = {
   name: string;
   slug: string;
   productCount: number;
+  /** Shelf heading on the site, e.g. "Fresh meat". */
+  group?: string | null;
+  /** Short line under the category tile, e.g. "8:00 AM". */
+  note?: string | null;
+  sortOrder?: number;
+  imageMediaId?: string | null;
+  imageUrl?: string | null;
+};
+
+export type ShopCategoryInput = {
+  name: string;
+  group?: string | null;
+  note?: string | null;
+  sortOrder?: number;
+  imageMediaId?: string | null;
 };
 
 export type ShopVariant = {
@@ -512,10 +527,10 @@ export const shopApi = {
       (data) => data.category,
     ),
 
-  updateCategory: (websiteId: string, categoryId: string, name: string) =>
+  updateCategory: (websiteId: string, categoryId: string, input: ShopCategoryInput) =>
     request<{ category: ShopCategory }>(`${base(websiteId)}/categories/${categoryId}`, {
       method: "PATCH",
-      body: { name },
+      body: input,
     }).then((data) => data.category),
 
   deleteCategory: (websiteId: string, categoryId: string) =>

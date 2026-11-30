@@ -303,11 +303,18 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
     const badgeCount = Math.max(0, data.badgeCount ?? 0);
     const wantedCategories = (data.categories ?? []).map((name) => name.trim().toLowerCase()).filter(Boolean);
     const onlyCategories = wantedCategories.length > 0 ? new Set(wantedCategories) : null;
+    // A shelf group (Shop → Category) wins once the shop has grouped its categories; until then the names above apply.
+    const wantedGroup = (data.categoryGroup ?? "").trim().toLowerCase();
+    const shopUsesGroups = live && listings.some((listing) => listing.product.categoryGroup);
+    const inRow = (listing: (typeof listings)[number]) =>
+      wantedGroup && shopUsesGroups
+        ? (listing.product.categoryGroup ?? "").trim().toLowerCase() === wantedGroup
+        : !onlyCategories || onlyCategories.has(listing.product.categoryName.trim().toLowerCase());
     const featured =
       picks.length > 0
         ? pickedCards
         : (live ? listings : FEATURED_SAMPLES.flatMap((product) => shopListings(product)))
-            .filter((listing) => !live || !onlyCategories || onlyCategories.has(listing.product.categoryName.trim().toLowerCase()))
+            .filter((listing) => !live || inRow(listing))
             .slice(0, featuredLimit(data.limit))
             .map((listing, index) => ({ listing, badge: index < badgeCount ? data.badgeLabel : undefined }));
     const single = data.cardButton === "single";

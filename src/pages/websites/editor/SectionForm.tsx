@@ -3282,6 +3282,15 @@ function ProductsForm({ data, onChange }: DataFormProps<ProductsData>) {
           maxLength={400}
         />
       )}
+      {data.design === "featured-grid" && !data.picks?.length && (
+        <TextField
+          label="Only this category group (optional)"
+          value={data.categoryGroup ?? ""}
+          onChange={(categoryGroup) => onChange({ ...data, categoryGroup })}
+          placeholder="e.g. Fresh meat (set groups in Shop → Category)"
+          maxLength={60}
+        />
+      )}
       <RichTextField label="Eyebrow" value={data.eyebrow ?? ""} onChange={(eyebrow) => onChange({ ...data, eyebrow })} maxLength={120} />
       <RichTextField label="Heading" value={data.title} onChange={(title) => onChange({ ...data, title })} maxLength={160} />
       <RichTextField multiline label="Intro" value={data.subtitle ?? ""} onChange={(subtitle) => onChange({ ...data, subtitle })} rows={3} maxLength={320} />

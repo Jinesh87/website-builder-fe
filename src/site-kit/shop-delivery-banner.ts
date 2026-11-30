@@ -6,7 +6,11 @@
  *   `<div class="past|next"><b>time</b><span>state</span></div>` from the shop's delivery slot settings;
  * - `data-wb-shop-search` on a search form: submitting it opens /shop?q=…;
  * - `data-wb-cart-summary` on a cart button, with `data-wb-cart-summary-label` ("2 items · ₹378") and
- *   `data-wb-cart-summary-count` inside, filled from the shopper's cart (member or guest).
+ *   `data-wb-cart-summary-count` inside, filled from the shopper's cart (member or guest);
+ * - `data-wb-category-groups` on a block of category tiles (`<section><div class="sec-h"><h2/><a/></div>
+ *   <div class="tiles"><a class="tile"><img/><b/><small/></a></div></section>`) and `data-wb-category-menu` on a
+ *   category menu row: both are rebuilt from Shop → Category (group, order, photo, note) once the shop has grouped
+ *   its categories; until then the design is left as it is.
  * It does nothing on pages without those marks.
  */
 export const SHOP_DELIVERY_BANNER_SCRIPT = `(function(){
@@ -112,11 +116,107 @@ export const SHOP_DELIVERY_BANNER_SCRIPT = `(function(){
       });
     }).catch(function(){}).then(function(){ cartLoading=null; });
   }
+  function make(tag, className, text){
+    var node=document.createElement(tag);
+    if(className) node.className=className;
+    if(text!=null) node.textContent=String(text);
+    return node;
+  }
+  /** Groups in site order; categories without a group go last under "More". */
+  function groupCategories(categories){
+    var order=[];
+    var byName={};
+    var loose=[];
+    categories.forEach(function(category){
+      var group=String(category.group||"").trim();
+      if(!group){ loose.push(category); return; }
+      var key=group.toLowerCase();
+      if(!byName[key]){ byName[key]={ name:group, items:[] }; order.push(byName[key]); }
+      byName[key].items.push(category);
+    });
+    if(!order.length) return [];
+    if(loose.length) order.push({ name:"More", items:loose });
+    return order;
+  }
+  function categoryHref(category){ return siteHref("/shop?cat="+encodeURIComponent(String(category.name))); }
+  function paintCategoryGroups(groups){
+    document.querySelectorAll("[data-wb-category-groups]").forEach(function(box){
+      // Keep the design's own photos (by category name) for categories that have no photo yet.
+      var designPhotos={};
+      box.querySelectorAll("a").forEach(function(tile){
+        var label=tile.querySelector("b");
+        var img=tile.querySelector("img");
+        if(label&&img) designPhotos[String(label.textContent||"").trim().toLowerCase()]=img.getAttribute("src");
+      });
+      var sample=box.querySelector("section");
+      var sectionClass=sample?sample.className:"sec";
+      var headClass=(box.querySelector(".sec-h")||{}).className||"sec-h";
+      var tilesClass=(box.querySelector(".tiles")||{}).className||"tiles";
+      var tileClass=(box.querySelector(".tile")||{}).className||"tile";
+      box.innerHTML="";
+      groups.forEach(function(group){
+        var section=make("section", sectionClass);
+        var head=make("div", headClass);
+        head.appendChild(make("h2", "", group.name));
+        var all=make("a", "", "See all");
+        all.href=group.items.length===1?categoryHref(group.items[0]):siteHref("/shop");
+        head.appendChild(all);
+        section.appendChild(head);
+        var tiles=make("div", tilesClass);
+        group.items.forEach(function(category){
+          var tile=make("a", tileClass);
+          tile.href=categoryHref(category);
+          var src=category.imageUrl||designPhotos[String(category.name).trim().toLowerCase()];
+          if(src){
+            var img=document.createElement("img");
+            img.src=src;
+            img.alt=String(category.name);
+            img.loading="lazy";
+            tile.appendChild(img);
+          }
+          tile.appendChild(make("b", "", category.name));
+          if(category.note) tile.appendChild(make("small", "", category.note));
+          tiles.appendChild(tile);
+        });
+        section.appendChild(tiles);
+        box.appendChild(section);
+      });
+      box.setAttribute("data-wb-category-ready","1");
+    });
+  }
+  function paintCategoryMenus(groups){
+    document.querySelectorAll("[data-wb-category-menu]").forEach(function(menu){
+      var groupClass=(menu.querySelector("span")||{}).className||"grp";
+      menu.innerHTML="";
+      groups.forEach(function(group){
+        menu.appendChild(make("span", groupClass, group.name+":"));
+        group.items.forEach(function(category){
+          var link=make("a", "", category.name);
+          link.href=categoryHref(category);
+          menu.appendChild(link);
+        });
+      });
+      menu.setAttribute("data-wb-category-ready","1");
+    });
+  }
+  function categories(id){
+    if(!document.querySelector("[data-wb-category-groups],[data-wb-category-menu]")) return;
+    fetch(apiBase()+"/shop/"+encodeURIComponent(id)+"/auth/categories", { credentials:"include", cache:"no-store" })
+      .then(function(response){ return response.ok?response.json():null; })
+      .then(function(json){
+        var groups=groupCategories((json&&json.categories)||[]);
+        if(!groups.length) return;
+        paintCategoryGroups(groups);
+        paintCategoryMenus(groups);
+      })
+      .catch(function(){});
+  }
   function run(){
     searchForms();
     var id=websiteId();
     if(!id) return;
     banners(id);
+    categories(id);
     cartSummaries(id);
     document.addEventListener("wb:cart-changed", function(){ setTimeout(function(){ cartSummaries(id); }, 150); });
     window.addEventListener("pageshow", function(){ cartSummaries(id); });

@@ -1884,6 +1884,8 @@ export type ShopCatalogProduct = {
   slug: string;
   description: string | null;
   categoryName: string;
+  /** The category's shelf group (Shop → Category), e.g. "Fresh meat". */
+  categoryGroup?: string;
   gstPercent?: number;
   priceIncludesGst?: boolean;
   /** Effective return window in days. Null = returns not offered for this product. */
@@ -1956,6 +1958,9 @@ export type ProductsData = {
   cardStyle?: "standard" | "fresh";
   /** "featured-grid" without picks: only products in these categories (by name). Empty = all categories. */
   categories?: string[];
+  /** "featured-grid" without picks: only products whose category is in this shelf group (Shop → Category).
+   * Falls back to `categories` when the shop has not grouped its categories. */
+  categoryGroup?: string;
   /** Style of the guest login popup shown when Cart/Buy is clicked while signed out. */
   cartLoginPromptVariant?: "soft-card" | "minimal" | "glass" | "split";
   eyebrow?: string;
