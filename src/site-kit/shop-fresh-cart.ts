@@ -61,9 +61,19 @@ export const SHOP_FRESH_CART_SCRIPT = `(function(){
     back.type="button";
     var shopLink=make("a","wb-fc-link","Continue shopping");
     shopLink.href=siteHref("/shop");
+    // The side menu is hidden in this layout, so link to the other account panels here.
+    var links=make("div","wb-fc-links");
+    var ordersLink=make("button","wb-fc-link wb-fc-orders","My orders");
+    ordersLink.type="button";
+    ordersLink.addEventListener("click", function(){
+      var tab=root.querySelector('[data-wb-account-tab="orders"]');
+      if(tab) tab.click();
+    });
+    links.appendChild(ordersLink);
+    links.appendChild(shopLink);
     titleRow.appendChild(title);
     titleRow.appendChild(back);
-    titleRow.appendChild(shopLink);
+    titleRow.appendChild(links);
     head.appendChild(steps);
     head.appendChild(titleRow);
     // Guests can still log in (saved addresses, order history) even though guest checkout is on.

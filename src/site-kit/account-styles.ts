@@ -860,6 +860,7 @@ a.wb-acct-row-cancel, a.wb-acct-row-return, a.wb-acct-row-invoice { text-decorat
 .wb-fc-count { font-size: 0.95rem; font-weight: 500; color: var(--wb-muted); }
 .wb-fc-link { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--wb-acct-accent, var(--wb-primary)); cursor: pointer; text-decoration: none; }
 .wb-fc-link:hover { text-decoration: underline; }
+.wb-fc-links { display: inline-flex; align-items: center; gap: 18px; }
 .wb-acct-cart-fresh .wb-acct-panel-cart > .wb-fc-note {
   margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 13.5px; color: var(--wb-text);
   background: color-mix(in srgb, var(--wb-acct-accent, var(--wb-primary)) 9%, #fff);
@@ -919,7 +920,7 @@ a.wb-acct-row-cancel, a.wb-acct-row-return, a.wb-acct-row-invoice { text-decorat
 /* Which step shows what */
 .wb-acct-cart-fresh[data-wb-fc-step="cart"] .wb-fc-checkout,
 .wb-acct-cart-fresh[data-wb-fc-step="cart"] .wb-acct-bill [data-wb-account-pay],
-.wb-acct-cart-fresh[data-wb-fc-step="cart"] .wb-fc-head button.wb-fc-link,
+.wb-acct-cart-fresh[data-wb-fc-step="cart"] .wb-fc-head button.wb-fc-link:not(.wb-fc-orders),
 .wb-acct-cart-fresh[data-wb-fc-step="pay"] .wb-acct-panel-cart > .wb-acct-list,
 .wb-acct-cart-fresh[data-wb-fc-step="pay"] .wb-acct-panel-cart > .wb-fc-note,
 .wb-acct-cart-fresh[data-wb-fc-step="pay"] .wb-acct-panel-cart > .wb-fc-more,
