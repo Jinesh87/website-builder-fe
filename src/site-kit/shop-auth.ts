@@ -3546,6 +3546,125 @@ export const SHOP_CART_SCRIPT = `(function(){
       setBusy(button, false);
     }
   }
+  // Fresh cards (grocery templates): "Add" puts 1 in the cart at once and turns into a − qty + stepper.
+  var freshCarts={};
+  function freshCard(node){ return node.closest&&node.closest(".wb-shop-fresh-card"); }
+  function freshLoad(id, guest){
+    return shopFetch(id, "/cart", { method:"GET" }).then(function(response){
+      if(response.ok) return response.json().then(function(json){ return { items:json.cartItems||[], guest:false }; });
+      if(response.status===401 && guest){
+        return shopFetch(id, "/guest/cart", { method:"GET" }).then(function(guestResponse){
+          if(!guestResponse.ok) return { items:[], guest:true };
+          return guestResponse.json().then(function(json){ return { items:json.cartItems||[], guest:true }; });
+        });
+      }
+      return { items:[], guest:false, signedOut:response.status===401 };
+    }).catch(function(){ return { items:[], guest:false }; });
+  }
+  function freshPaint(id){
+    var state=freshCarts[id];
+    if(!state) return;
+    var byVariant={};
+    var total=0;
+    state.items.forEach(function(item){ byVariant[item.variantId]=item; total+=Number(item.quantity)||0; });
+    document.querySelectorAll('[data-wb-shop-website="'+id+'"] .wb-shop-fresh-card [data-wb-cart-action="add"]').forEach(function(button){
+      var item=byVariant[button.getAttribute("data-wb-variant-id")||""];
+      var foot=button.closest(".wb-shop-actions")||button.parentNode;
+      var stepper=foot.querySelector("[data-wb-fresh-stepper]");
+      if(!item){
+        button.hidden=false;
+        if(stepper) stepper.remove();
+        return;
+      }
+      button.hidden=true;
+      if(!stepper){
+        stepper=document.createElement("div");
+        stepper.className="wb-fresh-stepper";
+        stepper.setAttribute("data-wb-fresh-stepper","");
+        stepper.innerHTML='<button type="button" data-wb-fresh-step="-1" aria-label="Remove one">−</button>'+
+          '<span data-wb-fresh-qty aria-live="polite"></span>'+
+          '<button type="button" data-wb-fresh-step="1" aria-label="Add one">+</button>';
+        button.parentNode.insertBefore(stepper, button.nextSibling);
+      }
+      stepper.querySelector("[data-wb-fresh-qty]").textContent=String(item.quantity);
+      var plus=stepper.querySelector('[data-wb-fresh-step="1"]');
+      if(plus) plus.disabled=Number(item.quantity)>=qtyCap(button);
+    });
+    document.querySelectorAll('[data-wb-shop][data-wb-shop-website="'+id+'"]').forEach(function(root){
+      if(root.querySelector("[data-wb-shop-cart-link]")) setCartLink(root, total);
+    });
+  }
+  function freshInit(){
+    var seen={};
+    document.querySelectorAll('.wb-shop-fresh-card [data-wb-cart-action="add"]').forEach(function(button){
+      var id=websiteId(button);
+      if(!id||seen[id]) return;
+      seen[id]=1;
+      freshLoad(id, guestCheckoutEnabled(button)).then(function(state){ freshCarts[id]=state; freshPaint(id); });
+    });
+  }
+  async function freshStep(button, delta){
+    var id=websiteId(button);
+    var variantId=button.getAttribute("data-wb-variant-id")||"";
+    if(!id||!variantId){ showMessage(button, "Shop is not connected yet.", "error"); return; }
+    var foot=button.closest(".wb-shop-actions")||button.parentNode;
+    var stepper=foot.querySelector("[data-wb-fresh-stepper]");
+    var lock=stepper||button;
+    if(lock.getAttribute("data-busy")) return;
+    lock.setAttribute("data-busy","1");
+    showMessage(button, "", "");
+    try{
+      var state=freshCarts[id]||await freshLoad(id, guestCheckoutEnabled(button));
+      if(state.signedOut && !guestCheckoutEnabled(button)){
+        var modal=loginModal(button);
+        if(modal) modal.setAttribute("data-variant", loginVariant(button));
+        openModal(modal);
+        return;
+      }
+      var prefix=state.guest?"/guest/cart":"/cart";
+      var item=state.items.filter(function(row){ return row.variantId===variantId; })[0];
+      var response;
+      if(delta>0){
+        if(item && Number(item.quantity)>=qtyCap(button)){ showMessage(button, "No more in stock.", "error"); return; }
+        response=await shopFetch(id, prefix, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ variantId:variantId, quantity:1 }) });
+        if(response.status===401 && !state.guest && guestCheckoutEnabled(button)){
+          prefix="/guest/cart";
+          response=await shopFetch(id, prefix, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ variantId:variantId, quantity:1 }) });
+        } else if(response.status===401){
+          var login=loginModal(button);
+          if(login) login.setAttribute("data-variant", loginVariant(button));
+          openModal(login);
+          return;
+        }
+      } else if(item){
+        response=Number(item.quantity)<=1
+          ? await shopFetch(id, prefix+"/"+encodeURIComponent(item.id), { method:"DELETE" })
+          : await shopFetch(id, prefix+"/"+encodeURIComponent(item.id), { method:"PATCH", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ quantity:Number(item.quantity)-1 }) });
+      } else {
+        return;
+      }
+      if(!response.ok){
+        var json=await response.json().catch(function(){ return {}; });
+        showMessage(button, (json.error&&json.error.message)||"Could not update the cart.", "error");
+        return;
+      }
+      freshCarts[id]=await freshLoad(id, prefix==="/guest/cart"||guestCheckoutEnabled(button));
+      freshPaint(id);
+      try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ added:delta } })); }catch(_e){}
+    }catch(_e){
+      showMessage(button, "Can't reach the server. Try again.", "error");
+    }finally{
+      lock.removeAttribute("data-busy");
+    }
+  }
+  document.addEventListener("click", function(event){
+    var step=event.target&&event.target.closest&&event.target.closest("[data-wb-fresh-step]");
+    if(!step) return;
+    event.preventDefault();
+    var foot=step.closest(".wb-shop-actions")||step.parentNode.parentNode;
+    var add=foot.querySelector('[data-wb-cart-action="add"]');
+    if(add) freshStep(add, Number(step.getAttribute("data-wb-fresh-step")));
+  });
   document.addEventListener("click", function(event){
     var wish=event.target&&event.target.closest&&event.target.closest("[data-wb-wishlist-toggle]");
     if(wish){
@@ -3613,10 +3732,12 @@ export const SHOP_CART_SCRIPT = `(function(){
       showMessage(button, "This item is out of stock.", "error");
       return;
     }
+    if(!wantsBuy && freshCard(button)){ freshStep(button, 1); return; }
     askQuantity(button, wantsBuy);
   });
   document.querySelectorAll("[data-wb-wishlist-toggle]").forEach(function(button){ setWishlistButton(button, false); });
   refreshCartLinks();
+  freshInit();
   document.querySelectorAll("[data-wb-shop-website]").forEach(function(root){
     var id=root.getAttribute("data-wb-shop-website");
     if(id) refreshWishlist(id);

@@ -904,6 +904,19 @@ export const SHOP_CSS = `
   color: var(--wb-primary); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; text-decoration: none;
 }
 .wb-shop-fresh-foot .wb-shop-btn.is-cart:hover, .wb-shop-fresh-add:hover { background: var(--wb-primary); color: #fff; }
+.wb-shop-fresh-foot .wb-shop-btn[hidden] { display: none !important; }
+.wb-fresh-stepper {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 10px;
+  background: var(--wb-primary); color: #fff; font-weight: 700;
+}
+.wb-fresh-stepper button {
+  width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: inherit;
+  font: inherit; font-size: 17px; line-height: 1; cursor: pointer;
+}
+.wb-fresh-stepper button:hover:not(:disabled) { background: rgba(255,255,255,.16); }
+.wb-fresh-stepper button:disabled { opacity: .45; cursor: not-allowed; }
+.wb-fresh-stepper [data-wb-fresh-qty] { min-width: 22px; text-align: center; font-size: 14px; }
+.wb-fresh-stepper[data-busy] { opacity: .7; }
 @media (max-width: 640px) {
   .wb-shop.is-fresh .wb-shop-featured-grid, .wb-shop.is-fresh .wb-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .wb-shop-featured.is-fresh .wb-shop-featured-head { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; }
