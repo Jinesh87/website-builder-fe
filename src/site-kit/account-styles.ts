@@ -165,6 +165,15 @@ export const ACCOUNT_CSS = `
 }
 .wb-acct-cart-discount[hidden] { display: none !important; }
 .wb-acct-cart-discount strong { color: #15803d; font-weight: 600; }
+.wb-acct-cart-delivery, .wb-acct-cart-delivery-note {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 4px 14px 0;
+  font-size: 0.88rem; color: var(--wb-muted);
+}
+.wb-acct-cart-delivery[hidden], .wb-acct-cart-delivery-note[hidden], .wb-acct-cart-total.is-pay-total[hidden] { display: none !important; }
+.wb-acct-cart-delivery strong { color: inherit; font-weight: 600; }
+.wb-acct-cart-delivery.is-free strong { color: #15803d; }
+.wb-acct-cart-delivery-note { font-size: 0.8rem; padding-top: 2px; }
+.wb-acct-cart-total.is-pay-total { margin-top: 8px; font-weight: 600; }
 .wb-acct-button.is-pay {
   width: 100%; justify-content: center; background: var(--wb-acct-accent); color: var(--wb-acct-on-accent);
   border: 0; cursor: pointer;

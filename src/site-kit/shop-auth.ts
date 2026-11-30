@@ -1,3 +1,5 @@
+import { SHOP_DELIVERY_JS } from "./shop-delivery-script.ts";
+
 export type ShopCustomer = {
   id: string;
   websiteId: string;
@@ -69,6 +71,10 @@ export type ShopOrderDetail = ShopOrderSummary & {
   cancelReason: string | null;
   returnReason: string | null;
   shippingAddress?: ShopOrderShippingAddress | null;
+  discountPaise?: number;
+  couponCode?: string | null;
+  deliveryPaise?: number;
+  deliveryLabel?: string | null;
   paidAt: string | null;
   /** True when payment was captured and an invoice can be downloaded. */
   canDownloadInvoice?: boolean;
@@ -84,6 +90,9 @@ export type ShopCheckoutSession = {
   currency: string;
   businessName: string;
   prefill: { name: string; email?: string; contact?: string };
+  /** Delivery charge inside amountPaise (0 = free). */
+  deliveryPaise?: number;
+  deliveryLabel?: string | null;
 };
 
 export type ShopCartItemSummary = {
@@ -854,6 +863,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
     if(root.__wbCheckoutOptions && root.__wbSlotBase) loadSlotStock(root, root.__wbSlotBase);
     var wishlist=account.wishlistItems||[];
     var addresses=account.addresses||[];
+    if(account.delivery!==undefined) wbSetDeliveryRule(root, account.delivery);
     setText(root, "fullName", customer.fullName||"");
     setText(root, "email", customer.email||"");
     setText(root, "initials", initials(customer.fullName));
@@ -1000,6 +1010,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
     var discountPaise=Number(root.getAttribute("data-wb-coupon-discount")||0);
     var displayTotal=discountPaise>0?Math.max(0,total-discountPaise):total;
     setText(root, "cartTotal", money(displayTotal));
+    wbRenderCartDelivery(root, displayTotal, cart.length>0, total);
     var discountRow=root.querySelector("[data-wb-account-cart-discount]");
     if(discountRow){
       if(discountPaise>0){
@@ -1390,6 +1401,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
     if(!(opts&&opts.skipUrl)) syncPanelUrl(name);
   }
 ${ORDER_TIMELINE_JS}
+${SHOP_DELIVERY_JS}
     function themeModal(modal, fromRoot){
       var site=(fromRoot&&fromRoot.closest&&fromRoot.closest(".wb-site"))||document.querySelector(".wb-site");
       var styleText=site&&site.getAttribute("style");
@@ -1420,6 +1432,8 @@ ${ORDER_TIMELINE_JS}
         modal.setAttribute("data-wb-account-order-modal","");
         var items=(order.items||[]).map(function(item){
           return '<div class="wb-acct-order-item"><div><strong>'+String(item.productName||"Item")+"</strong><span> · "+String(item.variantName||"")+" · Qty "+String(item.quantity||1)+'</span></div><strong>'+money(item.lineTotalPaise)+"</strong></div>";
+        }).join("")+wbOrderExtraLines(order).map(function(line){
+          return '<div class="wb-acct-order-item"><div><strong>'+wbDeliveryEsc(line.label)+"</strong></div><strong>"+wbDeliveryEsc(line.amount)+"</strong></div>";
         }).join("");
         var status=String(order.status||"pending");
         var badgesHtml='<div class="wb-acct-badges"><span class="wb-acct-badge is-'+status+'">'+status+"</span>";
@@ -1953,7 +1967,10 @@ ${ORDER_TIMELINE_JS}
             setText(root, "cartDiscount", "−"+money(discount));
           } else discountRow.setAttribute("hidden","");
         }
-        if(preview.finalAmountPaise!=null) setText(root, "cartTotal", money(preview.finalAmountPaise));
+        if(preview.finalAmountPaise!=null){
+          setText(root, "cartTotal", money(preview.finalAmountPaise));
+          wbRenderCartDelivery(root, preview.finalAmountPaise, true, Number(preview.finalAmountPaise)+discount);
+        }
       }).catch(function(){
         if(applyBtn){ applyBtn.disabled=false; applyBtn.textContent="Apply"; }
         clearAppliedCoupon(root);
@@ -2535,7 +2552,8 @@ ${ORDER_TIMELINE_JS}
         };
         var items=(cartResult.ok&&cartResult.json&&cartResult.json.cartItems)||[];
         cartItemCount=items.length;
-        fill(root, { customer:customer, orders:guestOrders, cartItems:items, wishlistItems:guestWishlist, addresses:guestAddresses });
+        var guestDelivery=cartResult.ok&&cartResult.json?cartResult.json.delivery:undefined;
+        fill(root, { customer:customer, orders:guestOrders, cartItems:items, wishlistItems:guestWishlist, addresses:guestAddresses, delivery:guestDelivery });
         renderGuestOrders();
         renderGuestAddressShell();
         return items;
@@ -3984,6 +4002,7 @@ export const SHOP_GUEST_CHECKOUT_SCRIPT = `(function(){
   var root=document.querySelector("[data-wb-shop-website][data-wb-shop-guest='1']");
   var websiteId=root&&root.getAttribute("data-wb-shop-website");
   if(!websiteId) return;
+${SHOP_DELIVERY_JS}
   function money(paise){
     try{ return new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format((Number(paise)||0)/100); }
     catch(_e){ return "₹"+((Number(paise)||0)/100).toFixed(2); }
@@ -4051,11 +4070,32 @@ export const SHOP_GUEST_CHECKOUT_SCRIPT = `(function(){
       var items=result.json.cartItems||[];
       if(!items.length){ summary.textContent="Your cart is empty."; form.hidden=true; return; }
       var total=0;
-      var lines=items.map(function(item){
-        total+=Number(item.pricePaise||0)*Number(item.quantity||1);
-        return item.productName+" × "+item.quantity+" — "+money(Number(item.pricePaise||0)*Number(item.quantity||1));
+      summary.textContent="";
+      items.forEach(function(item){
+        var line=Number(item.pricePaise||0)*Number(item.quantity||1);
+        total+=line;
+        var row=document.createElement("div");
+        row.textContent=item.productName+" × "+item.quantity+" — "+money(line);
+        summary.appendChild(row);
       });
-      summary.innerHTML=lines.map(function(line){ return "<div>"+line+"</div>"; }).join("")+"<strong style='display:block;margin-top:8px'>Total "+money(total)+"</strong>";
+      // Coupons are checked when payment starts, so this shows the total before any coupon.
+      var rule=result.json.delivery||null;
+      var quote=wbQuoteDelivery(rule, total);
+      if(rule && rule.enabled && Number(rule.flatFeePaise)>0){
+        var deliveryRow=document.createElement("div");
+        deliveryRow.textContent=quote.label+" — "+(quote.fee>0?money(quote.fee):"Free");
+        summary.appendChild(deliveryRow);
+        if(quote.addForFree>0){
+          var hint=document.createElement("div");
+          hint.style.cssText="font-size:12px;opacity:.75";
+          hint.textContent="Add "+money(quote.addForFree)+" more for free delivery.";
+          summary.appendChild(hint);
+        }
+      }
+      var totalRow=document.createElement("strong");
+      totalRow.style.cssText="display:block;margin-top:8px";
+      totalRow.textContent="Total "+money(total+quote.fee);
+      summary.appendChild(totalRow);
     })
     .catch(function(){ summary.textContent="Can't reach the server."; });
   form.addEventListener("submit", function(event){
@@ -4175,6 +4215,7 @@ export const SHOP_TRACK_SCRIPT = `(function(){
     try{ return d.toLocaleDateString("en-IN",{ day:"numeric", month:"short", year:"numeric" }); }catch(_e){ return ""; }
   }
 ${ORDER_TIMELINE_JS}
+${SHOP_DELIVERY_JS}
   // Opens the tracking popup on the current page.
   function openTrack(token, startAction){
   if(!token) return false;
@@ -4251,6 +4292,9 @@ ${ORDER_TIMELINE_JS}
         "</div>"+
         '<div class="wb-order-track-item-price">'+esc(money(item.lineTotalPaise))+"</div>"+
       "</li>";
+    }).join("")+wbOrderExtraLines(order).map(function(line){
+      return '<li class="wb-order-track-item"><div class="wb-order-track-item-main"><strong>'+esc(line.label)+"</strong></div>"+
+        '<div class="wb-order-track-item-price">'+esc(line.amount)+"</div></li>";
     }).join("");
     body.innerHTML=
       (notice?'<p class="wb-order-track-notice">'+esc(notice)+"</p>":"")+

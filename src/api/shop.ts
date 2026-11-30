@@ -355,6 +355,9 @@ export type ShopOrder = {
   couponCode: string | null;
   listAmountPaise: number | null;
   discountPaise: number | null;
+  /** Delivery charge inside totalPaise (0 = free or none). */
+  deliveryPaise: number;
+  deliveryLabel: string | null;
   /** The shop account, or a POS walk-in (`walkIn`, no id, email/phone only if the cashier typed them). */
   customer: {
     id: string | null;

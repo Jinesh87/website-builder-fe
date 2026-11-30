@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Copy } from "lucide-react";
 import { parseRichText, SectionShell } from "../primitives.tsx";
 import ShopCartActions from "../ShopCartActions.tsx";
+import ProductDeliveryNote, { SAMPLE_DELIVERY } from "../product-delivery-note.tsx";
+import { isMoreProductDesign, moreProductLayout } from "./product-detail-more-layouts.tsx";
 import { coverImage, formatInr, shopCancelPolicyText, shopReturnPolicyText, SHOP_DETAIL_SCRIPT, useShopCatalog } from "../shop-catalog.tsx";
 import { SHOP_CART_SCRIPT, SHOP_TRACK_SCRIPT } from "../shop-auth.ts";
 import { useStaticRender } from "../render-mode.tsx";
@@ -9,6 +11,7 @@ import type {
   ProductDetailData,
   SectionOf,
   ShopCatalogCoupon,
+  ShopCatalogDelivery,
   ShopCatalogProduct,
   ShopCatalogVariant,
 } from "../types.ts";
@@ -127,6 +130,22 @@ function comboOut(variants: ShopCatalogProduct["variants"], selected: ShopCatalo
   return !!exact && exact.quantity <= 0;
 }
 
+/** Facts for the highlight chips, only from what the shop really has switched on. */
+function productHighlights(
+  product: ShopCatalogProduct,
+  cancelPolicy: string | null,
+  delivery: ShopCatalogDelivery | null | undefined,
+): string[] {
+  const items: string[] = [];
+  if (delivery?.enabled && delivery.flatFeePaise > 0 && delivery.freeAbovePaise) {
+    items.push(`Free delivery from ${formatInr(delivery.freeAbovePaise)}`);
+  }
+  if (product.returnDays && product.returnDays > 0) items.push(`${product.returnDays}-day returns`);
+  if (cancelPolicy) items.push("Easy cancellation");
+  items.push("Secure online payment");
+  return items;
+}
+
 export default function ProductDetailSection({ section }: { section: SectionOf<"product_detail"> }) {
   const data = section.data as ProductDetailData;
   const catalog = useShopCatalog();
@@ -150,6 +169,7 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
   const showCancellationPolicy = data.showCancellationPolicy !== false;
   const showReturnPolicy = data.showReturnPolicy !== false;
   const showCoupons = data.showCoupons !== false;
+  const showDeliveryNote = data.showDeliveryNote !== false;
   const coupons = showCoupons
     ? live
       ? (catalog?.coupons ?? []).filter((coupon) => {
@@ -203,6 +223,14 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
     : [];
 
   const design = data.design || "split";
+  const loginVariant =
+    design === "editorial" || design === "boutique"
+      ? "minimal"
+      : design === "compact"
+        ? "glass"
+        : design === "gallery-focus" || design === "showroom"
+          ? "split"
+          : "soft-card";
 
   const renderProduct = (product: ShopCatalogProduct, selected: ShopCatalogVariant) => {
     const hasDescription = showDescription && !!product.description;
@@ -277,16 +305,18 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
         <h2 className="wb-shop-title">{parseRichText(product.name)}</h2>
       </header>
     );
-    const buy = (
-      <div className="wb-product-buy">
-        <div className="wb-product-buy-meta">
-          <p className="wb-product-price" data-wb-price="">{formatInr(selected.pricePaise)}</p>
-          {showStock && (
-            <p className={`wb-product-stock${selected.quantity > 0 ? "" : " is-out"}`} data-wb-stock="">
-              {selected.quantity > 0 ? `${selected.quantity} in stock` : "Out of stock"}
-            </p>
-          )}
-        </div>
+    const priceMeta = (
+      <div className="wb-product-buy-meta">
+        <p className="wb-product-price" data-wb-price="">{formatInr(selected.pricePaise)}</p>
+        {showStock && (
+          <p className={`wb-product-stock${selected.quantity > 0 ? "" : " is-out"}`} data-wb-stock="">
+            {selected.quantity > 0 ? `${selected.quantity} in stock` : "Out of stock"}
+          </p>
+        )}
+      </div>
+    );
+    const moreDesign = isMoreProductDesign(design);
+    const cartActions = (
         <ShopCartActions
           variantId={selected.id}
           websiteId={websiteId}
@@ -297,10 +327,19 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
           stockMax={selected.quantity}
           stockBadge={!showStock}
           interactive={interactive}
-          loginPromptVariant={design === "editorial" ? "minimal" : design === "compact" ? "glass" : design === "gallery-focus" ? "split" : "soft-card"}
+          loginPromptVariant={loginVariant}
+          {...(moreDesign || design !== "split" ? { cartLabel: "Add to cart", buyLabel: "Buy now" } : {})}
         />
+    );
+    const buy = (
+      <div className="wb-product-buy">
+        {priceMeta}
+        {cartActions}
       </div>
     );
+    const deliveryNote = showDeliveryNote ? (
+      <ProductDeliveryNote delivery={live ? catalog?.delivery : SAMPLE_DELIVERY} design={design} note={data.deliveryNote} />
+    ) : null;
     const couponOffers =
       coupons.length > 0 ? (
         <details className="wb-product-coupons" aria-label="Available coupons">
@@ -463,17 +502,38 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
     const hasCopyDetails = hasDescription || !!cancelPolicy;
 
     let layout;
-    if (design === "gallery-focus") {
+    if (moreDesign) {
+      layout = moreProductLayout(design, {
+        gallery,
+        heading,
+        price: priceMeta,
+        actions: <div className="wb-product-buy wb-product-actions">{cartActions}</div>,
+        options,
+        deliveryNote,
+        couponOffers,
+        description,
+        policy,
+        returns,
+        highlights: productHighlights(product, cancelPolicy, live ? catalog?.delivery : SAMPLE_DELIVERY),
+      });
+    } else if (design === "gallery-focus") {
       layout = (
         <>
-          <div className="wb-product-stage">{gallery}</div>
-          <aside className="wb-product-panel">
-            {heading}
-            {buy}
-            {couponOffers}
-            {options}
-            {returns}
-          </aside>
+          {/* Own grid for photo + sticky panel, so the panel can't slide over the details below. */}
+          <div className="wb-product-rail-top">
+            <div className="wb-product-stage">{gallery}</div>
+            <aside className="wb-product-panel">
+              {heading}
+              <div className="wb-product-buy">
+                {priceMeta}
+                {options}
+                {cartActions}
+              </div>
+              {deliveryNote}
+              {couponOffers}
+              {returns}
+            </aside>
+          </div>
           {hasCopyDetails && (
             <section className="wb-product-details">
               <h3 className="wb-product-details-title">Details</h3>
@@ -488,12 +548,23 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
         <>
           <div className="wb-product-intro">
             {heading}
-            {buy}
-            {couponOffers}
+            {priceMeta}
           </div>
           {gallery}
+          {/* One wide purchase panel under the photo: choices, then the buttons beside them. */}
+          <div className="wb-product-purchase">
+            <div className="wb-product-purchase-main">
+              {options}
+              <div className="wb-product-buy">{cartActions}</div>
+            </div>
+            {deliveryNote || couponOffers ? (
+              <div className="wb-product-purchase-extras">
+                {deliveryNote}
+                {couponOffers}
+              </div>
+            ) : null}
+          </div>
           <div className="wb-product-band">
-            {options && <div className="wb-product-band-card">{options}</div>}
             {hasCopyDetails && (
               <div className="wb-product-band-card">
                 <h3 className="wb-product-details-title">About this product</h3>
@@ -511,12 +582,16 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
           {gallery}
           <div className="wb-product-copy">
             {heading}
+            <div className="wb-product-buy">
+              {priceMeta}
+              {options}
+              {cartActions}
+            </div>
+            {deliveryNote}
+            {couponOffers}
             {description}
             {policy}
             {returns}
-            {buy}
-            {couponOffers}
-            {options}
           </div>
         </>
       );
@@ -527,6 +602,7 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
           <div className="wb-product-copy">
             {heading}
             {buy}
+            {deliveryNote}
             {couponOffers}
             {options}
             {hasCopyDetails && (
@@ -551,7 +627,7 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
         data-wb-shop-auth-href={authHref}
         data-wb-shop-account-href={accountHref}
         data-wb-shop-guest={allowGuestCheckout ? "1" : undefined}
-        data-wb-cart-login-variant={design === "editorial" ? "minimal" : design === "compact" ? "glass" : design === "gallery-focus" ? "split" : "soft-card"}
+        data-wb-cart-login-variant={loginVariant}
       >
         {layout}
         {stat && <script type="application/json" data-wb-variants="" dangerouslySetInnerHTML={{ __html: JSON.stringify(payload).replace(/</g, "\\u003c") }} />}

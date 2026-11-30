@@ -15,6 +15,8 @@ import { GALLERY_CSS } from "./gallery-styles.ts";
 import { HERO_SLIDER_CSS } from "./hero-slider-styles.ts";
 import { HERO_SIZING_CSS } from "./hero-sizing.ts";
 import { SHOP_CSS } from "./shop-styles.ts";
+import { PRODUCT_DELIVERY_CSS } from "./product-delivery-note.tsx";
+import { PRODUCT_DETAIL_MORE_CSS } from "./sections/product-detail-more-layouts.tsx";
 import { VINTAGE_CSS } from "./vintage-styles.ts";
 import { RICH_TEXT_CSS } from "./rich-text.tsx";
 
@@ -10258,6 +10260,8 @@ ${GALLERY_CSS}
 ${HERO_SLIDER_CSS}
 ${HERO_SIZING_CSS}
 ${SHOP_CSS}
+${PRODUCT_DELIVERY_CSS}
+${PRODUCT_DETAIL_MORE_CSS}
 ${ACCOUNT_CSS}
 ${ACCOUNT_POPUP_CSS}
 ${VINTAGE_CSS}

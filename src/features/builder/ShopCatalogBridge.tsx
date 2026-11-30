@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { shopApi, type ShopCoupon, type ShopProduct } from "../../api/shop.ts";
+import { shopDeliveryApi } from "../../api/shop-delivery.ts";
 import { ShopCatalogProvider } from "../../site-kit/shop-catalog.tsx";
-import type { ShopCancelUntilStatus, ShopCatalogCoupon, ShopCatalogProduct } from "../../site-kit/index.ts";
+import type { ShopCancelUntilStatus, ShopCatalogCoupon, ShopCatalogDelivery, ShopCatalogProduct } from "../../site-kit/index.ts";
 import { payablePaise, sharedValuePhotos, variantOptions } from "../../components/shop/product-variants.ts";
 import { useEditor } from "./editor-context.ts";
 
@@ -84,11 +85,13 @@ export function WebsiteShopCatalogProvider({
 }) {
   const [products, setProducts] = useState<ShopCatalogProduct[] | null>(null);
   const [coupons, setCoupons] = useState<ShopCoupon[]>([]);
+  const [delivery, setDelivery] = useState<ShopCatalogDelivery | null>(null);
 
   useEffect(() => {
     if (!website?.shopFeatureEnabled || !website.shopEnabled) {
       setProducts(null);
       setCoupons([]);
+      setDelivery(null);
       return;
     }
     let cancel = false;
@@ -112,6 +115,22 @@ export function WebsiteShopCatalogProvider({
       })
       .catch(() => {
         if (!cancel) setCoupons([]);
+      });
+    shopDeliveryApi
+      .get(website.id)
+      .then((settings) => {
+        if (!cancel) {
+          setDelivery({
+            enabled: settings.enabled,
+            label: settings.label,
+            flatFeePaise: settings.flatFeePaise,
+            freeAbovePaise: settings.freeAbovePaise,
+            freeAfterCoupon: settings.freeAfterCoupon,
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancel) setDelivery(null);
       });
     return () => {
       cancel = true;
@@ -137,6 +156,7 @@ export function WebsiteShopCatalogProvider({
           cancelUntilStatus: website.shopCancelUntilStatus,
           returnGuidelines: website.shopReturnGuidelines ?? [],
           coupons: detailCoupons,
+          delivery,
           products,
           productSlug,
           selection,
