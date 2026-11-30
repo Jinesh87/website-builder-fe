@@ -937,6 +937,7 @@ export const SHOP_CSS = `
   padding: 3px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
   color: var(--wb-primary); background: color-mix(in srgb, var(--wb-primary) 12%, #fff);
 }
+.wb-shop-aisle-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--wb-border) 70%, #eae2d3); }
 .wb-shop-aisle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
 @media (max-width: 760px) {
   .wb-shop-aisle-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }

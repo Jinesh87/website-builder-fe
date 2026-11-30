@@ -339,6 +339,17 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
       );
     };
     const hrefFor = (params: Record<string, string>) => `?${new URLSearchParams(params).toString()}`;
+    // Pages keep the current group / category / search.
+    const aislePage = serverList?.page ?? 1;
+    const aislePages = serverList ? Math.max(1, Math.ceil(serverList.total / Math.max(1, serverList.pageSize))) : 1;
+    const pageHref = (number: number) => {
+      const params: Record<string, string> = {};
+      if (activeGroup) params.group = activeGroup;
+      if (activeCategory) params.cat = activeCategory;
+      if (searchText) params.q = searchText;
+      if (number > 1) params.page = String(number);
+      return hrefFor(params);
+    };
     return (
       <SectionShell sectionId={section.id} settings={section.settings} className="wb-shop-list-section wb-shop-aisle-section">
         <div
@@ -425,6 +436,31 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                   </section>
                 ))
               )}
+              {aislePages > 1 && (
+                <nav className="wb-shop-aisle-pager" aria-label="Product pages">
+                  <span className="wb-shop-result-count">
+                    Page {aislePage} of {aislePages} · {serverList?.total ?? 0} products
+                  </span>
+                  <div className="wb-shop-pages">
+                    <a className="wb-shop-page" href={aislePage > 1 ? pageHref(aislePage - 1) : undefined} aria-disabled={aislePage <= 1 || undefined}>
+                      Previous
+                    </a>
+                    {pageNumbers(aislePage, aislePages).map((number) => (
+                      <a
+                        key={number}
+                        className={`wb-shop-page${number === aislePage ? " is-active" : ""}`}
+                        href={pageHref(number)}
+                        aria-current={number === aislePage ? "page" : undefined}
+                      >
+                        {number}
+                      </a>
+                    ))}
+                    <a className="wb-shop-page" href={aislePage < aislePages ? pageHref(aislePage + 1) : undefined} aria-disabled={aislePage >= aislePages || undefined}>
+                      Next
+                    </a>
+                  </div>
+                </nav>
+              )}
             </div>
           </div>
           {!live && !stat && <p className="wb-shop-note">Sample products. The published page lists this website’s shop.</p>}
@@ -449,7 +485,17 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
     const onlyCategories = wantedCategories.length > 0 ? new Set(wantedCategories) : null;
     // A shelf group (Shop → Category) wins once the shop has grouped its categories; until then the names above apply.
     const wantedGroup = (data.categoryGroup ?? "").trim().toLowerCase();
-    const shopUsesGroups = live && listings.some((listing) => listing.product.categoryGroup);
+    const shopUsesGroups =
+      live && [...(catalog?.picked ?? []), ...products].some((product) => product.categoryGroup);
+    // Strips limited to a group or categories also read the products the page loaded for them (catalog.picked).
+    const rowLimited = Boolean(wantedGroup || onlyCategories);
+    const rowSource = (() => {
+      if (!live || !rowLimited) return listings;
+      const seen = new Set<string>();
+      return [...(catalog?.picked ?? []), ...products]
+        .filter((product) => (seen.has(product.id) ? false : (seen.add(product.id), true)))
+        .flatMap((product) => shopListings(product));
+    })();
     const inRow = (listing: (typeof listings)[number]) =>
       wantedGroup && shopUsesGroups
         ? (listing.product.categoryGroup ?? "").trim().toLowerCase() === wantedGroup
@@ -457,7 +503,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
     const featured =
       picks.length > 0
         ? pickedCards
-        : (live ? listings : FEATURED_SAMPLES.flatMap((product) => shopListings(product)))
+        : (live ? rowSource : FEATURED_SAMPLES.flatMap((product) => shopListings(product)))
             .filter((listing) => !live || inRow(listing))
             .slice(0, featuredLimit(data.limit))
             .map((listing, index) => ({ listing, badge: index < badgeCount ? data.badgeLabel : undefined }));
