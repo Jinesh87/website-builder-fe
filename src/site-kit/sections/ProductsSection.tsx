@@ -342,12 +342,29 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
     // Pages keep the current group / category / search.
     const aislePage = serverList?.page ?? 1;
     const aislePages = serverList ? Math.max(1, Math.ceil(serverList.total / Math.max(1, serverList.pageSize))) : 1;
-    const pageHref = (number: number) => {
+    const activeDiet = serverList?.diet ?? "";
+    const baseParams = () => {
       const params: Record<string, string> = {};
       if (activeGroup) params.group = activeGroup;
       if (activeCategory) params.cat = activeCategory;
       if (searchText) params.q = searchText;
+      return params;
+    };
+    const pageHref = (number: number) => {
+      const params = baseParams();
+      if (activeDiet) params.diet = activeDiet;
       if (number > 1) params.page = String(number);
+      return hrefFor(params);
+    };
+    // Veg / Non-veg filter: both ticked = no filter; unticking one shows only the other.
+    const dietHref = (toggle: "veg" | "nonveg") => {
+      const params = baseParams();
+      const showVeg = activeDiet !== "nonveg";
+      const showNonVeg = activeDiet !== "veg";
+      const nextVeg = toggle === "veg" ? !showVeg : showVeg;
+      const nextNonVeg = toggle === "nonveg" ? !showNonVeg : showNonVeg;
+      if (nextVeg && !nextNonVeg) params.diet = "veg";
+      else if (nextNonVeg && !nextVeg) params.diet = "nonveg";
       return hrefFor(params);
     };
     return (
@@ -403,6 +420,21 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                   ))}
                 </div>
               ))}
+              {(serverList?.hasDiet || activeDiet) && (
+                <div className="wb-shop-aisle-diet">
+                  <span className="wb-shop-aisle-group">Diet</span>
+                  {(["veg", "nonveg"] as const).map((diet) => {
+                    const on = activeDiet === "" || activeDiet === diet;
+                    return (
+                      <a key={diet} className={`wb-shop-aisle-check${on ? " is-on" : ""}`} href={dietHref(diet)} aria-pressed={on}>
+                        <span className="wb-shop-aisle-box" aria-hidden="true" />
+                        <span className={`wb-diet-mark is-${diet}`} aria-hidden="true" />
+                        {diet === "veg" ? "Veg" : "Non-veg"}
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
             </aside>
             <div className="wb-shop-aisle-main">
               {blocks.length === 0 ? (
@@ -878,7 +910,17 @@ function FreshCard({
         </div>
         <div className="wb-shop-fresh-body">
           {tag && <span className="wb-shop-fresh-tag">{tag}</span>}
-          <h3 className="wb-shop-fresh-name">{listing.product.name}</h3>
+          <h3 className="wb-shop-fresh-name">
+            {listing.product.diet && (
+              <span
+                className={`wb-diet-mark is-${listing.product.diet}`}
+                role="img"
+                aria-label={listing.product.diet === "veg" ? "Veg" : "Non-veg"}
+                title={listing.product.diet === "veg" ? "Veg" : "Non-veg"}
+              />
+            )}
+            {listing.product.name}
+          </h3>
           {description && <p className="wb-shop-fresh-desc">{description}</p>}
         </div>
       </a>

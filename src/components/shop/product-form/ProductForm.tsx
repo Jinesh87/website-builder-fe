@@ -196,6 +196,16 @@ export default function ProductForm({
               onChange={(value) => patch({ categoryId: value === NO_CATEGORY ? "" : value })}
               options={[{ value: NO_CATEGORY, label: "No category" }, ...categories.map((category) => ({ value: category.id, label: category.name }))]}
             />
+            <SelectInput
+              label="Food type (optional)"
+              value={draft.diet || "none"}
+              onChange={(value) => patch({ diet: value === "veg" || value === "nonveg" ? value : "" })}
+              options={[
+                { value: "none", label: "Not food / don't show" },
+                { value: "veg", label: "Veg (green mark)" },
+                { value: "nonveg", label: "Non-veg (red mark)" },
+              ]}
+            />
             <div className="sm:col-span-2">
               <TextAreaInput
                 label="Description (optional)"

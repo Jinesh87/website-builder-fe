@@ -947,4 +947,22 @@ export const SHOP_CSS = `
   .wb-shop-aisle-link { white-space: nowrap; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--wb-border) 70%, #eae2d3); }
   .wb-shop-aisle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 }
+
+/* Veg / non-veg mark: a square with a dot, green or red. */
+.wb-diet-mark {
+  display: inline-block; width: 13px; height: 13px; margin-right: 6px; vertical-align: -1px; flex: none;
+  border: 1.5px solid currentColor; border-radius: 2px; position: relative; color: #2e7d32;
+}
+.wb-diet-mark::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; background: currentColor; }
+.wb-diet-mark.is-nonveg { color: #8b2e1a; }
+.wb-shop-aisle-diet { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--wb-border) 70%, #eae2d3); }
+.wb-shop-aisle-check { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; font-size: 13.5px; color: var(--wb-text); text-decoration: none; }
+.wb-shop-aisle-check:hover { color: var(--wb-primary); }
+.wb-shop-aisle-box { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid color-mix(in srgb, var(--wb-text) 35%, #fff); display: inline-grid; place-items: center; }
+.wb-shop-aisle-check.is-on .wb-shop-aisle-box { background: var(--wb-primary); border-color: var(--wb-primary); }
+.wb-shop-aisle-check.is-on .wb-shop-aisle-box::after { content: ""; width: 8px; height: 4px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+@media (max-width: 760px) {
+  .wb-shop-aisle-diet { display: flex; align-items: center; gap: 6px; padding: 0 0 0 6px; border-top: 0; flex: none; }
+  .wb-shop-aisle-check { white-space: nowrap; }
+}
 `;

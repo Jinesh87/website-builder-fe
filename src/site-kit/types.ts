@@ -1886,6 +1886,8 @@ export type ShopCatalogProduct = {
   categoryName: string;
   /** The category's shelf group (Shop → Category), e.g. "Fresh meat". */
   categoryGroup?: string;
+  /** Veg / non-veg food mark. */
+  diet?: "veg" | "nonveg";
   gstPercent?: number;
   priceIncludesGst?: boolean;
   /** Effective return window in days. Null = returns not offered for this product. */
@@ -1942,6 +1944,10 @@ export type ShopCatalog = {
     group?: string;
     /** Categories with products, in site order, with their shelf group and tile note. */
     categoryInfo?: { name: string; group: string | null; note: string | null }[];
+    /** Selected food mark ("" = both). */
+    diet?: "veg" | "nonveg" | "";
+    /** Whether this list has products with a food mark. */
+    hasDiet?: boolean;
   };
   live: boolean;
 };

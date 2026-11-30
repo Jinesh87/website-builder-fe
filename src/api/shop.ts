@@ -51,6 +51,8 @@ export type ShopProduct = {
   returnsEnabled: boolean;
   /** Null = use the shop default return window. */
   returnDays: number | null;
+  /** Veg / non-veg food mark. */
+  diet?: "veg" | "nonveg" | null;
   optionSets: ShopOptionSet[];
   images: ShopImage[];
   variants: ShopVariant[];
@@ -95,6 +97,7 @@ export type ShopProductInput = {
   priceIncludesGst?: boolean | null;
   returnsEnabled?: boolean;
   returnDays?: number | null;
+  diet?: "veg" | "nonveg" | null;
   optionSets: {
     pricePaise: number;
     /** Base (cost) price per unit; required, never shown to customers. */
