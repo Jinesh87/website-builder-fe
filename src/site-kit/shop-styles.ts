@@ -865,4 +865,52 @@ export const SHOP_CSS = `
   .wb-shop-list.is-compact .wb-shop-grid, .wb-shop-list.is-compact .wb-shop-grid.is-2 { grid-template-columns: 1fr; }
   .wb-shop-detail.is-compact .wb-option { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 }
+
+/* Fresh market cards (grocery style). */
+.wb-shop-list.is-fresh .wb-shop-title { font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.2; letter-spacing: -0.01em; }
+.wb-section.wb-shop-list-section:has(> * > .wb-shop.is-fresh), .wb-section.wb-shop-list-section:has(.wb-shop-featured.is-fresh) { padding-top: 14px; padding-bottom: 14px; }
+.wb-shop-featured.is-fresh .wb-shop-featured-head { align-items: center; margin-bottom: 12px; }
+.wb-shop-featured.is-fresh .wb-shop-featured-head .wb-shop-title { margin-top: 0; font-size: 20px; font-weight: 700; letter-spacing: 0; line-height: 1.3; }
+.wb-shop-featured.is-fresh .wb-shop-featured-all { font-size: 14px; font-weight: 600; text-decoration: none; }
+.wb-shop-featured.is-fresh .wb-shop-featured-all:hover { text-decoration: underline; }
+.wb-shop.is-fresh .wb-shop-featured-grid, .wb-shop.is-fresh .wb-shop-grid { gap: 16px; }
+.wb-shop-fresh-card {
+  display: flex; flex-direction: column; overflow: hidden; background: #fff;
+  border: 1px solid color-mix(in srgb, var(--wb-border) 70%, #eae2d3); border-radius: 16px;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.wb-shop-fresh-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(60, 45, 25, .08); }
+.wb-shop-fresh-link { display: flex; flex-direction: column; flex: 1; color: inherit; text-decoration: none; }
+.wb-shop-fresh-media { position: relative; aspect-ratio: 4 / 3; background: #efe6d6; overflow: hidden; }
+.wb-shop-fresh-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wb-shop-fresh-media.is-empty { display: grid; place-items: center; font-size: 2rem; font-weight: 700; color: var(--wb-muted); }
+.wb-shop-fresh-badge {
+  position: absolute; top: 10px; left: 10px; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+  background: var(--wb-primary); color: #fff;
+}
+.wb-shop-fresh-body { display: flex; flex-direction: column; gap: 5px; padding: 14px 16px 0; }
+.wb-shop-fresh-tag {
+  align-self: flex-start; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
+  color: var(--wb-primary); background: color-mix(in srgb, var(--wb-primary) 12%, #fff);
+}
+.wb-shop-fresh-name { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--wb-text); }
+.wb-shop-fresh-desc { margin: 0; font-size: 12.5px; color: var(--wb-muted); }
+.wb-shop-fresh-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px 16px; margin-top: auto; }
+.wb-shop-fresh-price { font-size: 18px; font-weight: 700; color: var(--wb-text); }
+.wb-shop-fresh-foot .wb-shop-actions, .wb-shop-fresh-foot .wb-shop-actions.is-compact { width: auto; margin: 0; padding: 0; gap: 0; }
+.wb-shop-fresh-foot .wb-shop-btn.is-cart, .wb-shop-fresh-add {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 0; width: auto;
+  padding: 8px 18px; border-radius: 10px; border: 1.5px solid var(--wb-primary); background: #fff;
+  color: var(--wb-primary); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; text-decoration: none;
+}
+.wb-shop-fresh-foot .wb-shop-btn.is-cart:hover, .wb-shop-fresh-add:hover { background: var(--wb-primary); color: #fff; }
+@media (max-width: 640px) {
+  .wb-shop.is-fresh .wb-shop-featured-grid, .wb-shop.is-fresh .wb-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .wb-shop-featured.is-fresh .wb-shop-featured-head { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; }
+  .wb-shop-featured.is-fresh .wb-shop-featured-head > div { text-align: left; }
+  .wb-shop-fresh-body { padding: 10px 12px 0; }
+  .wb-shop-fresh-foot { padding: 8px 12px 12px; }
+  .wb-shop-fresh-name { font-size: 15px; }
+  .wb-shop-fresh-price { font-size: 17px; }
+}
 `;

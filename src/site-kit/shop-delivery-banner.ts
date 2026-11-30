@@ -1,10 +1,13 @@
 /**
- * Published-page script for "Next delivery" banners (e.g. the ARA Shops template). Marks used:
- * - `data-wb-delivery-banner` on the banner;
- * - `data-wb-delivery-next` on the text that shows the next open slot ("Today, 1:00 PM");
- * - `data-wb-delivery-slots` on the row of slot cards, redrawn as `<div class="past|next"><b>time</b><span>state</span></div>`.
- * It reads the shop's delivery slots from the public checkout options, so the owner's Shop settings drive it.
- * Does nothing when the page has no banner or the shop has no delivery slots.
+ * Published-page script that brings a template's own (imported) shop header and banners to life
+ * (e.g. the ARA Shops template). Marks it looks for:
+ * - `data-wb-delivery-banner` on a "Next delivery" banner, with `data-wb-delivery-next` on the text that
+ *   shows the next open slot and `data-wb-delivery-slots` on the row of slot cards, redrawn as
+ *   `<div class="past|next"><b>time</b><span>state</span></div>` from the shop's delivery slot settings;
+ * - `data-wb-shop-search` on a search form: submitting it opens /shop?q=…;
+ * - `data-wb-cart-summary` on a cart button, with `data-wb-cart-summary-label` ("2 items · ₹378") and
+ *   `data-wb-cart-summary-count` inside, filled from the shopper's cart (member or guest).
+ * It does nothing on pages without those marks.
  */
 export const SHOP_DELIVERY_BANNER_SCRIPT = `(function(){
   if(window.__wbDeliveryBannerReady) return;
@@ -13,6 +16,18 @@ export const SHOP_DELIVERY_BANNER_SCRIPT = `(function(){
     var meta=document.querySelector('meta[name="wb-api"]');
     var content=meta&&meta.getAttribute("content");
     return content?String(content).replace(/\\/$/,""):"/api";
+  }
+  function siteHref(path){
+    var match=(window.location.pathname||"/").match(/^\\/live\\/([^/]+)/);
+    return match?"/live/"+match[1]+(path==="/"?"":path):path;
+  }
+  function websiteId(){
+    var site=document.querySelector("[data-wb-shop-website]");
+    return site?site.getAttribute("data-wb-shop-website"):"";
+  }
+  function money(paise){
+    var rupees=(Number(paise)||0)/100;
+    return "₹"+rupees.toLocaleString("en-IN", { minimumFractionDigits: rupees%1?2:0, maximumFractionDigits: 2 });
   }
   function card(slot, isNext){
     var node=document.createElement("div");
@@ -26,7 +41,7 @@ export const SHOP_DELIVERY_BANNER_SCRIPT = `(function(){
     node.appendChild(state);
     return node;
   }
-  function paint(banners, options){
+  function paintBanners(banners, options){
     var slots=(options&&options.deliverySlots)||[];
     if(!slots.length) return;
     var next=options.nextSlot||null;
@@ -47,16 +62,64 @@ export const SHOP_DELIVERY_BANNER_SCRIPT = `(function(){
       banner.setAttribute("data-wb-delivery-ready","1");
     });
   }
-  function run(){
-    var banners=document.querySelectorAll("[data-wb-delivery-banner]");
-    if(!banners.length) return;
-    var site=document.querySelector("[data-wb-shop-website]");
-    var websiteId=site&&site.getAttribute("data-wb-shop-website");
-    if(!websiteId) return;
-    fetch(apiBase()+"/shop/"+encodeURIComponent(websiteId)+"/auth/checkout/options", { credentials:"include", cache:"no-store" })
+  function banners(id){
+    var nodes=document.querySelectorAll("[data-wb-delivery-banner]");
+    if(!nodes.length) return;
+    fetch(apiBase()+"/shop/"+encodeURIComponent(id)+"/auth/checkout/options", { credentials:"include", cache:"no-store" })
       .then(function(response){ return response.ok?response.json():null; })
-      .then(function(json){ paint(banners, json&&json.options); })
+      .then(function(json){ paintBanners(nodes, json&&json.options); })
       .catch(function(){});
+  }
+  function searchForms(){
+    document.querySelectorAll("[data-wb-shop-search]").forEach(function(form){
+      if(form.getAttribute("data-wb-shop-search-ready")) return;
+      form.setAttribute("data-wb-shop-search-ready","1");
+      form.addEventListener("submit", function(event){
+        event.preventDefault();
+        var input=form.querySelector("input[type=search],input[name=q],input[type=text]");
+        var q=input?String(input.value||"").trim():"";
+        window.location.href=siteHref("/shop"+(q?"?q="+encodeURIComponent(q):""));
+      });
+    });
+  }
+  var cartLoading=null;
+  function cartSummaries(id){
+    var nodes=document.querySelectorAll("[data-wb-cart-summary]");
+    if(!nodes.length||cartLoading) return;
+    var base=apiBase()+"/shop/"+encodeURIComponent(id)+"/auth";
+    function get(path){ return fetch(base+path, { credentials:"include", cache:"no-store" }); }
+    cartLoading=get("/cart").then(function(response){
+      return response.status===401?get("/guest/cart"):response;
+    }).then(function(response){ return response.ok?response.json():null; }).then(function(json){
+      var items=(json&&(json.cartItems||json.items))||[];
+      var count=0;
+      var total=0;
+      items.forEach(function(item){
+        var qty=Number(item.quantity)||0;
+        count+=qty;
+        total+=qty*(Number(item.pricePaise)||0);
+      });
+      nodes.forEach(function(node){
+        node.querySelectorAll("[data-wb-cart-summary-label]").forEach(function(label){
+          label.textContent=count>0?(count+(count===1?" item":" items")+" · "+money(total)):"Cart";
+        });
+        node.querySelectorAll("[data-wb-cart-summary-count]").forEach(function(badge){
+          badge.textContent=String(count);
+          badge.hidden=count<=0;
+          badge.style.display=count>0?"":"none";
+        });
+        node.setAttribute("aria-label", count>0?("Cart: "+count+(count===1?" item, ":" items, ")+money(total)):"Cart");
+      });
+    }).catch(function(){}).then(function(){ cartLoading=null; });
+  }
+  function run(){
+    searchForms();
+    var id=websiteId();
+    if(!id) return;
+    banners(id);
+    cartSummaries(id);
+    document.addEventListener("wb:cart-changed", function(){ setTimeout(function(){ cartSummaries(id); }, 150); });
+    window.addEventListener("pageshow", function(){ cartSummaries(id); });
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", run);
   else run();

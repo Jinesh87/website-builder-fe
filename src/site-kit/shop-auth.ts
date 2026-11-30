@@ -3164,6 +3164,8 @@ export const SHOP_CART_SCRIPT = `(function(){
     return (path||"/account")+"?"+params.toString()+(hash?"#"+hash:"");
   }
   function setCartLink(root, count, opts){
+    // Lets other page parts (e.g. a template's own cart button) refresh when the cart changes.
+    try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ count:count } })); }catch(_e){}
     var link=root.querySelector("[data-wb-shop-cart-link]");
     if(!link) return;
     link.hidden=false;
@@ -3497,6 +3499,7 @@ export const SHOP_CART_SCRIPT = `(function(){
       }
       var added=qty===1?"Added to cart.":("Added "+qty+" to cart.");
       showMessage(button, soldOut?added+" You can check out once it's back in stock.":added, "ok");
+      try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ added:qty } })); }catch(_e){}
       var root=shopRoot(button);
       var link=root.querySelector("[data-wb-shop-cart-link]");
       if(link){

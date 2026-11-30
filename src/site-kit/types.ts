@@ -1952,6 +1952,10 @@ export type ProductsFeaturedPick = {
 export type ProductsData = {
   /** "featured-grid" is a homepage strip: no search, filters or pager, just the first `limit` products and a view-all link. */
   design?: "classic-grid" | "editorial" | "compact" | "showcase" | "featured-grid";
+  /** Product card look. "fresh" = grocery cards: photo on a soft panel, tag, name, description, price with an Add button. */
+  cardStyle?: "standard" | "fresh";
+  /** "featured-grid" without picks: only products in these categories (by name). Empty = all categories. */
+  categories?: string[];
   /** Style of the guest login popup shown when Cart/Buy is clicked while signed out. */
   cartLoginPromptVariant?: "soft-card" | "minimal" | "glass" | "split";
   eyebrow?: string;

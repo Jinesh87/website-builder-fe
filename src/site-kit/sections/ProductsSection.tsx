@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { parseRichText, SectionShell, SiteLink } from "../primitives.tsx";
 import ShopCartActions from "../ShopCartActions.tsx";
 import { formatInr, listingSelection, productHref, shopListings, SHOP_LIST_SCRIPT, useShopCatalog } from "../shop-catalog.tsx";
@@ -289,6 +289,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
     <div className="wb-shop-tools">{toolBody}</div>
   );
 
+  const fresh = data.cardStyle === "fresh";
   if (data.design === "featured-grid") {
     // Homepage strip: heading row with a view-all link, then the first few products. No search, filters or pager.
     // Hand-picked cards keep their order; picks whose product was deleted or unlisted are skipped.
@@ -300,10 +301,13 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
       return listing ? [{ listing, badge: pick.badge }] : [];
     });
     const badgeCount = Math.max(0, data.badgeCount ?? 0);
+    const wantedCategories = (data.categories ?? []).map((name) => name.trim().toLowerCase()).filter(Boolean);
+    const onlyCategories = wantedCategories.length > 0 ? new Set(wantedCategories) : null;
     const featured =
       picks.length > 0
         ? pickedCards
         : (live ? listings : FEATURED_SAMPLES.flatMap((product) => shopListings(product)))
+            .filter((listing) => !live || !onlyCategories || onlyCategories.has(listing.product.categoryName.trim().toLowerCase()))
             .slice(0, featuredLimit(data.limit))
             .map((listing, index) => ({ listing, badge: index < badgeCount ? data.badgeLabel : undefined }));
     const single = data.cardButton === "single";
@@ -311,7 +315,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
     return (
       <SectionShell sectionId={section.id} settings={section.settings} className="wb-shop-list-section wb-shop-featured-section">
         <div
-          className={`wb-shop wb-shop-featured${single ? " is-single-button" : ""}`}
+          className={`wb-shop wb-shop-featured${single ? " is-single-button" : ""}${fresh ? " is-fresh" : ""}`}
           data-wb-shop=""
           data-wb-shop-website={websiteId || undefined}
           data-wb-shop-auth-href={authHref}
@@ -327,7 +331,8 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
             </div>
             {data.viewAllLink?.label && (
               <SiteLink link={data.viewAllLink} className="wb-shop-featured-all">
-                {data.viewAllLink.label} &rarr;
+                {data.viewAllLink.label}
+                {!fresh && <> &rarr;</>}
               </SiteLink>
             )}
           </div>
@@ -339,6 +344,37 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                 const image = listingImage(listing.product, listing.variants);
                 const href = productHref(data.detailBase, listing.product.slug, listingSelection(listing));
                 const variant = listing.variants.find((item) => item.quantity > 0) ?? listing.variants[0];
+                if (fresh) {
+                  return (
+                    <FreshCard
+                      key={listing.key}
+                      listing={listing}
+                      href={href}
+                      image={image}
+                      badge={badge}
+                      cart={
+                        listing.variants.length > 1 ? (
+                          <a className="wb-shop-fresh-add" href={href}>Choose</a>
+                        ) : (
+                          <ShopCartActions
+                            variantId={variant?.id}
+                            websiteId={websiteId}
+                            authHref={authHref}
+                            accountHref={accountHref}
+                            allowGuestCheckout={allowGuestCheckout}
+                            outOfStock={!variant || variant.quantity <= 0}
+                            stockMax={variant?.quantity ?? 0}
+                            interactive={interactive}
+                            compact
+                            loginPromptVariant={loginPromptVariant}
+                            cartLabel="Add"
+                            showBuy={false}
+                          />
+                        )
+                      }
+                    />
+                  );
+                }
                 return (
                   <article key={listing.key} className="wb-shop-featured-card" data-wb-product="">
                     <a className="wb-shop-featured-link" href={href}>
@@ -441,6 +477,38 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
               "data-price": price,
               "data-order": index,
             };
+
+            if (fresh) {
+              return (
+                <FreshCard
+                  key={listing.key}
+                  listing={listing}
+                  href={href}
+                  image={image}
+                  attrs={attrs}
+                  cart={
+                    listing.variants.length > 1 ? (
+                      <a className="wb-shop-fresh-add" href={href}>Choose</a>
+                    ) : (
+                      <ShopCartActions
+                        variantId={variant?.id}
+                        websiteId={websiteId}
+                        authHref={authHref}
+                        accountHref={accountHref}
+                        allowGuestCheckout={allowGuestCheckout}
+                        outOfStock={!variant || variant.quantity <= 0}
+                        stockMax={variant?.quantity ?? 0}
+                        interactive={interactive}
+                        compact
+                        loginPromptVariant={loginPromptVariant}
+                        cartLabel="Add"
+                        showBuy={false}
+                      />
+                    )
+                  }
+                />
+              );
+            }
 
             if (data.design === "editorial") {
               return (
@@ -552,7 +620,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
       className={["wb-shop-list-section", data.design === "editorial" ? "wb-shop-bleed" : ""].filter(Boolean).join(" ")}
     >
       <div
-        className={`wb-shop wb-shop-list is-${data.design || "classic-grid"}`}
+        className={`wb-shop wb-shop-list is-${data.design || "classic-grid"}${fresh ? " is-fresh" : ""}`}
         data-wb-shop=""
         data-wb-shop-paged={serverList ? "" : undefined}
         data-wb-shop-website={websiteId || undefined}
@@ -576,5 +644,51 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
         {stat && websiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_TRACK_SCRIPT }} />}
       </div>
     </SectionShell>
+  );
+}
+
+type FreshListing = ReturnType<typeof shopListings>[number];
+
+/** Whole rupees drop the paise ("₹189"), like a grocery shelf label. */
+function shelfPrice(paise: number): string {
+  return formatInr(paise).replace(/\.00$/, "");
+}
+
+/** Grocery-style product card: photo on a soft panel, tag, name, short description, price and an Add button. */
+function FreshCard({
+  listing,
+  href,
+  image,
+  badge,
+  attrs,
+  cart,
+}: {
+  listing: FreshListing;
+  href: string;
+  image: { url: string; alt?: string } | null | undefined;
+  badge?: string;
+  attrs?: Record<string, string | number>;
+  cart: ReactNode;
+}) {
+  const tag = listing.label || listing.product.categoryName;
+  const description = (listing.product.description ?? "").split("\n")[0]?.trim().slice(0, 90) ?? "";
+  return (
+    <article className="wb-shop-fresh-card" data-wb-product="" {...attrs}>
+      <a className="wb-shop-fresh-link" href={href}>
+        <div className={`wb-shop-fresh-media${image ? "" : " is-empty"}`}>
+          {image ? <img src={image.url} alt={image.alt || listing.product.name} loading="lazy" /> : <span>{listing.product.name.slice(0, 1)}</span>}
+          {badge && <span className="wb-shop-fresh-badge">{badge}</span>}
+        </div>
+        <div className="wb-shop-fresh-body">
+          {tag && <span className="wb-shop-fresh-tag">{tag}</span>}
+          <h3 className="wb-shop-fresh-name">{listing.product.name}</h3>
+          {description && <p className="wb-shop-fresh-desc">{description}</p>}
+        </div>
+      </a>
+      <div className="wb-shop-fresh-foot">
+        <span className="wb-shop-fresh-price">{listing.variants[0] ? shelfPrice(listingPrice(listing)) : ""}</span>
+        {cart}
+      </div>
+    </article>
   );
 }
