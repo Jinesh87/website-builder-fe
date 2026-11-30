@@ -702,6 +702,33 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
       node.hidden=node.getAttribute("data-wb-account-state")!==state;
     });
   }
+  // Turns a server "Validation failed" reply into plain words per field (e.g. "Street address: enter at least 3 characters").
+  var FIELD_LABELS={ email:"Email", fullName:"Full name", phone:"Phone", line1:"Address line 1", line2:"Address line 2", city:"City", state:"State", postalCode:"PIN / postal code", label:"Label" };
+  function errorText(json, fallback){
+    var error=json&&json.error;
+    if(!error) return fallback;
+    var details=Array.isArray(error.details)?error.details:[];
+    if(error.code==="VALIDATION_ERROR" && details.length){
+      var seen={};
+      var lines=[];
+      details.forEach(function(detail){
+        var key=detail&&detail.path&&detail.path[0];
+        if(!key||seen[key]) return;
+        seen[key]=1;
+        var label=FIELD_LABELS[key]||String(key);
+        var text=String(detail.message||"");
+        var min=text.match(/at least (\\d+)/);
+        if(/empty|required/.test(text)) text="this is required";
+        else if(min) text="enter at least "+min[1]+" characters";
+        else if(/valid email/.test(text)) text="enter a valid email";
+        else if(/fails to match|pattern/.test(text)) text="check the format";
+        else text=text.replace(/^"[^"]*"\\s*/, "");
+        lines.push(label+": "+text);
+      });
+      if(lines.length) return lines.join(" · ");
+    }
+    return error.message||fallback;
+  }
   function message(form, text, ok){
     var node=form.querySelector("[data-wb-account-message]");
     if(!node) return;
@@ -2207,7 +2234,7 @@ ${ORDER_TIMELINE_JS}
           .then(function(result){
             if(button) button.disabled=false;
             if(!result.ok){
-              if(addressesRoot) message(addressesRoot, (result.json&&result.json.error&&result.json.error.message)||"Could not save this address.", false);
+              if(addressesRoot) message(addressesRoot, errorText(result.json, "Could not save this address."), false);
               return;
             }
             fillAddresses(root, (result.json&&result.json.addresses)||[], addressCustomer);
@@ -2397,7 +2424,7 @@ ${ORDER_TIMELINE_JS}
           if(saveBtn) saveBtn.disabled=false;
           if(!result.ok){
             errorBox.hidden=false;
-            errorBox.textContent=(result.json&&result.json.error&&result.json.error.message)||"Could not save address.";
+            errorBox.textContent=errorText(result.json, "Could not save address.");
             return;
           }
           guestAddresses=(result.json&&result.json.addresses)||[];
