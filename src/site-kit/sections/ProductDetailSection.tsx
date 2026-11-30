@@ -546,6 +546,7 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
       <article
         className="wb-product"
         data-wb-detail=""
+        data-wb-product-id={product?.id}
         data-wb-shop-website={websiteId || undefined}
         data-wb-shop-auth-href={authHref}
         data-wb-shop-account-href={accountHref}

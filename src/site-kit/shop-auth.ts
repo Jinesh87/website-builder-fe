@@ -3671,8 +3671,66 @@ export const SHOP_CART_SCRIPT = `(function(){
       }
     });
   }
+  // Product page: what is left for each delivery time, and when it can next be delivered.
+  function paintDetailSlotStock(id, products){
+    document.querySelectorAll('[data-wb-detail][data-wb-product-id][data-wb-shop-website="'+id+'"]').forEach(function(detail){
+      var product=products[detail.getAttribute("data-wb-product-id")||""];
+      if(!product) return;
+      var next=product.next;
+      var stock=detail.querySelector("[data-wb-stock]");
+      if(stock){
+        stock.classList.toggle("is-out", !next);
+        stock.textContent=!next?"Sold out for now":(next.dayLabel==="Today"?"Next delivery: "+next.timeLabel+" · "+next.left+" left":"Next delivery: "+String(next.dayLabel).toLowerCase()+", "+next.timeLabel+" · "+next.left+" left");
+      }
+      detail.querySelectorAll('[data-wb-cart-action]').forEach(function(button){
+        button.setAttribute("data-wb-stock", next?String(next.left):"0");
+        if(!next) button.disabled=true;
+      });
+      var box=detail.querySelector("[data-wb-slot-times]");
+      if(!box){
+        box=document.createElement("div");
+        box.className="wb-product-slot-times";
+        box.setAttribute("data-wb-slot-times","");
+        var meta=detail.querySelector(".wb-product-buy-meta");
+        if(meta&&meta.parentNode) meta.parentNode.insertBefore(box, meta.nextSibling);
+        else (detail.querySelector(".wb-product-buy")||detail).appendChild(box);
+      }
+      box.innerHTML="";
+      var title=document.createElement("p");
+      title.className="wb-product-slot-title";
+      title.textContent="Delivery times";
+      box.appendChild(title);
+      var days=[];
+      (product.slots||[]).forEach(function(slot){ if(days.indexOf(slot.dayLabel)<0) days.push(slot.dayLabel); });
+      days.forEach(function(day){
+        var row=document.createElement("div");
+        row.className="wb-product-slot-day";
+        var label=document.createElement("span");
+        label.className="wb-product-slot-day-label";
+        label.textContent=day;
+        row.appendChild(label);
+        (product.slots||[]).filter(function(slot){ return slot.dayLabel===day; }).forEach(function(slot){
+          var chip=document.createElement("span");
+          var state=!slot.open?"is-closed":(slot.left>0?"is-open":"is-sold");
+          chip.className="wb-product-slot "+state;
+          var time=document.createElement("strong");
+          time.textContent=String(slot.timeLabel);
+          var note=document.createElement("small");
+          note.textContent=!slot.open?"Closed":(slot.left>0?slot.left+" left":"Sold out");
+          chip.appendChild(time);
+          chip.appendChild(note);
+          row.appendChild(chip);
+        });
+        box.appendChild(row);
+      });
+    });
+  }
   function slotStockInit(){
     var byShop={};
+    document.querySelectorAll("[data-wb-detail][data-wb-product-id]").forEach(function(detail){
+      var id=detail.getAttribute("data-wb-shop-website")||"";
+      if(id) (byShop[id]=byShop[id]||[]).push(detail.getAttribute("data-wb-product-id"));
+    });
     document.querySelectorAll(".wb-shop-fresh-card[data-wb-product-id]").forEach(function(card){
       var id=cardShopId(card);
       if(!id) return;
@@ -3684,7 +3742,7 @@ export const SHOP_CART_SCRIPT = `(function(){
         .then(function(response){ return response.ok?response.json():null; })
         .then(function(json){
           var data=json&&json.slotStock;
-          if(data&&data.enabled) paintSlotStock(id, data.products||{});
+          if(data&&data.enabled){ paintSlotStock(id, data.products||{}); paintDetailSlotStock(id, data.products||{}); }
         })
         .catch(function(){});
     });

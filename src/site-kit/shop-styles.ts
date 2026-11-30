@@ -922,6 +922,19 @@ export const SHOP_CSS = `
 }
 .wb-shop-fresh-card.is-slot-sold-out .wb-fresh-slot-note { color: #8b2e1a; }
 .wb-shop-fresh-card.is-slot-sold-out .wb-shop-btn.is-cart { opacity: .5; cursor: not-allowed; }
+.wb-product-slot-times { display: grid; gap: 8px; margin: 4px 0 2px; }
+.wb-product-slot-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--wb-text); }
+.wb-product-slot-day { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wb-product-slot-day-label { min-width: 72px; font-size: 12.5px; font-weight: 600; color: var(--wb-muted); }
+.wb-product-slot {
+  display: inline-flex; flex-direction: column; gap: 1px; min-width: 78px; padding: 6px 10px; border-radius: 10px;
+  border: 1px solid var(--wb-border); background: var(--wb-surface, #fff); font-size: 13px; line-height: 1.2;
+}
+.wb-product-slot small { font-size: 11.5px; color: var(--wb-muted); }
+.wb-product-slot.is-open { border-color: var(--wb-primary); }
+.wb-product-slot.is-open small { color: var(--wb-primary); font-weight: 600; }
+.wb-product-slot.is-sold small { color: #8b2e1a; font-weight: 600; }
+.wb-product-slot.is-closed { opacity: .5; }
 @media (max-width: 640px) {
   .wb-shop.is-fresh .wb-shop-featured-grid, .wb-shop.is-fresh .wb-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .wb-shop-featured.is-fresh .wb-shop-featured-head { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; }
