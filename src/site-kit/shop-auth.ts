@@ -1150,6 +1150,121 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
       if(!root.getAttribute("data-wb-paying")) btn.textContent=btn.getAttribute("data-wb-pay-label")||"Pay now";
     });
   }
+
+  // Cash on Delivery and delivery slots: fetched from the shop, rendered above the Pay button.
+  function loadCheckoutOptions(root, base, fresh){
+    if(root.__wbCheckoutOptionsLoading && !fresh) return root.__wbCheckoutOptionsLoading;
+    root.__wbCheckoutOptionsLoading=request(base, "/checkout/options", "GET").then(function(result){
+      root.__wbCheckoutOptions=(result.ok&&result.json&&result.json.options)||null;
+      renderCheckoutChoices(root);
+      return root.__wbCheckoutOptions;
+    }).catch(function(){ root.__wbCheckoutOptions=null; return null; });
+    return root.__wbCheckoutOptionsLoading;
+  }
+  function renderCheckoutChoices(root){
+    var options=root.__wbCheckoutOptions;
+    var checkout=root.querySelector("[data-wb-account-checkout]");
+    if(!checkout) return;
+    var shell=checkout.querySelector("[data-wb-checkout-choices]");
+    var slots=(options&&options.deliverySlots&&options.deliverySlots.length)?options.deliverySlots:null;
+    var cod=!!(options&&options.cod);
+    if(!slots&&!cod){ if(shell) shell.remove(); syncPayLabel(root); return; }
+    var pickedSlot=(root.querySelector('input[name="checkoutSlot"]:checked')||{}).value||"";
+    var pickedPay=(root.querySelector('input[name="checkoutPayment"]:checked')||{}).value||"online";
+    if(!shell){
+      shell=el("div","wb-acct-checkout-choices");
+      shell.setAttribute("data-wb-checkout-choices","");
+      var payBtn=checkout.querySelector("[data-wb-account-pay]");
+      if(payBtn) checkout.insertBefore(shell, payBtn);
+      else checkout.appendChild(shell);
+    }
+    shell.innerHTML="";
+    if(slots){
+      var open=slots.filter(function(slot){ return slot.available; });
+      if(!open.some(function(slot){ return slot.date+"|"+slot.time===pickedSlot; })) pickedSlot=open[0]?open[0].date+"|"+open[0].time:"";
+      shell.appendChild(el("p","wb-acct-checkout-label","Delivery time"));
+      var days=[];
+      var byDay={};
+      slots.forEach(function(slot){
+        if(!byDay[slot.date]){ byDay[slot.date]=[]; days.push(slot); }
+        byDay[slot.date].push(slot);
+      });
+      days.forEach(function(day){
+        var group=el("div","wb-acct-slot-day");
+        group.appendChild(el("span","wb-acct-slot-day-label",String(day.dayLabel||day.date)));
+        var row=el("div","wb-acct-slot-row");
+        byDay[day.date].forEach(function(slot){
+          var value=slot.date+"|"+slot.time;
+          var label=el("label","wb-acct-slot"+(value===pickedSlot?" is-selected":"")+(slot.available?"":" is-closed"));
+          var input=document.createElement("input");
+          input.type="radio";
+          input.name="checkoutSlot";
+          input.value=value;
+          input.disabled=!slot.available;
+          input.setAttribute("aria-label", String(slot.label||value)+(slot.available?"":" (unavailable)"));
+          if(value===pickedSlot) input.checked=true;
+          input.addEventListener("change", function(){ renderCheckoutChoices(root); });
+          label.appendChild(input);
+          label.appendChild(el("strong","",String(slot.timeLabel||slot.time)));
+          label.appendChild(el("span","",slot.available?(value===pickedSlot?"Selected":"Available"):"Unavailable"));
+          row.appendChild(label);
+        });
+        group.appendChild(row);
+        shell.appendChild(group);
+      });
+      if(open.length===0) shell.appendChild(el("p","wb-acct-message is-error","No delivery times are open right now. Please check back later."));
+    }
+    if(cod){
+      shell.appendChild(el("p","wb-acct-checkout-label","Payment"));
+      [["online","Pay online","UPI, card or net banking"],["cod","Cash on Delivery","Pay in cash when your order arrives"]].forEach(function(option){
+        var label=el("label","wb-acct-checkout-option"+(pickedPay===option[0]?" is-selected":""));
+        var input=document.createElement("input");
+        input.type="radio";
+        input.name="checkoutPayment";
+        input.value=option[0];
+        input.setAttribute("aria-label", option[1]);
+        if(pickedPay===option[0]) input.checked=true;
+        input.addEventListener("change", function(){ renderCheckoutChoices(root); });
+        var body=el("span","wb-acct-checkout-option-body");
+        body.appendChild(el("strong","",option[1]));
+        body.appendChild(el("span","",option[2]));
+        label.appendChild(input);
+        label.appendChild(body);
+        shell.appendChild(label);
+      });
+    }
+    syncPayLabel(root);
+  }
+  function checkoutChoices(root){
+    var options=root.__wbCheckoutOptions||{};
+    var out={};
+    if(options.cod){
+      var pay=root.querySelector('input[name="checkoutPayment"]:checked');
+      if(pay&&pay.value==="cod") out.paymentMethod="cod";
+    }
+    if(options.deliverySlots&&options.deliverySlots.length){
+      var slot=root.querySelector('input[name="checkoutSlot"]:checked');
+      if(!slot) return { error:"Choose a delivery time." };
+      var parts=String(slot.value).split("|");
+      out.deliverySlot={ date:parts[0], time:parts[1] };
+    }
+    return out;
+  }
+  function codPicked(root){
+    return !!root.querySelector('input[name="checkoutPayment"][value="cod"]:checked');
+  }
+  function syncPayLabel(root){
+    var cod=codPicked(root);
+    root.querySelectorAll("[data-wb-account-pay]").forEach(function(btn){
+      if(!btn.getAttribute("data-wb-pay-online-label")) btn.setAttribute("data-wb-pay-online-label", btn.getAttribute("data-wb-pay-label")||btn.textContent||"Pay now");
+      var label=cod?"Place order":(btn.getAttribute("data-wb-pay-online-label")||"Pay now");
+      btn.setAttribute("data-wb-pay-label", label);
+      if(!root.getAttribute("data-wb-paying")) btn.textContent=label;
+    });
+  }
+  function codOrderFrom(checkout){
+    return { id:checkout.orderId, number:checkout.orderNumber, totalPaise:checkout.amountPaise, trackUrl:checkout.trackUrl, trackToken:checkout.trackToken, cashOnDelivery:true, deliverySlotLabel:checkout.deliverySlotLabel };
+  }
   function preferredPanel(root){
     try{
       var params=new URLSearchParams(window.location.search||"");
@@ -1712,7 +1827,7 @@ ${ORDER_TIMELINE_JS}
       root.querySelectorAll("[data-wb-account-pay]").forEach(function(btn){
         btn.disabled=!!busy;
         if(!btn.getAttribute("data-wb-pay-label")) btn.setAttribute("data-wb-pay-label", btn.textContent||"Pay now");
-        btn.textContent=busy?"Opening payment…":(btn.getAttribute("data-wb-pay-label")||"Pay now");
+        btn.textContent=busy?(codPicked(root)?"Placing order…":"Opening payment…"):(btn.getAttribute("data-wb-pay-label")||"Pay now");
       });
     }
     function applyCoupon(){
@@ -1762,20 +1877,37 @@ ${ORDER_TIMELINE_JS}
         payMessage("Choose a delivery address before paying.", false);
         return;
       }
+      var choices=checkoutChoices(root);
+      if(choices.error){
+        payMessage(choices.error, false);
+        return;
+      }
       root.setAttribute("data-wb-paying","1");
       setPayBusy(true);
       payMessage("", true);
       var payload={ addressId: addressId };
       var couponCode=readCouponCode(root);
       if(couponCode) payload.couponCode=couponCode;
+      if(choices.paymentMethod) payload.paymentMethod=choices.paymentMethod;
+      if(choices.deliverySlot) payload.deliverySlot=choices.deliverySlot;
       request(base, "/checkout", "POST", payload).then(function(result){
         if(!result.ok){
           setPayBusy(false);
           root.removeAttribute("data-wb-paying");
           payMessage((result.json&&result.json.error&&result.json.error.message)||"Could not start checkout.", false);
+          if(result.json&&result.json.error&&String(result.json.error.code||"").indexOf("DELIVERY_SLOT")===0) loadCheckoutOptions(root, base, true);
           return;
         }
         var checkout=(result.json&&result.json.checkout)||{};
+        if(checkout.paymentMethod==="cod"){
+          setPayBusy(false);
+          root.removeAttribute("data-wb-paying");
+          payMessage("Order placed. Pay in cash when it arrives.", true);
+          loadCheckoutOptions(root, base, true);
+          return refreshAccount().then(function(){
+            showSuccessModal(root, base, codOrderFrom(checkout));
+          });
+        }
         return openRazorpay(checkout).then(function(confirmation){
           return request(base, "/checkout/confirm", "POST", confirmation).then(function(confirmResult){
             setPayBusy(false);
@@ -1808,6 +1940,7 @@ ${ORDER_TIMELINE_JS}
       });
     });
     ensureCheckoutCouponShell(root);
+    loadCheckoutOptions(root, base);
     // SSR may ship Apply as disabled when the React draft was empty; unlock for the live script.
     root.querySelectorAll("[data-wb-account-coupon-apply]").forEach(function(btn){ btn.disabled=false; });
     root.addEventListener("click", function(event){
@@ -1891,10 +2024,11 @@ ${ORDER_TIMELINE_JS}
       modal.innerHTML=
         '<button type="button" class="wb-acct-success-backdrop" aria-label="Close"></button>'+
         '<div class="wb-acct-success-dialog is-'+variant+'" role="dialog" aria-modal="true">'+
-          '<p class="wb-acct-success-kicker">Payment successful</p>'+
+          '<p class="wb-acct-success-kicker">'+(order.cashOnDelivery?"Cash on Delivery":"Payment successful")+'</p>'+
           '<h3 class="wb-acct-success-title">'+heading+"</h3>"+
           '<p class="wb-acct-success-text">'+text+"</p>"+
           '<div class="wb-acct-success-meta"><strong>Order #'+String(order.number||"")+"</strong><span>"+money(order.totalPaise)+"</span></div>"+
+          (order.deliverySlotLabel?'<p class="wb-acct-success-text">Delivery: '+String(order.deliverySlotLabel)+(order.cashOnDelivery?" · Pay in cash on delivery":"")+"</p>":(order.cashOnDelivery?'<p class="wb-acct-success-text">Pay in cash when your order arrives.</p>':""))+
           '<div class="wb-acct-success-actions">'+
             '<button type="button" class="wb-acct-button is-pay" data-wb-success-view>'+button+"</button>"+
             (trackHref?'<a class="wb-acct-button" data-wb-success-track href="'+trackHref+'" style="text-decoration:none;text-align:center">Track order</a>':"")+
@@ -2110,6 +2244,7 @@ ${ORDER_TIMELINE_JS}
     root.setAttribute("data-wb-account-bound","1");
     root.setAttribute("data-wb-guest-session","1");
     var base=apiBase()+"/shop/"+websiteId+"/auth";
+    loadCheckoutOptions(root, base);
     // Guests open the same order detail + tracking popup as members, through the order's tracking token.
     var guestOrderCfg={
       root:root,
@@ -2391,6 +2526,13 @@ ${ORDER_TIMELINE_JS}
       };
       var guestCoupon=readCouponCode(root);
       if(guestCoupon) payload.couponCode=guestCoupon;
+      var guestChoices=checkoutChoices(root);
+      if(guestChoices.error){
+        payMessage(guestChoices.error, false);
+        return;
+      }
+      if(guestChoices.paymentMethod) payload.paymentMethod=guestChoices.paymentMethod;
+      if(guestChoices.deliverySlot) payload.deliverySlot=guestChoices.deliverySlot;
       root.setAttribute("data-wb-paying","1");
       setPayBusy(true);
       payMessage("", true);
@@ -2403,6 +2545,15 @@ ${ORDER_TIMELINE_JS}
         }
         var checkout=(result.json&&result.json.checkout)||{};
         var trackUrl=checkout.trackUrl||"";
+        if(checkout.paymentMethod==="cod"){
+          setPayBusy(false);
+          root.removeAttribute("data-wb-paying");
+          payMessage("Order placed. Pay in cash when it arrives.", true);
+          loadCheckoutOptions(root, base, true);
+          return refreshGuestCart().then(function(){
+            showSuccessModal(root, base, codOrderFrom(checkout));
+          });
+        }
         return openRazorpay(checkout).then(function(confirmation){
           return request(base, "/guest/checkout/confirm", "POST", confirmation).then(function(confirmResult){
             setPayBusy(false);
@@ -2437,7 +2588,7 @@ ${ORDER_TIMELINE_JS}
       else root.removeAttribute("data-wb-paying");
       root.querySelectorAll("[data-wb-account-pay]").forEach(function(btn){
         if(!btn.getAttribute("data-wb-pay-label")) btn.setAttribute("data-wb-pay-label", btn.textContent||"Pay now");
-        btn.textContent=busy?"Opening payment…":(btn.getAttribute("data-wb-pay-label")||"Pay now");
+        btn.textContent=busy?(codPicked(root)?"Placing order…":"Opening payment…"):(btn.getAttribute("data-wb-pay-label")||"Pay now");
       });
       syncGuestPay();
     }
@@ -2499,10 +2650,11 @@ ${ORDER_TIMELINE_JS}
       modal.innerHTML=
         '<button type="button" class="wb-acct-success-backdrop" aria-label="Close"></button>'+
         '<div class="wb-acct-success-dialog is-celebration" role="dialog" aria-modal="true">'+
-          '<p class="wb-acct-success-kicker">Payment successful</p>'+
+          '<p class="wb-acct-success-kicker">'+(order.cashOnDelivery?"Cash on Delivery":"Payment successful")+'</p>'+
           '<h3 class="wb-acct-success-title">'+heading+"</h3>"+
           '<p class="wb-acct-success-text">'+text+"</p>"+
           '<div class="wb-acct-success-meta"><strong>Order #'+String(order.number||"")+"</strong><span>"+money(order.totalPaise)+"</span></div>"+
+          (order.deliverySlotLabel?'<p class="wb-acct-success-text">Delivery: '+String(order.deliverySlotLabel)+(order.cashOnDelivery?" · Pay in cash on delivery":"")+"</p>":(order.cashOnDelivery?'<p class="wb-acct-success-text">Pay in cash when your order arrives.</p>':""))+
           '<div class="wb-acct-success-actions">'+
             (trackHref?'<a class="wb-acct-button is-pay" data-wb-success-track href="'+trackHref+'" style="text-decoration:none;text-align:center">Track order</a>':"")+
             '<button type="button" class="wb-acct-button" data-wb-success-close style="background:transparent;color:inherit;border:1px solid var(--wb-border)">Continue shopping</button>'+

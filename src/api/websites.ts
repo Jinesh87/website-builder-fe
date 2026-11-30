@@ -78,6 +78,10 @@ export type WebsiteSummary = {
   shopReturnDays: number | null;
   /** Guideline bullets shown with the return policy. */
   shopReturnGuidelines: string[];
+  /** Online shoppers may choose Cash on Delivery. */
+  shopCodEnabled: boolean;
+  /** Delivery slot setup; null when never set. */
+  shopDeliverySlots: ShopDeliverySlotsSetup | null;
   /** Default GST percent (0–100) for products without their own override. */
   shopGstPercent: number;
   /** Default: prices include GST unless a product overrides it. */
@@ -271,7 +275,19 @@ export type UpdateWebsiteInput = {
   shopReturnGuidelines?: string[];
   shopGstPercent?: number;
   shopPriceIncludesGst?: boolean;
+  shopCodEnabled?: boolean;
+  shopDeliverySlots?: ShopDeliverySlotsSetup | null;
 } & { [K in keyof WebsiteInfo]?: string | null };
+
+/** Daily delivery times a shop offers; shoppers pick one at checkout. */
+export type ShopDeliverySlotsSetup = {
+  enabled: boolean;
+  /** Days shoppers can book, starting today (1–7). */
+  daysAhead: number;
+  /** A slot closes this many minutes before it starts. */
+  cutoffMinutes: number;
+  slots: { time: string; label?: string; enabled?: boolean }[];
+};
 
 export const GENERATION_TONES = ["professional", "friendly", "luxury", "playful", "bold", "minimal"] as const;
 export type GenerationTone = (typeof GENERATION_TONES)[number];

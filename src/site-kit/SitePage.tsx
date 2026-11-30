@@ -35,6 +35,7 @@ import ImportedHtmlSection from "./sections/ImportedHtmlSection.tsx";
 import { useShopCatalog } from "./shop-catalog.tsx";
 import { ShopCatalogProvider } from "./shop-catalog.tsx";
 import { SHOP_NAV_AUTH_SCRIPT, SHOP_TRACK_SCRIPT } from "./shop-auth.ts";
+import { SHOP_DELIVERY_BANNER_SCRIPT } from "./shop-delivery-banner.ts";
 import { useStaticRender } from "./render-mode.tsx";
 import { SITE_CSS } from "./styles.ts";
 import { themeToCssVars } from "./theme.ts";
@@ -145,6 +146,7 @@ export function SiteFrame({ theme, header, footer, children, shopWebsiteId, allo
         {footer}
         {navAuthScript && shopWebsiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_NAV_AUTH_SCRIPT }} />}
         {shopWebsiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_TRACK_SCRIPT }} />}
+        {shopWebsiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_DELIVERY_BANNER_SCRIPT }} />}
       </div>
     </VideoModalProvider>
   );

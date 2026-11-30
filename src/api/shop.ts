@@ -348,6 +348,10 @@ export type ShopOrder = {
   };
   /** Online checkout or the in-store till. */
   channel: "online" | "pos";
+  /** Online order placed as Cash on Delivery; paid once paidAt is set (when delivered). */
+  cashOnDelivery?: boolean;
+  /** Delivery slot the shopper picked, e.g. "Today, 1:00 PM". */
+  deliverySlot?: { start: string; label: string } | null;
   pos: {
     paymentMethod: "cash" | "upi" | "card" | "razorpay_qr" | null;
     cashReceivedPaise: number | null;

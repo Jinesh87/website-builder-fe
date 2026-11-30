@@ -128,6 +128,25 @@ export const ACCOUNT_CSS = `
 .wb-acct-checkout-option-body { display: grid; gap: 2px; min-width: 0; }
 .wb-acct-checkout-option-body strong { font-size: 0.92rem; }
 .wb-acct-checkout-option-body span { font-size: 0.82rem; color: var(--wb-muted); line-height: 1.4; }
+.wb-acct-checkout-choices { display: grid; gap: 10px; }
+.wb-acct-slot-day { display: grid; gap: 6px; }
+.wb-acct-slot-day-label { font-size: 0.85rem; font-weight: 600; }
+.wb-acct-slot-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.wb-acct-slot {
+  position: relative; display: grid; gap: 2px; padding: 10px 12px; cursor: pointer;
+  border: 1px solid var(--wb-border); border-radius: 12px; background: var(--wb-bg);
+}
+.wb-acct-slot input { position: absolute; opacity: 0; pointer-events: none; }
+.wb-acct-slot strong { font-size: 0.95rem; }
+.wb-acct-slot span { font-size: 0.78rem; color: var(--wb-muted); }
+.wb-acct-slot.is-selected {
+  border-color: var(--wb-acct-accent);
+  background: color-mix(in srgb, var(--wb-acct-accent) 8%, var(--wb-bg));
+}
+.wb-acct-slot.is-selected span { color: var(--wb-acct-accent); font-weight: 600; }
+.wb-acct-slot.is-closed { cursor: not-allowed; opacity: 0.55; }
+.wb-acct-slot.is-closed strong { text-decoration: line-through; }
+.wb-acct-slot:focus-within { outline: 2px solid var(--wb-acct-accent); outline-offset: 2px; }
 .wb-acct-checkout-coupon { display: grid; gap: 8px; }
 .wb-acct-checkout-coupon-row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center;

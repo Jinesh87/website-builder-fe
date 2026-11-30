@@ -5,7 +5,7 @@ import { Search } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
 import { shopApi, type ShopOrderPage, type ShopOrderStatus } from "../../api/shop.ts";
 import FormAlert from "../ui/FormAlert.tsx";
-import { GuestBadge, RefundBadge, StatusBadge } from "./ShopOrderBadges.tsx";
+import { CodBadge, GuestBadge, RefundBadge, StatusBadge } from "./ShopOrderBadges.tsx";
 import ShopOrderDetail from "./ShopOrderDetail.tsx";
 import { formatInr, formatWhen } from "./shop-format.ts";
 import { STATUS_OPTIONS } from "./shop-order-format.ts";
@@ -105,7 +105,7 @@ export default function ShopOrdersPanel({ websiteId }: { websiteId: string }) {
       )}
       {data?.orders.length === 0 && (
         <p className="px-5 py-10 text-center text-sm text-ink-muted">
-          {query || statusFilter ? "No orders match this filter." : "No orders yet. They appear here after a customer pays."}
+          {query || statusFilter ? "No orders match this filter." : "No orders yet. They appear here after a customer pays or places a Cash on Delivery order."}
         </p>
       )}
       {data && data.orders.length > 0 && (
@@ -147,6 +147,7 @@ export default function ShopOrdersPanel({ websiteId }: { websiteId: string }) {
                     <div className="flex flex-wrap gap-1.5">
                       <StatusBadge status={order.status} />
                       <RefundBadge status={order.refundStatus} />
+                      {order.cashOnDelivery && <CodBadge paid={Boolean(order.paidAt)} />}
                     </div>
                   </td>
                   <td className="px-3 py-3">
