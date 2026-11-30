@@ -826,6 +826,26 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
       if(defaultInput) defaultInput.checked=(addresses||[]).length===0;
     }
   }
+  // Small photos of the first items in an order (order lists).
+  function orderThumbs(order){
+    var items=(order&&order.thumbs)||[];
+    if(!items.length) return null;
+    var strip=el("div","wb-acct-order-thumbs");
+    items.forEach(function(item){
+      var cell=el("span","wb-acct-order-thumb");
+      cell.title=String(item.name||"")+(item.quantity>1?" × "+item.quantity:"");
+      if(item.imageUrl){
+        var img=document.createElement("img");
+        img.src=item.imageUrl; img.alt=String(item.name||""); img.loading="lazy";
+        cell.appendChild(img);
+      } else {
+        cell.textContent=String(item.name||"?").slice(0,1);
+      }
+      if(item.quantity>1) cell.appendChild(el("small","","×"+item.quantity));
+      strip.appendChild(cell);
+    });
+    return strip;
+  }
   function fill(root, account){
     var customer=account.customer||{};
     var orders=account.orders||[];
@@ -858,7 +878,9 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
         row.tabIndex=0;
         var main=el("div","wb-acct-row-main");
         main.appendChild(el("strong","","Order #"+String(order.number||order.id||"")));
-        main.appendChild(el("span","wb-acct-row-sub",day(order.createdAt)));
+        main.appendChild(el("span","wb-acct-row-sub",day(order.createdAt)+(order.deliverySlotLabel?" · Delivery "+order.deliverySlotLabel:"")));
+        var thumbs=orderThumbs(order);
+        if(thumbs) main.appendChild(thumbs);
         row.appendChild(main);
         var status=String(order.status||"pending");
         var statusText=status.charAt(0).toUpperCase()+status.slice(1);
@@ -2534,7 +2556,9 @@ ${ORDER_TIMELINE_JS}
         var row=el("li","wb-acct-row"+(href?" is-clickable":""));
         var main=el("div","wb-acct-row-main");
         main.appendChild(el("strong","","Order #"+String(order.number||order.id||"")));
-        main.appendChild(el("span","wb-acct-row-sub",day(order.createdAt)));
+        main.appendChild(el("span","wb-acct-row-sub",day(order.createdAt)+(order.deliverySlotLabel?" · Delivery "+order.deliverySlotLabel:"")));
+        var thumbs=orderThumbs(order);
+        if(thumbs) main.appendChild(thumbs);
         row.appendChild(main);
         var status=String(order.status||"pending");
         var badges=el("div","wb-acct-badges");

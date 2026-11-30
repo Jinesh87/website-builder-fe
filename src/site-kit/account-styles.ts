@@ -819,6 +819,22 @@ a.wb-acct-row-cancel, a.wb-acct-row-return, a.wb-acct-row-invoice { text-decorat
   .wb-order-track-dialog { border-radius: 16px; }
 }
 
+/* Item photos in order lists. */
+.wb-acct-order-thumbs { display: flex; flex-wrap: nowrap; gap: 6px; margin-top: 8px; }
+@media (max-width: 640px) {
+  [data-wb-account-list="orders"] .wb-acct-row:has(.wb-acct-order-thumbs) { flex-wrap: wrap; }
+  [data-wb-account-list="orders"] .wb-acct-row:has(.wb-acct-order-thumbs) > .wb-acct-row-main { flex: 1 1 100%; }
+}
+.wb-acct-order-thumb {
+  position: relative; display: grid; place-items: center; width: 46px; height: 46px; overflow: hidden;
+  border-radius: 10px; border: 1px solid var(--wb-border); background: color-mix(in srgb, var(--wb-border) 35%, #fff);
+  font-size: 14px; font-weight: 700; color: var(--wb-muted);
+}
+.wb-acct-order-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.wb-acct-order-thumb small {
+  position: absolute; right: 2px; bottom: 2px; padding: 0 4px; border-radius: 6px; font-size: 10px; font-weight: 700;
+  background: rgba(0,0,0,.62); color: #fff;
+}
 /* Bill details wrapper (plain in the standard cart). */
 .wb-acct-bill { display: contents; }
 .wb-acct-bill-title { display: none; }
