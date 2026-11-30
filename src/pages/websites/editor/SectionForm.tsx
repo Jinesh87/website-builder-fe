@@ -3253,8 +3253,45 @@ function ProductsForm({ data, onChange }: DataFormProps<ProductsData>) {
           { value: "compact", label: "Compact catalogue" },
           { value: "showcase", label: "Marketplace" },
           { value: "featured-grid", label: "Featured strip (homepage, no filters)" },
+          { value: "aisle", label: "Aisle (category menu + a block per category)" },
         ]}
       />
+      <SelectField
+        label="Card style"
+        value={data.cardStyle ?? "standard"}
+        onChange={(cardStyle) => onChange({ ...data, cardStyle })}
+        options={[
+          { value: "standard", label: "Standard" },
+          { value: "fresh", label: "Fresh market (tag, description, Add button)" },
+        ]}
+      />
+      {data.design === "featured-grid" && !data.picks?.length && (
+        <TextField
+          label="Only these categories (optional)"
+          value={(data.categories ?? []).join(", ")}
+          onChange={(value) =>
+            onChange({
+              ...data,
+              categories: value
+                .split(",")
+                .map((name) => name.trim())
+                .filter(Boolean)
+                .slice(0, 12),
+            })
+          }
+          placeholder="e.g. Chicken, Mutton, Beef"
+          maxLength={400}
+        />
+      )}
+      {data.design === "featured-grid" && !data.picks?.length && (
+        <TextField
+          label="Only this category group (optional)"
+          value={data.categoryGroup ?? ""}
+          onChange={(categoryGroup) => onChange({ ...data, categoryGroup })}
+          placeholder="e.g. Fresh meat (set groups in Shop → Category)"
+          maxLength={60}
+        />
+      )}
       <RichTextField label="Eyebrow" value={data.eyebrow ?? ""} onChange={(eyebrow) => onChange({ ...data, eyebrow })} maxLength={120} />
       <RichTextField label="Heading" value={data.title} onChange={(title) => onChange({ ...data, title })} maxLength={160} />
       <RichTextField multiline label="Intro" value={data.subtitle ?? ""} onChange={(subtitle) => onChange({ ...data, subtitle })} rows={3} maxLength={320} />

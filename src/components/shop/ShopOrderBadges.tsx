@@ -36,6 +36,21 @@ export function PosBadge() {
   );
 }
 
+/** Cash on Delivery order: amber until the cash is collected (paid on delivery). */
+export function CodBadge({ paid }: { paid: boolean }) {
+  return (
+    <span
+      className={
+        paid
+          ? "inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200"
+          : "inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200"
+      }
+    >
+      {paid ? "Cash on Delivery · paid" : "Cash on Delivery · unpaid"}
+    </span>
+  );
+}
+
 /** Marks an order placed on the online store. */
 export function OnlineBadge() {
   return (

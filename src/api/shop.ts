@@ -5,6 +5,21 @@ export type ShopCategory = {
   name: string;
   slug: string;
   productCount: number;
+  /** Shelf heading on the site, e.g. "Fresh meat". */
+  group?: string | null;
+  /** Short line under the category tile, e.g. "8:00 AM". */
+  note?: string | null;
+  sortOrder?: number;
+  imageMediaId?: string | null;
+  imageUrl?: string | null;
+};
+
+export type ShopCategoryInput = {
+  name: string;
+  group?: string | null;
+  note?: string | null;
+  sortOrder?: number;
+  imageMediaId?: string | null;
 };
 
 export type ShopVariant = {
@@ -36,6 +51,8 @@ export type ShopProduct = {
   returnsEnabled: boolean;
   /** Null = use the shop default return window. */
   returnDays: number | null;
+  /** Veg / non-veg food mark. */
+  diet?: "veg" | "nonveg" | null;
   optionSets: ShopOptionSet[];
   images: ShopImage[];
   variants: ShopVariant[];
@@ -80,6 +97,7 @@ export type ShopProductInput = {
   priceIncludesGst?: boolean | null;
   returnsEnabled?: boolean;
   returnDays?: number | null;
+  diet?: "veg" | "nonveg" | null;
   optionSets: {
     pricePaise: number;
     /** Base (cost) price per unit; required, never shown to customers. */
@@ -348,6 +366,10 @@ export type ShopOrder = {
   };
   /** Online checkout or the in-store till. */
   channel: "online" | "pos";
+  /** Online order placed as Cash on Delivery; paid once paidAt is set (when delivered). */
+  cashOnDelivery?: boolean;
+  /** Delivery slot the shopper picked, e.g. "Today, 1:00 PM". */
+  deliverySlot?: { start: string; label: string } | null;
   pos: {
     paymentMethod: "cash" | "upi" | "card" | "razorpay_qr" | null;
     cashReceivedPaise: number | null;
@@ -508,10 +530,10 @@ export const shopApi = {
       (data) => data.category,
     ),
 
-  updateCategory: (websiteId: string, categoryId: string, name: string) =>
+  updateCategory: (websiteId: string, categoryId: string, input: ShopCategoryInput) =>
     request<{ category: ShopCategory }>(`${base(websiteId)}/categories/${categoryId}`, {
       method: "PATCH",
-      body: { name },
+      body: input,
     }).then((data) => data.category),
 
   deleteCategory: (websiteId: string, categoryId: string) =>

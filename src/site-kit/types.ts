@@ -1884,6 +1884,10 @@ export type ShopCatalogProduct = {
   slug: string;
   description: string | null;
   categoryName: string;
+  /** The category's shelf group (Shop → Category), e.g. "Fresh meat". */
+  categoryGroup?: string;
+  /** Veg / non-veg food mark. */
+  diet?: "veg" | "nonveg";
   gstPercent?: number;
   priceIncludesGst?: boolean;
   /** Effective return window in days. Null = returns not offered for this product. */
@@ -1936,6 +1940,14 @@ export type ShopCatalog = {
     pageSize: number;
     total: number;
     categories: string[];
+    /** Selected category shelf group ("" = none). */
+    group?: string;
+    /** Categories with products, in site order, with their shelf group and tile note. */
+    categoryInfo?: { name: string; group: string | null; note: string | null }[];
+    /** Selected food mark ("" = both). */
+    diet?: "veg" | "nonveg" | "";
+    /** Whether this list has products with a food mark. */
+    hasDiet?: boolean;
   };
   live: boolean;
 };
@@ -1951,7 +1963,17 @@ export type ProductsFeaturedPick = {
 
 export type ProductsData = {
   /** "featured-grid" is a homepage strip: no search, filters or pager, just the first `limit` products and a view-all link. */
-  design?: "classic-grid" | "editorial" | "compact" | "showcase" | "featured-grid";
+  /** "aisle": side menu of category groups, then one block per category (heading, note badge, product cards). */
+  design?: "classic-grid" | "editorial" | "compact" | "showcase" | "featured-grid" | "aisle";
+  /** "aisle": text after each category's note on its badge, e.g. " delivery" → "8:00 AM delivery". */
+  noteSuffix?: string;
+  /** Product card look. "fresh" = grocery cards: photo on a soft panel, tag, name, description, price with an Add button. */
+  cardStyle?: "standard" | "fresh";
+  /** "featured-grid" without picks: only products in these categories (by name). Empty = all categories. */
+  categories?: string[];
+  /** "featured-grid" without picks: only products whose category is in this shelf group (Shop → Category).
+   * Falls back to `categories` when the shop has not grouped its categories. */
+  categoryGroup?: string;
   /** Style of the guest login popup shown when Cart/Buy is clicked while signed out. */
   cartLoginPromptVariant?: "soft-card" | "minimal" | "glass" | "split";
   eyebrow?: string;
@@ -2039,6 +2061,8 @@ export type AccountData = {
   guestButtonLabel?: string;
   /** Layout of the post-payment success popup. */
   successPopupVariant?: AccountSuccessPopupVariant;
+  /** "fresh": the cart opens full width, items beside a sticky "Bill details" checkout card (grocery shops). */
+  cartStyle?: "standard" | "fresh";
   successHeading?: string;
   successText?: string;
   successButtonLabel?: string;

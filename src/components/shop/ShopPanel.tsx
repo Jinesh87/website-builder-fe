@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, Label, Spinner, Switch } from "@heroui/react";
-import { ChevronLeft, FileSpreadsheet, ImagePlus, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronLeft, FileSpreadsheet, ImagePlus, Pencil, Plus, Search } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { shopApi, type ShopCategory, type ShopProduct } from "../../api/shop.ts";
 import { errorMessage } from "../../api/http.ts";
@@ -10,12 +10,16 @@ import ShopCouponsPanel from "./ShopCouponsPanel.tsx";
 import ShopCustomersPanel from "./ShopCustomersPanel.tsx";
 import ShopInvoiceTemplatePanel from "./ShopInvoiceTemplatePanel.tsx";
 import { ShopInventoryLogPanel, ShopInventoryPanel } from "./ShopInventoryPanel.tsx";
+import SlotStockPanel from "./SlotStockPanel.tsx";
 import ShopOrderEmailsPanel from "./ShopOrderEmailsPanel.tsx";
 import ShopPaymentLogsPanel from "./ShopPaymentLogsPanel.tsx";
 import { useAwaitingReturnsCount } from "./use-awaiting-returns.ts";
 import ShopReturnsPanel from "./ShopReturnsPanel.tsx";
 import ShopOrdersPanel from "./ShopOrdersPanel.tsx";
 import PosSettingsCard from "./pos/PosSettingsCard.tsx";
+import CategoryRow from "./CategoryRow.tsx";
+import DeliverySettingsCard from "./DeliverySettingsCard.tsx";
+import DeliveryAreasCard from "./DeliveryAreasCard.tsx";
 import ShopRazorpayPanel from "./ShopRazorpayPanel.tsx";
 import ProductForm from "./product-form/ProductForm.tsx";
 import ProductImportModal from "./ProductImportModal.tsx";
@@ -332,6 +336,10 @@ export default function ShopPanel({
             </section>
           )}
 
+          {website.shopEnabled && <DeliverySettingsCard website={website} onChange={onChange} />}
+
+          {website.shopEnabled && <DeliveryAreasCard website={website} onChange={onChange} />}
+
           {website.shopEnabled && <PosSettingsCard website={website} onChange={onChange} />}
 
           {website.shopEnabled && (
@@ -559,7 +567,12 @@ export default function ShopPanel({
       {section === "order-emails" && website.shopEnabled && (
         <ShopOrderEmailsPanel websiteId={website.id} clientId={website.clientId} />
       )}
-      {section === "inventory" && website.shopEnabled && <ShopInventoryPanel websiteId={website.id} />}
+      {section === "inventory" && website.shopEnabled && (
+        <>
+          <SlotStockPanel websiteId={website.id} />
+          <ShopInventoryPanel websiteId={website.id} />
+        </>
+      )}
       {section === "inventory-log" && website.shopEnabled && <ShopInventoryLogPanel websiteId={website.id} />}
 
       {(section === "category" || section === "products") && website.shopEnabled && (
@@ -661,7 +674,7 @@ function ShopCatalog({
     setCategoryError(null);
     try {
       const created = await shopApi.createCategory(websiteId, name);
-      setCategories((current) => [...(current ?? []), created].sort((a, b) => a.name.localeCompare(b.name)));
+      setCategories((current) => [...(current ?? []), created].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name)));
       setCategoryName("");
     } catch (err) {
       setCategoryError(errorMessage(err));
@@ -708,7 +721,10 @@ function ShopCatalog({
       {section === "category" && (
       <section className="rounded-xl border border-line bg-surface p-5">
         <h3 className="text-sm font-semibold text-ink">Categories</h3>
-        <p className="mt-1 text-xs text-ink-muted">Optional — products can also be created without a category.</p>
+        <p className="mt-1 text-xs text-ink-muted">
+          Optional — products can also be created without a category. Edit a category to set its group, photo and order;
+          templates like ARA Shops build their category tiles and menu from these.
+        </p>
         <div className="mt-4 flex max-w-md gap-2">
           <input
             value={categoryName}
@@ -731,20 +747,17 @@ function ShopCatalog({
         <ul className="mt-4 space-y-1">
           {categories.length === 0 && <li className="text-sm text-ink-muted">No categories yet.</li>}
           {categories.map((category) => (
-            <li key={category.id} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 hover:bg-canvas">
-              <span className="min-w-0 truncate text-sm text-ink">
-                {category.name}
-                <span className="ml-1 text-ink-muted">({category.productCount})</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => void removeCategory(category)}
-                aria-label={`Delete ${category.name}`}
-                className="grid size-7 shrink-0 place-items-center rounded text-ink-muted hover:bg-danger/10 hover:text-danger"
-              >
-                <Trash2 className="size-3.5" aria-hidden />
-              </button>
-            </li>
+            <CategoryRow
+              key={category.id}
+              websiteId={websiteId}
+              clientId={clientId}
+              category={category}
+              groups={[...new Set(categories.map((item) => item.group).filter((group): group is string => Boolean(group)))]}
+              onSaved={(saved) =>
+                setCategories((current) => (current ?? []).map((item) => (item.id === saved.id ? saved : item)).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name)))
+              }
+              onDelete={(item) => void removeCategory(item)}
+            />
           ))}
         </ul>
       </section>

@@ -1,3 +1,4 @@
+import { SHOP_FRESH_CART_SCRIPT } from "../shop-fresh-cart.ts";
 import { parseRichText } from "../rich-text.tsx";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -1115,6 +1116,9 @@ function CartPanel({
         ))}
       </ul>
       {error && <p className="wb-acct-message is-error">{error}</p>}
+      {/* No hidden flag here: the live script shows/hides the totals and checkout inside. */}
+      <div className="wb-acct-bill">
+      <p className="wb-acct-bill-title">Bill details</p>
       <div className="wb-acct-cart-total" data-wb-account-cart-total hidden={items.length === 0}>
         <span>Subtotal</span>
         <strong data-wb-account-field="cartTotal">
@@ -1252,6 +1256,7 @@ function CartPanel({
         >
           {payMessage}
         </p>
+      </div>
       </div>
       <div className="wb-acct-empty" data-wb-account-empty="cart" hidden={items.length > 0}>
         <p>{empty}</p>
@@ -2212,6 +2217,7 @@ export default function AccountSection({ section }: { section: SectionOf<"accoun
     "wb-acct-root",
     `wb-acct-v-${variant}`,
     variant === "dark-panel" ? "wb-acct-dark" : "",
+    data.cartStyle === "fresh" ? "wb-acct-cart-fresh" : "",
     showEditorOverlay ? "is-editor-preview" : "",
   ]
     .filter(Boolean)
@@ -2256,6 +2262,7 @@ export default function AccountSection({ section }: { section: SectionOf<"accoun
             />
           </div>
           {websiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_ACCOUNT_SCRIPT }} />}
+          {websiteId && data.cartStyle === "fresh" && <script dangerouslySetInnerHTML={{ __html: SHOP_FRESH_CART_SCRIPT }} />}
         </div>
       </SectionShell>
     );

@@ -60,6 +60,8 @@ export type ProductDraft = {
   returnsEnabled: boolean;
   /** Empty string = use the shop default. */
   returnDays: string;
+  /** Food mark: "" = none. */
+  diet: "" | "veg" | "nonveg";
   sets: SetDraft[];
   images: ShopImage[];
 };
@@ -109,6 +111,7 @@ export function blankProduct(categoryId = ""): ProductDraft {
     priceIncludesGst: true,
     returnsEnabled: true,
     returnDays: "",
+    diet: "",
     sets: [blankSet()],
     images: [],
   };
@@ -266,6 +269,7 @@ export function toInput(draft: ProductDraft): ProductParseResult {
       priceIncludesGst,
       returnsEnabled: draft.returnsEnabled,
       returnDays,
+      diet: draft.diet || null,
       optionSets,
       images: draft.images.map((image) => ({ mediaId: image.mediaId, alt: image.alt })),
     },
@@ -328,6 +332,7 @@ export function draftFromProduct(product: ShopProduct, shopGstPercent: number, s
     priceIncludesGst: product.priceIncludesGst ?? shopPriceIncludesGst,
     returnsEnabled: product.returnsEnabled !== false,
     returnDays: product.returnDays != null ? String(product.returnDays) : "",
+    diet: product.diet === "veg" || product.diet === "nonveg" ? product.diet : "",
     sets: setsFromProduct(product),
     images: product.images ?? [],
   };

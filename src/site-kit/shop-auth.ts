@@ -702,6 +702,33 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
       node.hidden=node.getAttribute("data-wb-account-state")!==state;
     });
   }
+  // Turns a server "Validation failed" reply into plain words per field (e.g. "Street address: enter at least 3 characters").
+  var FIELD_LABELS={ email:"Email", fullName:"Full name", phone:"Phone", line1:"Address line 1", line2:"Address line 2", city:"City", state:"State", postalCode:"PIN / postal code", label:"Label" };
+  function errorText(json, fallback){
+    var error=json&&json.error;
+    if(!error) return fallback;
+    var details=Array.isArray(error.details)?error.details:[];
+    if(error.code==="VALIDATION_ERROR" && details.length){
+      var seen={};
+      var lines=[];
+      details.forEach(function(detail){
+        var key=detail&&detail.path&&detail.path[0];
+        if(!key||seen[key]) return;
+        seen[key]=1;
+        var label=FIELD_LABELS[key]||String(key);
+        var text=String(detail.message||"");
+        var min=text.match(/at least (\\d+)/);
+        if(/empty|required/.test(text)) text="this is required";
+        else if(min) text="enter at least "+min[1]+" characters";
+        else if(/valid email/.test(text)) text="enter a valid email";
+        else if(/fails to match|pattern/.test(text)) text="check the format";
+        else text=text.replace(/^"[^"]*"\\s*/, "");
+        lines.push(label+": "+text);
+      });
+      if(lines.length) return lines.join(" · ");
+    }
+    return error.message||fallback;
+  }
   function message(form, text, ok){
     var node=form.querySelector("[data-wb-account-message]");
     if(!node) return;
@@ -799,10 +826,32 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
       if(defaultInput) defaultInput.checked=(addresses||[]).length===0;
     }
   }
+  // Small photos of the first items in an order (order lists).
+  function orderThumbs(order){
+    var items=(order&&order.thumbs)||[];
+    if(!items.length) return null;
+    var strip=el("div","wb-acct-order-thumbs");
+    items.forEach(function(item){
+      var cell=el("span","wb-acct-order-thumb");
+      cell.title=String(item.name||"")+(item.quantity>1?" × "+item.quantity:"");
+      if(item.imageUrl){
+        var img=document.createElement("img");
+        img.src=item.imageUrl; img.alt=String(item.name||""); img.loading="lazy";
+        cell.appendChild(img);
+      } else {
+        cell.textContent=String(item.name||"?").slice(0,1);
+      }
+      if(item.quantity>1) cell.appendChild(el("small","","×"+item.quantity));
+      strip.appendChild(cell);
+    });
+    return strip;
+  }
   function fill(root, account){
     var customer=account.customer||{};
     var orders=account.orders||[];
     var cart=account.cartItems||[];
+    root.__wbCartLines=cart;
+    if(root.__wbCheckoutOptions && root.__wbSlotBase) loadSlotStock(root, root.__wbSlotBase);
     var wishlist=account.wishlistItems||[];
     var addresses=account.addresses||[];
     setText(root, "fullName", customer.fullName||"");
@@ -829,7 +878,9 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
         row.tabIndex=0;
         var main=el("div","wb-acct-row-main");
         main.appendChild(el("strong","","Order #"+String(order.number||order.id||"")));
-        main.appendChild(el("span","wb-acct-row-sub",day(order.createdAt)));
+        main.appendChild(el("span","wb-acct-row-sub",day(order.createdAt)+(order.deliverySlotLabel?" · Delivery "+order.deliverySlotLabel:"")));
+        var thumbs=orderThumbs(order);
+        if(thumbs) main.appendChild(thumbs);
         row.appendChild(main);
         var status=String(order.status||"pending");
         var statusText=status.charAt(0).toUpperCase()+status.slice(1);
@@ -923,6 +974,11 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
           row.appendChild(el("span","wb-acct-thumb is-blank"));
         }
         row.setAttribute("data-wb-cart-item", String(item.id||""));
+        row.setAttribute("data-wb-cart-qty", String(qty));
+        row.setAttribute("data-wb-cart-unit", String(Number(item.pricePaise||0)));
+        row.setAttribute("data-wb-cart-line", String(line));
+        row.setAttribute("data-wb-cart-name", String(item.productName||"Item"));
+        row.setAttribute("data-wb-cart-variant", String(item.variantName||""));
         var main=el("div","wb-acct-row-main");
         main.appendChild(el("strong","",String(item.productName||"Item")));
         main.appendChild(el("span","wb-acct-row-sub",(item.variantName?String(item.variantName)+" · ":"")+"Qty "+qty));
@@ -1149,6 +1205,154 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
       if(!btn.getAttribute("data-wb-pay-label")) btn.setAttribute("data-wb-pay-label", btn.textContent||"Pay now");
       if(!root.getAttribute("data-wb-paying")) btn.textContent=btn.getAttribute("data-wb-pay-label")||"Pay now";
     });
+  }
+
+  // Cash on Delivery and delivery slots: fetched from the shop, rendered above the Pay button.
+  // Daily slot stock: what is left per slot for the products in the cart (sold-out slots can't be picked).
+  function loadSlotStock(root, base){
+    root.__wbSlotBase=base;
+    var ids=[];
+    (root.__wbCartLines||[]).forEach(function(line){ if(line.productId && ids.indexOf(line.productId)<0) ids.push(line.productId); });
+    if(!ids.length){ root.__wbSlotStock=null; renderCheckoutChoices(root); return Promise.resolve(null); }
+    return request(base, "/slot-stock?products="+encodeURIComponent(ids.join(",")), "GET").then(function(result){
+      var data=result.ok&&result.json&&result.json.slotStock;
+      root.__wbSlotStock=data&&data.enabled?data.products:null;
+      renderCheckoutChoices(root);
+    }).catch(function(){});
+  }
+  function slotBlockers(root, slot){
+    var stock=root.__wbSlotStock;
+    if(!stock) return [];
+    var names=[];
+    (root.__wbCartLines||[]).forEach(function(line){
+      var product=stock[line.productId];
+      if(!product) return;
+      var match=(product.slots||[]).filter(function(row){ return row.date===slot.date && row.time===slot.time; })[0];
+      var left=match?Number(match.left)||0:0;
+      if(Number(line.quantity||1)>left && names.indexOf(line.productName)<0) names.push(String(line.productName));
+    });
+    return names;
+  }
+  function loadCheckoutOptions(root, base, fresh){
+    if(root.__wbCheckoutOptionsLoading && !fresh) return root.__wbCheckoutOptionsLoading;
+    root.__wbCheckoutOptionsLoading=request(base, "/checkout/options", "GET").then(function(result){
+      root.__wbCheckoutOptions=(result.ok&&result.json&&result.json.options)||null;
+      renderCheckoutChoices(root);
+      loadSlotStock(root, base);
+      return root.__wbCheckoutOptions;
+    }).catch(function(){ root.__wbCheckoutOptions=null; return null; });
+    return root.__wbCheckoutOptionsLoading;
+  }
+  function renderCheckoutChoices(root){
+    var options=root.__wbCheckoutOptions;
+    var checkout=root.querySelector("[data-wb-account-checkout]");
+    if(!checkout) return;
+    var shell=checkout.querySelector("[data-wb-checkout-choices]");
+    var slots=(options&&options.deliverySlots&&options.deliverySlots.length)?options.deliverySlots.map(function(slot){
+      var blockers=slot.available?slotBlockers(root, slot):[];
+      return blockers.length?Object.assign({}, slot, { available:false, soldOut:blockers }):slot;
+    }):null;
+    var cod=!!(options&&options.cod);
+    if(!slots&&!cod){ if(shell) shell.remove(); syncPayLabel(root); return; }
+    var pickedSlot=(root.querySelector('input[name="checkoutSlot"]:checked')||{}).value||"";
+    var pickedPay=(root.querySelector('input[name="checkoutPayment"]:checked')||{}).value||"online";
+    if(!shell){
+      shell=el("div","wb-acct-checkout-choices");
+      shell.setAttribute("data-wb-checkout-choices","");
+      var payBtn=checkout.querySelector("[data-wb-account-pay]");
+      if(payBtn) checkout.insertBefore(shell, payBtn);
+      else checkout.appendChild(shell);
+    }
+    shell.innerHTML="";
+    if(slots){
+      var open=slots.filter(function(slot){ return slot.available; });
+      if(!open.some(function(slot){ return slot.date+"|"+slot.time===pickedSlot; })) pickedSlot=open[0]?open[0].date+"|"+open[0].time:"";
+      shell.appendChild(el("p","wb-acct-checkout-label","Delivery time"));
+      var days=[];
+      var byDay={};
+      slots.forEach(function(slot){
+        if(!byDay[slot.date]){ byDay[slot.date]=[]; days.push(slot); }
+        byDay[slot.date].push(slot);
+      });
+      days.forEach(function(day){
+        var group=el("div","wb-acct-slot-day");
+        group.appendChild(el("span","wb-acct-slot-day-label",String(day.dayLabel||day.date)));
+        var row=el("div","wb-acct-slot-row");
+        byDay[day.date].forEach(function(slot){
+          var value=slot.date+"|"+slot.time;
+          var label=el("label","wb-acct-slot"+(value===pickedSlot?" is-selected":"")+(slot.available?"":" is-closed"));
+          var input=document.createElement("input");
+          input.type="radio";
+          input.name="checkoutSlot";
+          input.value=value;
+          input.disabled=!slot.available;
+          input.setAttribute("aria-label", String(slot.label||value)+(slot.available?"":" (unavailable)"));
+          if(value===pickedSlot) input.checked=true;
+          input.addEventListener("change", function(){ renderCheckoutChoices(root); });
+          label.appendChild(input);
+          label.appendChild(el("strong","",String(slot.timeLabel||slot.time)));
+          label.appendChild(el("span","",slot.available?(value===pickedSlot?"Selected":"Available"):(slot.soldOut?"Sold out":"Unavailable")));
+          if(slot.soldOut) label.title=slot.soldOut.join(", ")+" sold out for this time";
+          row.appendChild(label);
+        });
+        group.appendChild(row);
+        shell.appendChild(group);
+      });
+      if(open.length===0) shell.appendChild(el("p","wb-acct-message is-error","No delivery times are open right now. Please check back later."));
+      var soldOutNames=[];
+      slots.forEach(function(slot){ (slot.soldOut||[]).forEach(function(name){ if(soldOutNames.indexOf(name)<0) soldOutNames.push(name); }); });
+      if(soldOutNames.length) shell.appendChild(el("p","wb-acct-message","Some times are sold out for "+soldOutNames.join(", ")+"."));
+    }
+    if(cod){
+      shell.appendChild(el("p","wb-acct-checkout-label","Payment"));
+      [["online","Pay online","UPI, card or net banking"],["cod","Cash on Delivery","Pay in cash when your order arrives"]].forEach(function(option){
+        var label=el("label","wb-acct-checkout-option"+(pickedPay===option[0]?" is-selected":""));
+        var input=document.createElement("input");
+        input.type="radio";
+        input.name="checkoutPayment";
+        input.value=option[0];
+        input.setAttribute("aria-label", option[1]);
+        if(pickedPay===option[0]) input.checked=true;
+        input.addEventListener("change", function(){ renderCheckoutChoices(root); });
+        var body=el("span","wb-acct-checkout-option-body");
+        body.appendChild(el("strong","",option[1]));
+        body.appendChild(el("span","",option[2]));
+        label.appendChild(input);
+        label.appendChild(body);
+        shell.appendChild(label);
+      });
+    }
+    syncPayLabel(root);
+  }
+  function checkoutChoices(root){
+    var options=root.__wbCheckoutOptions||{};
+    var out={};
+    if(options.cod){
+      var pay=root.querySelector('input[name="checkoutPayment"]:checked');
+      if(pay&&pay.value==="cod") out.paymentMethod="cod";
+    }
+    if(options.deliverySlots&&options.deliverySlots.length){
+      var slot=root.querySelector('input[name="checkoutSlot"]:checked');
+      if(!slot) return { error:"Choose a delivery time." };
+      var parts=String(slot.value).split("|");
+      out.deliverySlot={ date:parts[0], time:parts[1] };
+    }
+    return out;
+  }
+  function codPicked(root){
+    return !!root.querySelector('input[name="checkoutPayment"][value="cod"]:checked');
+  }
+  function syncPayLabel(root){
+    var cod=codPicked(root);
+    root.querySelectorAll("[data-wb-account-pay]").forEach(function(btn){
+      if(!btn.getAttribute("data-wb-pay-online-label")) btn.setAttribute("data-wb-pay-online-label", btn.getAttribute("data-wb-pay-label")||btn.textContent||"Pay now");
+      var label=cod?"Place order":(btn.getAttribute("data-wb-pay-online-label")||"Pay now");
+      btn.setAttribute("data-wb-pay-label", label);
+      if(!root.getAttribute("data-wb-paying")) btn.textContent=label;
+    });
+  }
+  function codOrderFrom(checkout){
+    return { id:checkout.orderId, number:checkout.orderNumber, totalPaise:checkout.amountPaise, trackUrl:checkout.trackUrl, trackToken:checkout.trackToken, cashOnDelivery:true, deliverySlotLabel:checkout.deliverySlotLabel };
   }
   function preferredPanel(root){
     try{
@@ -1475,6 +1679,7 @@ ${ORDER_TIMELINE_JS}
         if(refresh.ok) fill(root, refresh.json||{});
       });
     }
+    root.addEventListener("wb:cart-refresh", function(){ refreshAccount(); });
     function removeQtyModal(){
       var modal=document.querySelector("body > [data-wb-cart-remove-modal]");
       if(modal) return modal;
@@ -1712,7 +1917,7 @@ ${ORDER_TIMELINE_JS}
       root.querySelectorAll("[data-wb-account-pay]").forEach(function(btn){
         btn.disabled=!!busy;
         if(!btn.getAttribute("data-wb-pay-label")) btn.setAttribute("data-wb-pay-label", btn.textContent||"Pay now");
-        btn.textContent=busy?"Opening payment…":(btn.getAttribute("data-wb-pay-label")||"Pay now");
+        btn.textContent=busy?(codPicked(root)?"Placing order…":"Opening payment…"):(btn.getAttribute("data-wb-pay-label")||"Pay now");
       });
     }
     function applyCoupon(){
@@ -1762,20 +1967,38 @@ ${ORDER_TIMELINE_JS}
         payMessage("Choose a delivery address before paying.", false);
         return;
       }
+      var choices=checkoutChoices(root);
+      if(choices.error){
+        payMessage(choices.error, false);
+        return;
+      }
       root.setAttribute("data-wb-paying","1");
       setPayBusy(true);
       payMessage("", true);
       var payload={ addressId: addressId };
       var couponCode=readCouponCode(root);
       if(couponCode) payload.couponCode=couponCode;
+      if(choices.paymentMethod) payload.paymentMethod=choices.paymentMethod;
+      if(choices.deliverySlot) payload.deliverySlot=choices.deliverySlot;
       request(base, "/checkout", "POST", payload).then(function(result){
         if(!result.ok){
           setPayBusy(false);
           root.removeAttribute("data-wb-paying");
           payMessage((result.json&&result.json.error&&result.json.error.message)||"Could not start checkout.", false);
+          if(result.json&&result.json.error&&/^(DELIVERY_SLOT|INSUFFICIENT_STOCK)/.test(String(result.json.error.code||""))) loadCheckoutOptions(root, base, true);
           return;
         }
         var checkout=(result.json&&result.json.checkout)||{};
+        if(checkout.paymentMethod==="cod"){
+          setPayBusy(false);
+          root.removeAttribute("data-wb-paying");
+          payMessage("Order placed. Pay in cash when it arrives.", true);
+          loadCheckoutOptions(root, base, true);
+          try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ ordered:true } })); }catch(_e){}
+          return refreshAccount().then(function(){
+            showSuccessModal(root, base, codOrderFrom(checkout));
+          });
+        }
         return openRazorpay(checkout).then(function(confirmation){
           return request(base, "/checkout/confirm", "POST", confirmation).then(function(confirmResult){
             setPayBusy(false);
@@ -1785,6 +2008,7 @@ ${ORDER_TIMELINE_JS}
               return;
             }
             payMessage("Payment successful. Your order is confirmed.", true);
+            try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ ordered:true } })); }catch(_e){}
             var paidOrder=(confirmResult.json&&confirmResult.json.order)||{};
             return refreshAccount().then(function(){
               showSuccessModal(root, base, paidOrder);
@@ -1808,6 +2032,7 @@ ${ORDER_TIMELINE_JS}
       });
     });
     ensureCheckoutCouponShell(root);
+    loadCheckoutOptions(root, base);
     // SSR may ship Apply as disabled when the React draft was empty; unlock for the live script.
     root.querySelectorAll("[data-wb-account-coupon-apply]").forEach(function(btn){ btn.disabled=false; });
     root.addEventListener("click", function(event){
@@ -1891,10 +2116,11 @@ ${ORDER_TIMELINE_JS}
       modal.innerHTML=
         '<button type="button" class="wb-acct-success-backdrop" aria-label="Close"></button>'+
         '<div class="wb-acct-success-dialog is-'+variant+'" role="dialog" aria-modal="true">'+
-          '<p class="wb-acct-success-kicker">Payment successful</p>'+
+          '<p class="wb-acct-success-kicker">'+(order.cashOnDelivery?"Cash on Delivery":"Payment successful")+'</p>'+
           '<h3 class="wb-acct-success-title">'+heading+"</h3>"+
           '<p class="wb-acct-success-text">'+text+"</p>"+
           '<div class="wb-acct-success-meta"><strong>Order #'+String(order.number||"")+"</strong><span>"+money(order.totalPaise)+"</span></div>"+
+          (order.deliverySlotLabel?'<p class="wb-acct-success-text">Delivery: '+String(order.deliverySlotLabel)+(order.cashOnDelivery?" · Pay in cash on delivery":"")+"</p>":(order.cashOnDelivery?'<p class="wb-acct-success-text">Pay in cash when your order arrives.</p>':""))+
           '<div class="wb-acct-success-actions">'+
             '<button type="button" class="wb-acct-button is-pay" data-wb-success-view>'+button+"</button>"+
             (trackHref?'<a class="wb-acct-button" data-wb-success-track href="'+trackHref+'" style="text-decoration:none;text-align:center">Track order</a>':"")+
@@ -2071,7 +2297,7 @@ ${ORDER_TIMELINE_JS}
           .then(function(result){
             if(button) button.disabled=false;
             if(!result.ok){
-              if(addressesRoot) message(addressesRoot, (result.json&&result.json.error&&result.json.error.message)||"Could not save this address.", false);
+              if(addressesRoot) message(addressesRoot, errorText(result.json, "Could not save this address."), false);
               return;
             }
             fillAddresses(root, (result.json&&result.json.addresses)||[], addressCustomer);
@@ -2110,6 +2336,7 @@ ${ORDER_TIMELINE_JS}
     root.setAttribute("data-wb-account-bound","1");
     root.setAttribute("data-wb-guest-session","1");
     var base=apiBase()+"/shop/"+websiteId+"/auth";
+    loadCheckoutOptions(root, base);
     // Guests open the same order detail + tracking popup as members, through the order's tracking token.
     var guestOrderCfg={
       root:root,
@@ -2260,7 +2487,7 @@ ${ORDER_TIMELINE_JS}
           if(saveBtn) saveBtn.disabled=false;
           if(!result.ok){
             errorBox.hidden=false;
-            errorBox.textContent=(result.json&&result.json.error&&result.json.error.message)||"Could not save address.";
+            errorBox.textContent=errorText(result.json, "Could not save address.");
             return;
           }
           guestAddresses=(result.json&&result.json.addresses)||[];
@@ -2315,6 +2542,9 @@ ${ORDER_TIMELINE_JS}
       });
     }
     function refreshGuestCart(){ return refreshGuestAccount(); }
+    // Shopping as a guest: templates can still offer "Log in" (e.g. the fresh cart).
+    root.setAttribute("data-wb-guest-mode", "1");
+    root.addEventListener("wb:cart-refresh", function(){ refreshGuestCart(); });
     window.addEventListener("wb:order-updated", function(){ refreshGuestCart(); });
     // Guest orders open the public tracking page (status, items, invoice) instead of the signed-in order popup.
     function renderGuestOrders(){
@@ -2326,7 +2556,9 @@ ${ORDER_TIMELINE_JS}
         var row=el("li","wb-acct-row"+(href?" is-clickable":""));
         var main=el("div","wb-acct-row-main");
         main.appendChild(el("strong","","Order #"+String(order.number||order.id||"")));
-        main.appendChild(el("span","wb-acct-row-sub",day(order.createdAt)));
+        main.appendChild(el("span","wb-acct-row-sub",day(order.createdAt)+(order.deliverySlotLabel?" · Delivery "+order.deliverySlotLabel:"")));
+        var thumbs=orderThumbs(order);
+        if(thumbs) main.appendChild(thumbs);
         row.appendChild(main);
         var status=String(order.status||"pending");
         var badges=el("div","wb-acct-badges");
@@ -2391,6 +2623,13 @@ ${ORDER_TIMELINE_JS}
       };
       var guestCoupon=readCouponCode(root);
       if(guestCoupon) payload.couponCode=guestCoupon;
+      var guestChoices=checkoutChoices(root);
+      if(guestChoices.error){
+        payMessage(guestChoices.error, false);
+        return;
+      }
+      if(guestChoices.paymentMethod) payload.paymentMethod=guestChoices.paymentMethod;
+      if(guestChoices.deliverySlot) payload.deliverySlot=guestChoices.deliverySlot;
       root.setAttribute("data-wb-paying","1");
       setPayBusy(true);
       payMessage("", true);
@@ -2403,6 +2642,16 @@ ${ORDER_TIMELINE_JS}
         }
         var checkout=(result.json&&result.json.checkout)||{};
         var trackUrl=checkout.trackUrl||"";
+        if(checkout.paymentMethod==="cod"){
+          setPayBusy(false);
+          root.removeAttribute("data-wb-paying");
+          payMessage("Order placed. Pay in cash when it arrives.", true);
+          loadCheckoutOptions(root, base, true);
+          try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ ordered:true } })); }catch(_e){}
+          return refreshGuestCart().then(function(){
+            showSuccessModal(root, base, codOrderFrom(checkout));
+          });
+        }
         return openRazorpay(checkout).then(function(confirmation){
           return request(base, "/guest/checkout/confirm", "POST", confirmation).then(function(confirmResult){
             setPayBusy(false);
@@ -2417,6 +2666,7 @@ ${ORDER_TIMELINE_JS}
               paidOrder.trackToken=paidOrder.trackToken||checkout.trackToken;
             }
             payMessage("Payment successful. Your order is confirmed.", true);
+            try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ ordered:true } })); }catch(_e){}
             return refreshGuestCart().then(function(){
               showSuccessModal(root, base, paidOrder);
             });
@@ -2437,7 +2687,7 @@ ${ORDER_TIMELINE_JS}
       else root.removeAttribute("data-wb-paying");
       root.querySelectorAll("[data-wb-account-pay]").forEach(function(btn){
         if(!btn.getAttribute("data-wb-pay-label")) btn.setAttribute("data-wb-pay-label", btn.textContent||"Pay now");
-        btn.textContent=busy?"Opening payment…":(btn.getAttribute("data-wb-pay-label")||"Pay now");
+        btn.textContent=busy?(codPicked(root)?"Placing order…":"Opening payment…"):(btn.getAttribute("data-wb-pay-label")||"Pay now");
       });
       syncGuestPay();
     }
@@ -2499,10 +2749,11 @@ ${ORDER_TIMELINE_JS}
       modal.innerHTML=
         '<button type="button" class="wb-acct-success-backdrop" aria-label="Close"></button>'+
         '<div class="wb-acct-success-dialog is-celebration" role="dialog" aria-modal="true">'+
-          '<p class="wb-acct-success-kicker">Payment successful</p>'+
+          '<p class="wb-acct-success-kicker">'+(order.cashOnDelivery?"Cash on Delivery":"Payment successful")+'</p>'+
           '<h3 class="wb-acct-success-title">'+heading+"</h3>"+
           '<p class="wb-acct-success-text">'+text+"</p>"+
           '<div class="wb-acct-success-meta"><strong>Order #'+String(order.number||"")+"</strong><span>"+money(order.totalPaise)+"</span></div>"+
+          (order.deliverySlotLabel?'<p class="wb-acct-success-text">Delivery: '+String(order.deliverySlotLabel)+(order.cashOnDelivery?" · Pay in cash on delivery":"")+"</p>":(order.cashOnDelivery?'<p class="wb-acct-success-text">Pay in cash when your order arrives.</p>':""))+
           '<div class="wb-acct-success-actions">'+
             (trackHref?'<a class="wb-acct-button is-pay" data-wb-success-track href="'+trackHref+'" style="text-decoration:none;text-align:center">Track order</a>':"")+
             '<button type="button" class="wb-acct-button" data-wb-success-close style="background:transparent;color:inherit;border:1px solid var(--wb-border)">Continue shopping</button>'+
@@ -3012,6 +3263,8 @@ export const SHOP_CART_SCRIPT = `(function(){
     return (path||"/account")+"?"+params.toString()+(hash?"#"+hash:"");
   }
   function setCartLink(root, count, opts){
+    // Lets other page parts (e.g. a template's own cart button) refresh when the cart changes.
+    try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ count:count } })); }catch(_e){}
     var link=root.querySelector("[data-wb-shop-cart-link]");
     if(!link) return;
     link.hidden=false;
@@ -3345,6 +3598,7 @@ export const SHOP_CART_SCRIPT = `(function(){
       }
       var added=qty===1?"Added to cart.":("Added "+qty+" to cart.");
       showMessage(button, soldOut?added+" You can check out once it's back in stock.":added, "ok");
+      try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ added:qty } })); }catch(_e){}
       var root=shopRoot(button);
       var link=root.querySelector("[data-wb-shop-cart-link]");
       if(link){
@@ -3360,6 +3614,244 @@ export const SHOP_CART_SCRIPT = `(function(){
       setBusy(button, false);
     }
   }
+  // Fresh cards (grocery templates): "Add" puts 1 in the cart at once and turns into a − qty + stepper.
+  var freshCarts={};
+  function freshCard(node){ return node.closest&&node.closest(".wb-shop-fresh-card"); }
+  // A card may sit in a box without the shop id (e.g. a product row); use the nearest one that has it.
+  function cardGuest(node){
+    var holder=node.closest&&node.closest("[data-wb-shop-website]");
+    return guestCheckoutEnabled(node) || !!(holder&&holder.getAttribute("data-wb-shop-guest")==="1");
+  }
+  function cardShopId(node){
+    var holder=node.closest&&node.closest("[data-wb-shop-website]");
+    return (holder&&holder.getAttribute("data-wb-shop-website"))||websiteId(node);
+  }
+  function freshLoad(id, guest){
+    return shopFetch(id, "/cart", { method:"GET" }).then(function(response){
+      if(response.ok) return response.json().then(function(json){ return { items:json.cartItems||[], guest:false }; });
+      if(response.status===401 && guest){
+        return shopFetch(id, "/guest/cart", { method:"GET" }).then(function(guestResponse){
+          if(!guestResponse.ok) return { items:[], guest:true };
+          return guestResponse.json().then(function(json){ return { items:json.cartItems||[], guest:true }; });
+        });
+      }
+      return { items:[], guest:false, signedOut:response.status===401 };
+    }).catch(function(){ return { items:[], guest:false }; });
+  }
+  function freshPaint(id){
+    var state=freshCarts[id];
+    if(!state) return;
+    var byVariant={};
+    var total=0;
+    state.items.forEach(function(item){ byVariant[item.variantId]=item; total+=Number(item.quantity)||0; });
+    document.querySelectorAll('[data-wb-shop-website="'+id+'"] .wb-shop-fresh-card [data-wb-cart-action="add"]').forEach(function(button){
+      var item=byVariant[button.getAttribute("data-wb-variant-id")||""];
+      var foot=button.closest(".wb-shop-actions")||button.parentNode;
+      var stepper=foot.querySelector("[data-wb-fresh-stepper]");
+      if(!item){
+        button.hidden=false;
+        if(stepper) stepper.remove();
+        return;
+      }
+      button.hidden=true;
+      if(!stepper){
+        stepper=document.createElement("div");
+        stepper.className="wb-fresh-stepper";
+        stepper.setAttribute("data-wb-fresh-stepper","");
+        stepper.innerHTML='<button type="button" data-wb-fresh-step="-1" aria-label="Remove one">−</button>'+
+          '<span data-wb-fresh-qty aria-live="polite"></span>'+
+          '<button type="button" data-wb-fresh-step="1" aria-label="Add one">+</button>';
+        button.parentNode.insertBefore(stepper, button.nextSibling);
+      }
+      stepper.querySelector("[data-wb-fresh-qty]").textContent=String(item.quantity);
+      var plus=stepper.querySelector('[data-wb-fresh-step="1"]');
+      if(plus) plus.disabled=Number(item.quantity)>=qtyCap(button);
+    });
+    document.querySelectorAll('[data-wb-shop][data-wb-shop-website="'+id+'"]').forEach(function(root){
+      if(root.querySelector("[data-wb-shop-cart-link]")) setCartLink(root, total);
+    });
+  }
+  function slotNote(card, text){
+    var body=card.querySelector(".wb-shop-fresh-body")||card;
+    var note=card.querySelector("[data-wb-slot-note]");
+    if(!text){ if(note) note.remove(); return; }
+    if(!note){
+      note=document.createElement("span");
+      note.className="wb-fresh-slot-note";
+      note.setAttribute("data-wb-slot-note","");
+      body.appendChild(note);
+    }
+    note.textContent=text;
+  }
+  function paintSlotStock(id, products){
+    document.querySelectorAll('[data-wb-shop-website="'+id+'"] .wb-shop-fresh-card[data-wb-product-id]').forEach(function(card){
+      var product=products[card.getAttribute("data-wb-product-id")||""];
+      if(!product) return;
+      var add=card.querySelector('[data-wb-cart-action="add"]');
+      var firstOpen=(product.slots||[]).filter(function(slot){ return slot.open; })[0]||null;
+      var next=product.next;
+      card.classList.toggle("is-slot-sold-out", !next);
+      if(!next){
+        slotNote(card, "Sold out for now");
+        if(add){ add.disabled=true; add.setAttribute("data-wb-stock","0"); }
+        return;
+      }
+      if(add){ add.disabled=false; add.setAttribute("data-wb-stock", String(next.left)); }
+      if(firstOpen && next.date===firstOpen.date && next.time===firstOpen.time){
+        slotNote(card, next.left<=5?("Only "+next.left+" left for "+next.timeLabel):"");
+      } else {
+        slotNote(card, next.dayLabel==="Today"?("Available at "+next.timeLabel):("Available "+String(next.dayLabel).toLowerCase()+", "+next.timeLabel));
+      }
+    });
+  }
+  // Product page: what is left for each delivery time, and when it can next be delivered.
+  function paintDetailSlotStock(id, products){
+    document.querySelectorAll('[data-wb-detail][data-wb-product-id][data-wb-shop-website="'+id+'"]').forEach(function(detail){
+      var product=products[detail.getAttribute("data-wb-product-id")||""];
+      if(!product) return;
+      var next=product.next;
+      var stock=detail.querySelector("[data-wb-stock]");
+      if(stock){
+        stock.classList.toggle("is-out", !next);
+        stock.textContent=!next?"Sold out for now":(next.dayLabel==="Today"?"Next delivery: "+next.timeLabel+" · "+next.left+" left":"Next delivery: "+String(next.dayLabel).toLowerCase()+", "+next.timeLabel+" · "+next.left+" left");
+      }
+      detail.querySelectorAll('[data-wb-cart-action]').forEach(function(button){
+        button.setAttribute("data-wb-stock", next?String(next.left):"0");
+        if(!next) button.disabled=true;
+      });
+      var box=detail.querySelector("[data-wb-slot-times]");
+      if(!box){
+        box=document.createElement("div");
+        box.className="wb-product-slot-times";
+        box.setAttribute("data-wb-slot-times","");
+        var meta=detail.querySelector(".wb-product-buy-meta");
+        if(meta&&meta.parentNode) meta.parentNode.insertBefore(box, meta.nextSibling);
+        else (detail.querySelector(".wb-product-buy")||detail).appendChild(box);
+      }
+      box.innerHTML="";
+      var title=document.createElement("p");
+      title.className="wb-product-slot-title";
+      title.textContent="Delivery times";
+      box.appendChild(title);
+      var days=[];
+      (product.slots||[]).forEach(function(slot){ if(days.indexOf(slot.dayLabel)<0) days.push(slot.dayLabel); });
+      days.forEach(function(day){
+        var row=document.createElement("div");
+        row.className="wb-product-slot-day";
+        var label=document.createElement("span");
+        label.className="wb-product-slot-day-label";
+        label.textContent=day;
+        row.appendChild(label);
+        (product.slots||[]).filter(function(slot){ return slot.dayLabel===day; }).forEach(function(slot){
+          var chip=document.createElement("span");
+          var state=!slot.open?"is-closed":(slot.left>0?"is-open":"is-sold");
+          chip.className="wb-product-slot "+state;
+          var time=document.createElement("strong");
+          time.textContent=String(slot.timeLabel);
+          var note=document.createElement("small");
+          note.textContent=!slot.open?"Closed":(slot.left>0?slot.left+" left":"Sold out");
+          chip.appendChild(time);
+          chip.appendChild(note);
+          row.appendChild(chip);
+        });
+        box.appendChild(row);
+      });
+    });
+  }
+  function slotStockInit(){
+    var byShop={};
+    document.querySelectorAll("[data-wb-detail][data-wb-product-id]").forEach(function(detail){
+      var id=detail.getAttribute("data-wb-shop-website")||"";
+      if(id) (byShop[id]=byShop[id]||[]).push(detail.getAttribute("data-wb-product-id"));
+    });
+    document.querySelectorAll(".wb-shop-fresh-card[data-wb-product-id]").forEach(function(card){
+      var id=cardShopId(card);
+      if(!id) return;
+      (byShop[id]=byShop[id]||[]).push(card.getAttribute("data-wb-product-id"));
+    });
+    Object.keys(byShop).forEach(function(id){
+      var ids=byShop[id].filter(function(value, index, list){ return value && list.indexOf(value)===index; }).slice(0, 200);
+      shopFetch(id, "/slot-stock?products="+encodeURIComponent(ids.join(",")), { method:"GET" })
+        .then(function(response){ return response.ok?response.json():null; })
+        .then(function(json){
+          var data=json&&json.slotStock;
+          if(data&&data.enabled){ paintSlotStock(id, data.products||{}); paintDetailSlotStock(id, data.products||{}); }
+        })
+        .catch(function(){});
+    });
+  }
+  function freshInit(){
+    slotStockInit();
+    var seen={};
+    document.querySelectorAll('.wb-shop-fresh-card [data-wb-cart-action="add"]').forEach(function(button){
+      var id=cardShopId(button);
+      if(!id||seen[id]) return;
+      seen[id]=1;
+      freshLoad(id, cardGuest(button)).then(function(state){ freshCarts[id]=state; freshPaint(id); });
+    });
+  }
+  async function freshStep(button, delta){
+    var id=cardShopId(button);
+    var variantId=button.getAttribute("data-wb-variant-id")||"";
+    if(!id||!variantId){ showMessage(button, "Shop is not connected yet.", "error"); return; }
+    var foot=button.closest(".wb-shop-actions")||button.parentNode;
+    var stepper=foot.querySelector("[data-wb-fresh-stepper]");
+    var lock=stepper||button;
+    if(lock.getAttribute("data-busy")) return;
+    lock.setAttribute("data-busy","1");
+    showMessage(button, "", "");
+    try{
+      var state=freshCarts[id]||await freshLoad(id, cardGuest(button));
+      if(state.signedOut && !cardGuest(button)){
+        var modal=loginModal(button);
+        if(modal) modal.setAttribute("data-variant", loginVariant(button));
+        openModal(modal);
+        return;
+      }
+      var prefix=state.guest?"/guest/cart":"/cart";
+      var item=state.items.filter(function(row){ return row.variantId===variantId; })[0];
+      var response;
+      if(delta>0){
+        if(item && Number(item.quantity)>=qtyCap(button)){ showMessage(button, "No more in stock.", "error"); return; }
+        response=await shopFetch(id, prefix, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ variantId:variantId, quantity:1 }) });
+        if(response.status===401 && !state.guest && cardGuest(button)){
+          prefix="/guest/cart";
+          response=await shopFetch(id, prefix, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ variantId:variantId, quantity:1 }) });
+        } else if(response.status===401){
+          var login=loginModal(button);
+          if(login) login.setAttribute("data-variant", loginVariant(button));
+          openModal(login);
+          return;
+        }
+      } else if(item){
+        response=Number(item.quantity)<=1
+          ? await shopFetch(id, prefix+"/"+encodeURIComponent(item.id), { method:"DELETE" })
+          : await shopFetch(id, prefix+"/"+encodeURIComponent(item.id), { method:"PATCH", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ quantity:Number(item.quantity)-1 }) });
+      } else {
+        return;
+      }
+      if(!response.ok){
+        var json=await response.json().catch(function(){ return {}; });
+        showMessage(button, (json.error&&json.error.message)||"Could not update the cart.", "error");
+        return;
+      }
+      freshCarts[id]=await freshLoad(id, prefix==="/guest/cart"||cardGuest(button));
+      freshPaint(id);
+      try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ added:delta } })); }catch(_e){}
+    }catch(_e){
+      showMessage(button, "Can't reach the server. Try again.", "error");
+    }finally{
+      lock.removeAttribute("data-busy");
+    }
+  }
+  document.addEventListener("click", function(event){
+    var step=event.target&&event.target.closest&&event.target.closest("[data-wb-fresh-step]");
+    if(!step) return;
+    event.preventDefault();
+    var foot=step.closest(".wb-shop-actions")||step.parentNode.parentNode;
+    var add=foot.querySelector('[data-wb-cart-action="add"]');
+    if(add) freshStep(add, Number(step.getAttribute("data-wb-fresh-step")));
+  });
   document.addEventListener("click", function(event){
     var wish=event.target&&event.target.closest&&event.target.closest("[data-wb-wishlist-toggle]");
     if(wish){
@@ -3427,10 +3919,14 @@ export const SHOP_CART_SCRIPT = `(function(){
       showMessage(button, "This item is out of stock.", "error");
       return;
     }
+    if(!wantsBuy && freshCard(button)){ freshStep(button, 1); return; }
     askQuantity(button, wantsBuy);
   });
   document.querySelectorAll("[data-wb-wishlist-toggle]").forEach(function(button){ setWishlistButton(button, false); });
   refreshCartLinks();
+  // Later sections may not be on the page yet while this script runs.
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", freshInit, { once:true });
+  else freshInit();
   document.querySelectorAll("[data-wb-shop-website]").forEach(function(root){
     var id=root.getAttribute("data-wb-shop-website");
     if(id) refreshWishlist(id);

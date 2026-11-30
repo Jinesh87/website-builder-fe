@@ -4,7 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
 import { shopApi, type ShopOrder, type ShopOrderStatus } from "../../api/shop.ts";
 import FormAlert from "../ui/FormAlert.tsx";
-import { GuestBadge, PosBadge, RefundBadge, StatusBadge } from "./ShopOrderBadges.tsx";
+import { CodBadge, GuestBadge, PosBadge, RefundBadge, StatusBadge } from "./ShopOrderBadges.tsx";
 import PosOrderInfo from "./pos/PosOrderInfo.tsx";
 import CancelOrderConfirm, { CancelOrderPoints } from "./CancelOrderConfirm.tsx";
 import ConfirmDialog from "../ui/ConfirmDialog.tsx";
@@ -162,6 +162,7 @@ export default function ShopOrderDetail({
             <h3 className="truncate text-sm font-semibold text-ink">{order ? `Order #${order.number}` : "Order"}</h3>
             {order?.customer.isGuest && <GuestBadge />}
             {order?.channel === "pos" && <PosBadge />}
+            {order?.cashOnDelivery && <CodBadge paid={Boolean(order.paidAt)} />}
           </div>
           <p className="truncate text-xs text-ink-muted">{order?.customer.email || order?.customer.phone || "Order details"}</p>
         </div>
@@ -287,6 +288,27 @@ export default function ShopOrderDetail({
               {order.customer.phone && <dd className="text-xs text-ink-muted">{order.customer.phone}</dd>}
             </div>
             {order.channel === "pos" && <PosOrderInfo websiteId={websiteId} order={order} />}
+            {(order.deliverySlot || order.cashOnDelivery) && (
+              <div>
+                {order.deliverySlot && (
+                  <>
+                    <dt className="text-xs font-medium text-ink-muted">Delivery slot</dt>
+                    <dd className="text-sm font-semibold text-ink">{order.deliverySlot.label}</dd>
+                  </>
+                )}
+                {order.cashOnDelivery && (
+                  <>
+                    <dt className={`${order.deliverySlot ? "mt-2 " : ""}text-xs font-medium text-ink-muted`}>Payment</dt>
+                    <dd className="text-sm text-ink">
+                      {order.paidAt ? "Cash on Delivery — collected" : "Cash on Delivery — collect on delivery"}
+                    </dd>
+                    {!order.paidAt && (
+                      <dd className="text-xs text-ink-muted">Set the status to Delivered once the cash is collected.</dd>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
             {order.shippingAddress && (
               <div>
                 <dt className="text-xs font-medium text-ink-muted">Delivery address</dt>
