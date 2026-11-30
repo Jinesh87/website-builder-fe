@@ -838,11 +838,9 @@ a.wb-acct-row-cancel, a.wb-acct-row-return, a.wb-acct-row-invoice { text-decorat
 /* Bill details wrapper (plain in the standard cart). */
 .wb-acct-bill { display: contents; }
 .wb-acct-bill-title { display: none; }
-/* "Fresh" cart: full width, items beside a sticky Bill details card. */
-.wb-acct-cart-fresh .wb-acct-layout:has(.wb-acct-panel-cart:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
-.wb-acct-cart-fresh .wb-acct-layout:has(.wb-acct-panel-cart:not([hidden])) > .wb-acct-side { display: none; }
+/* "Fresh" cart: items beside a sticky Bill details card; the account side menu stays. */
 .wb-acct-cart-fresh .wb-acct-panel-cart:not([hidden]) {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 16px 24px; align-items: start;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: 16px 20px; align-items: start;
   background: transparent; border: 0; box-shadow: none; padding: 0;
 }
 .wb-acct-cart-fresh .wb-acct-panel-cart > * { grid-column: 1; }
@@ -877,6 +875,8 @@ a.wb-acct-row-cancel, a.wb-acct-row-return, a.wb-acct-row-invoice { text-decorat
 .wb-fc-link { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--wb-acct-accent, var(--wb-primary)); cursor: pointer; text-decoration: none; }
 .wb-fc-link:hover { text-decoration: underline; }
 .wb-fc-links { display: inline-flex; align-items: center; gap: 18px; }
+/* The side menu already links to Orders. */
+.wb-acct-cart-fresh .wb-fc-orders { display: none; }
 .wb-acct-cart-fresh .wb-acct-panel-cart > .wb-fc-note {
   margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 13.5px; color: var(--wb-text);
   background: color-mix(in srgb, var(--wb-acct-accent, var(--wb-primary)) 9%, #fff);
@@ -950,6 +950,11 @@ a.wb-acct-row-cancel, a.wb-acct-row-return, a.wb-acct-row-invoice { text-decorat
 .wb-acct-cart-fresh[data-wb-guest-mode="1"] .wb-fc-login { display: block; }
 /* No wishlist in the fresh shop */
 .wb-acct-cart-fresh [data-wb-account-tab="wishlist"] { display: none !important; }
+/* With the side menu next to it, the bill card drops under the items on mid-size screens. */
+@media (max-width: 1100px) {
+  .wb-acct-cart-fresh .wb-acct-panel-cart:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .wb-acct-cart-fresh .wb-acct-panel-cart > .wb-acct-bill { grid-column: 1; grid-row: auto; position: static; }
+}
 @media (max-width: 860px) {
   .wb-acct-cart-fresh .wb-acct-panel-cart:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
   .wb-acct-cart-fresh .wb-acct-panel-cart > .wb-acct-bill { grid-column: 1; grid-row: auto; position: static; }
