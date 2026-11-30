@@ -292,6 +292,8 @@ export type ShopDeliverySlotsSetup = {
   daysAhead: number;
   /** A slot closes this many minutes before it starts. */
   cutoffMinutes: number;
+  /** Products with daily stock per slot (Inventory) sell from that stock; it refills every day. */
+  dailyStock?: boolean;
   slots: { time: string; label?: string; enabled?: boolean }[];
 };
 

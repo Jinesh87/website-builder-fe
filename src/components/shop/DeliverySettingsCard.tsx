@@ -52,6 +52,7 @@ export default function DeliverySettingsCard({
   const [slotsOn, setSlotsOn] = useState(saved.enabled);
   const [daysAhead, setDaysAhead] = useState(String(saved.daysAhead));
   const [cutoff, setCutoff] = useState(String(saved.cutoffMinutes));
+  const [dailyStock, setDailyStock] = useState(saved.dailyStock === true);
   const [slots, setSlots] = useState<SlotDraft[]>(() => toDrafts(website.shopDeliverySlots));
   const [savingCod, setSavingCod] = useState(false);
   const [savingSlots, setSavingSlots] = useState(false);
@@ -63,6 +64,7 @@ export default function DeliverySettingsCard({
     setSlotsOn(next.enabled);
     setDaysAhead(String(next.daysAhead));
     setCutoff(String(next.cutoffMinutes));
+    setDailyStock(next.dailyStock === true);
     setSlots(toDrafts(website.shopDeliverySlots));
   }, [website.id, website.shopDeliverySlots]);
 
@@ -98,6 +100,7 @@ export default function DeliverySettingsCard({
           enabled: slotsOn,
           daysAhead: Math.min(7, Math.max(1, Number(daysAhead) || 1)),
           cutoffMinutes: Math.min(1440, Math.max(0, Number(cutoff) || 0)),
+          dailyStock,
           slots: filled.map((slot) => ({
             time: slot.time,
             ...(slot.label.trim() ? { label: slot.label.trim() } : {}),
@@ -173,6 +176,16 @@ export default function DeliverySettingsCard({
                   className={inputClass}
                 />
               </label>
+            </div>
+            <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-line p-3">
+              <div className="max-w-md">
+                <p className="text-sm font-medium text-ink">Daily stock per slot</p>
+                <p className="mt-0.5 text-xs text-ink-body">
+                  Set how many of each product you make for each delivery time in Inventory → Daily slot stock. It
+                  refills every day. When a slot sells out, the site shows the next time it’s available.
+                </p>
+              </div>
+              <SettingSwitch on={dailyStock} onChange={setDailyStock} onLabel="On" offLabel="Off" />
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">

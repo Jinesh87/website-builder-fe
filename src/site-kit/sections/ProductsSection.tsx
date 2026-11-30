@@ -902,7 +902,7 @@ function FreshCard({
   const tag = listing.label || listing.product.categoryName;
   const description = (listing.product.description ?? "").split("\n")[0]?.trim().slice(0, 90) ?? "";
   return (
-    <article className="wb-shop-fresh-card" data-wb-product="" {...attrs}>
+    <article className="wb-shop-fresh-card" data-wb-product="" data-wb-product-id={listing.product.id} {...attrs}>
       <a className="wb-shop-fresh-link" href={href}>
         <div className={`wb-shop-fresh-media${image ? "" : " is-empty"}`}>
           {image ? <img src={image.url} alt={image.alt || listing.product.name} loading="lazy" /> : <span>{listing.product.name.slice(0, 1)}</span>}

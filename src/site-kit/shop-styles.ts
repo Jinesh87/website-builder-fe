@@ -917,6 +917,11 @@ export const SHOP_CSS = `
 .wb-fresh-stepper button:disabled { opacity: .45; cursor: not-allowed; }
 .wb-fresh-stepper [data-wb-fresh-qty] { min-width: 22px; text-align: center; font-size: 14px; }
 .wb-fresh-stepper[data-busy] { opacity: .7; }
+.wb-fresh-slot-note {
+  display: inline-block; margin-top: 4px; font-size: 12px; font-weight: 600; color: #8a5a12;
+}
+.wb-shop-fresh-card.is-slot-sold-out .wb-fresh-slot-note { color: #8b2e1a; }
+.wb-shop-fresh-card.is-slot-sold-out .wb-shop-btn.is-cart { opacity: .5; cursor: not-allowed; }
 @media (max-width: 640px) {
   .wb-shop.is-fresh .wb-shop-featured-grid, .wb-shop.is-fresh .wb-shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .wb-shop-featured.is-fresh .wb-shop-featured-head { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; }

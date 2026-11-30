@@ -10,6 +10,7 @@ import ShopCouponsPanel from "./ShopCouponsPanel.tsx";
 import ShopCustomersPanel from "./ShopCustomersPanel.tsx";
 import ShopInvoiceTemplatePanel from "./ShopInvoiceTemplatePanel.tsx";
 import { ShopInventoryLogPanel, ShopInventoryPanel } from "./ShopInventoryPanel.tsx";
+import SlotStockPanel from "./SlotStockPanel.tsx";
 import ShopOrderEmailsPanel from "./ShopOrderEmailsPanel.tsx";
 import ShopPaymentLogsPanel from "./ShopPaymentLogsPanel.tsx";
 import { useAwaitingReturnsCount } from "./use-awaiting-returns.ts";
@@ -566,7 +567,12 @@ export default function ShopPanel({
       {section === "order-emails" && website.shopEnabled && (
         <ShopOrderEmailsPanel websiteId={website.id} clientId={website.clientId} />
       )}
-      {section === "inventory" && website.shopEnabled && <ShopInventoryPanel websiteId={website.id} />}
+      {section === "inventory" && website.shopEnabled && (
+        <>
+          <SlotStockPanel websiteId={website.id} />
+          <ShopInventoryPanel websiteId={website.id} />
+        </>
+      )}
       {section === "inventory-log" && website.shopEnabled && <ShopInventoryLogPanel websiteId={website.id} />}
 
       {(section === "category" || section === "products") && website.shopEnabled && (
