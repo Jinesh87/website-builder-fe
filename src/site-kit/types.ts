@@ -1938,6 +1938,10 @@ export type ShopCatalog = {
     pageSize: number;
     total: number;
     categories: string[];
+    /** Selected category shelf group ("" = none). */
+    group?: string;
+    /** Categories with products, in site order, with their shelf group and tile note. */
+    categoryInfo?: { name: string; group: string | null; note: string | null }[];
   };
   live: boolean;
 };
@@ -1953,7 +1957,10 @@ export type ProductsFeaturedPick = {
 
 export type ProductsData = {
   /** "featured-grid" is a homepage strip: no search, filters or pager, just the first `limit` products and a view-all link. */
-  design?: "classic-grid" | "editorial" | "compact" | "showcase" | "featured-grid";
+  /** "aisle": side menu of category groups, then one block per category (heading, note badge, product cards). */
+  design?: "classic-grid" | "editorial" | "compact" | "showcase" | "featured-grid" | "aisle";
+  /** "aisle": text after each category's note on its badge, e.g. " delivery" → "8:00 AM delivery". */
+  noteSuffix?: string;
   /** Product card look. "fresh" = grocery cards: photo on a soft panel, tag, name, description, price with an Add button. */
   cardStyle?: "standard" | "fresh";
   /** "featured-grid" without picks: only products in these categories (by name). Empty = all categories. */

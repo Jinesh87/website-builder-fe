@@ -3253,6 +3253,7 @@ function ProductsForm({ data, onChange }: DataFormProps<ProductsData>) {
           { value: "compact", label: "Compact catalogue" },
           { value: "showcase", label: "Marketplace" },
           { value: "featured-grid", label: "Featured strip (homepage, no filters)" },
+          { value: "aisle", label: "Aisle (category menu + a block per category)" },
         ]}
       />
       <SelectField

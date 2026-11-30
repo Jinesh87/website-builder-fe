@@ -913,4 +913,37 @@ export const SHOP_CSS = `
   .wb-shop-fresh-name { font-size: 15px; }
   .wb-shop-fresh-price { font-size: 17px; }
 }
+
+/* Aisle: category menu on the side, a block per category. */
+.wb-section.wb-shop-list-section.wb-shop-aisle-section { padding-top: 18px; }
+.wb-shop-aisle-crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: var(--wb-muted); }
+.wb-shop-aisle-crumbs a { color: inherit; text-decoration: none; }
+.wb-shop-aisle-crumbs a:hover { color: var(--wb-primary); }
+.wb-shop-aisle-title { margin: 6px 0 4px; font-family: var(--wb-font-heading); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; line-height: 1.2; }
+.wb-shop-aisle-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 18px; }
+.wb-shop-aisle-menu {
+  position: sticky; top: 120px; display: grid; gap: 14px; padding: 14px; border-radius: 16px; background: #fff;
+  border: 1px solid color-mix(in srgb, var(--wb-border) 70%, #eae2d3);
+}
+.wb-shop-aisle-shelf { display: grid; gap: 2px; }
+.wb-shop-aisle-group { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--wb-text); text-decoration: none; }
+.wb-shop-aisle-link { display: block; padding: 7px 10px; border-radius: 10px; font-size: 13.5px; font-weight: 500; color: var(--wb-text); text-decoration: none; }
+.wb-shop-aisle-link:hover, .wb-shop-aisle-group:hover { color: var(--wb-primary); }
+.wb-shop-aisle-link.is-active, .wb-shop-aisle-group.is-active { background: color-mix(in srgb, var(--wb-primary) 10%, #fff); color: var(--wb-primary); }
+.wb-shop-aisle-main { display: grid; gap: 28px; min-width: 0; }
+.wb-shop-aisle-block-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.wb-shop-aisle-block-head h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--wb-text); }
+.wb-shop-aisle-badge {
+  padding: 3px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  color: var(--wb-primary); background: color-mix(in srgb, var(--wb-primary) 12%, #fff);
+}
+.wb-shop-aisle-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }
+@media (max-width: 760px) {
+  .wb-shop-aisle-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .wb-shop-aisle-menu { position: static; display: flex; gap: 6px; overflow-x: auto; padding: 8px; }
+  .wb-shop-aisle-shelf { display: flex; gap: 6px; align-items: center; flex: none; }
+  .wb-shop-aisle-group { margin: 0 2px 0 6px; white-space: nowrap; }
+  .wb-shop-aisle-link { white-space: nowrap; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--wb-border) 70%, #eae2d3); }
+  .wb-shop-aisle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+}
 `;

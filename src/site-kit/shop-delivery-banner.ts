@@ -159,7 +159,7 @@ export const SHOP_DELIVERY_BANNER_SCRIPT = `(function(){
         var head=make("div", headClass);
         head.appendChild(make("h2", "", group.name));
         var all=make("a", "", "See all");
-        all.href=group.items.length===1?categoryHref(group.items[0]):siteHref("/shop");
+        all.href=group.name==="More"?siteHref("/shop"):siteHref("/shop?group="+encodeURIComponent(String(group.name)));
         head.appendChild(all);
         section.appendChild(head);
         var tiles=make("div", tilesClass);

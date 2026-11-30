@@ -290,6 +290,150 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
   );
 
   const fresh = data.cardStyle === "fresh";
+
+  if (data.design === "aisle") {
+    // A supermarket aisle: category groups down the side, one block per category with its note and cards.
+    const info =
+      serverList?.categoryInfo ??
+      [...new Set(products.map((product) => product.categoryName).filter(Boolean))].map((name) => ({ name, group: null, note: null }));
+    const activeGroup = serverList?.group ?? "";
+    const activeCategory = serverList && serverList.category !== "All" ? serverList.category : "";
+    const searchText = serverList?.search ?? "";
+    const shelves: { name: string; items: typeof info }[] = [];
+    for (const item of info) {
+      const name = item.group?.trim() || "";
+      let shelf = shelves.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
+      if (!shelf) {
+        shelf = { name, items: [] };
+        shelves.push(shelf);
+      }
+      shelf.items.push(item);
+    }
+    shelves.sort((a, b) => (a.name ? 0 : 1) - (b.name ? 0 : 1));
+    const blocks = info
+      .map((item) => ({
+        ...item,
+        listings: listings.filter((listing) => listing.product.categoryName.trim().toLowerCase() === item.name.trim().toLowerCase()),
+      }))
+      .filter((block) => block.listings.length > 0);
+    const heading = activeCategory || activeGroup || (searchText ? `Results for “${searchText}”` : data.title);
+    const aisleCart = (listing: (typeof listings)[number], href: string) => {
+      const variant = listing.variants.find((item) => item.quantity > 0) ?? listing.variants[0];
+      return listing.variants.length > 1 ? (
+        <a className="wb-shop-fresh-add" href={href}>Choose</a>
+      ) : (
+        <ShopCartActions
+          variantId={variant?.id}
+          websiteId={websiteId}
+          authHref={authHref}
+          accountHref={accountHref}
+          allowGuestCheckout={allowGuestCheckout}
+          outOfStock={!variant || variant.quantity <= 0}
+          stockMax={variant?.quantity ?? 0}
+          interactive={interactive}
+          compact
+          loginPromptVariant={loginPromptVariant}
+          cartLabel="Add"
+          showBuy={false}
+        />
+      );
+    };
+    const hrefFor = (params: Record<string, string>) => `?${new URLSearchParams(params).toString()}`;
+    return (
+      <SectionShell sectionId={section.id} settings={section.settings} className="wb-shop-list-section wb-shop-aisle-section">
+        <div
+          className="wb-shop wb-shop-aisle is-fresh"
+          data-wb-shop=""
+          data-wb-shop-website={websiteId || undefined}
+          data-wb-shop-auth-href={authHref}
+          data-wb-shop-account-href={accountHref}
+          data-wb-shop-guest={allowGuestCheckout ? "1" : undefined}
+          data-wb-cart-login-variant={loginPromptVariant}
+        >
+          <nav className="wb-shop-aisle-crumbs" aria-label="Breadcrumb">
+            <a href={siteHref("/")}>Home</a>
+            <span aria-hidden="true">/</span>
+            {activeCategory || activeGroup || searchText ? (
+              <a href="?">{data.title || "Shop"}</a>
+            ) : (
+              <span>{data.title || "Shop"}</span>
+            )}
+            {(activeCategory || activeGroup) && (
+              <>
+                <span aria-hidden="true">/</span>
+                <span>{activeCategory || activeGroup}</span>
+              </>
+            )}
+          </nav>
+          <h2 className="wb-shop-aisle-title">{parseRichText(heading)}</h2>
+          {data.subtitle && !activeCategory && !activeGroup && <p className="wb-shop-subtitle">{parseRichText(data.subtitle)}</p>}
+          <div className="wb-shop-aisle-body">
+            <aside className="wb-shop-aisle-menu" aria-label="Categories">
+              {shelves.map((shelf) => (
+                <div key={shelf.name || "more"} className="wb-shop-aisle-shelf">
+                  {shelf.name ? (
+                    <a
+                      className={`wb-shop-aisle-group${activeGroup.toLowerCase() === shelf.name.toLowerCase() && !activeCategory ? " is-active" : ""}`}
+                      href={hrefFor({ group: shelf.name })}
+                    >
+                      {shelf.name}
+                    </a>
+                  ) : shelves.length > 1 ? (
+                    <span className="wb-shop-aisle-group">More</span>
+                  ) : null}
+                  {shelf.items.map((item) => (
+                    <a
+                      key={item.name}
+                      className={`wb-shop-aisle-link${activeCategory.toLowerCase() === item.name.toLowerCase() ? " is-active" : ""}`}
+                      href={hrefFor({ cat: item.name })}
+                    >
+                      {item.name}
+                    </a>
+                  ))}
+                </div>
+              ))}
+            </aside>
+            <div className="wb-shop-aisle-main">
+              {blocks.length === 0 ? (
+                <p className="wb-shop-empty">{searchText ? "No products match that search." : data.emptyMessage || "No products yet."}</p>
+              ) : (
+                blocks.map((block) => (
+                  <section key={block.name} className="wb-shop-aisle-block" aria-label={block.name}>
+                    <div className="wb-shop-aisle-block-head">
+                      <h3>{block.name}</h3>
+                      {block.note && (
+                        <span className="wb-shop-aisle-badge">
+                          {block.note}
+                          {data.noteSuffix ?? ""}
+                        </span>
+                      )}
+                    </div>
+                    <div className="wb-shop-featured-grid wb-shop-aisle-grid">
+                      {block.listings.map((listing) => {
+                        const href = productHref(data.detailBase, listing.product.slug, listingSelection(listing));
+                        return (
+                          <FreshCard
+                            key={listing.key}
+                            listing={listing}
+                            href={href}
+                            image={listingImage(listing.product, listing.variants)}
+                            cart={aisleCart(listing, href)}
+                          />
+                        );
+                      })}
+                    </div>
+                  </section>
+                ))
+              )}
+            </div>
+          </div>
+          {!live && !stat && <p className="wb-shop-note">Sample products. The published page lists this website’s shop.</p>}
+          {stat && websiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_CART_SCRIPT }} />}
+          {stat && websiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_TRACK_SCRIPT }} />}
+        </div>
+      </SectionShell>
+    );
+  }
   if (data.design === "featured-grid") {
     // Homepage strip: heading row with a view-all link, then the first few products. No search, filters or pager.
     // Hand-picked cards keep their order; picks whose product was deleted or unlisted are skipped.
