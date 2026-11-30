@@ -818,4 +818,32 @@ a.wb-acct-row-cancel, a.wb-acct-row-return, a.wb-acct-row-invoice { text-decorat
   .wb-guest-address-dialog { width: min(100%, 100%); max-height: min(92vh, 100%); border-radius: 16px; }
   .wb-order-track-dialog { border-radius: 16px; }
 }
+
+/* Bill details wrapper (plain in the standard cart). */
+.wb-acct-bill { display: contents; }
+.wb-acct-bill-title { display: none; }
+/* "Fresh" cart: full width, items beside a sticky Bill details card. */
+.wb-acct-cart-fresh .wb-acct-layout:has(.wb-acct-panel-cart:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+.wb-acct-cart-fresh .wb-acct-layout:has(.wb-acct-panel-cart:not([hidden])) > .wb-acct-side { display: none; }
+.wb-acct-cart-fresh .wb-acct-panel-cart:not([hidden]) {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 16px 24px; align-items: start;
+  background: transparent; border: 0; box-shadow: none; padding: 0;
+}
+.wb-acct-cart-fresh .wb-acct-panel-cart > * { grid-column: 1; }
+.wb-acct-cart-fresh .wb-acct-panel-cart > .wb-acct-panel-title { grid-column: 1 / -1; margin: 0; font-size: 1.6rem; }
+.wb-acct-cart-fresh .wb-acct-panel-cart > .wb-acct-list {
+  margin: 0; padding: 6px 16px; background: #fff; border: 1px solid var(--wb-border); border-radius: 16px;
+}
+.wb-acct-cart-fresh .wb-acct-panel-cart > .wb-acct-bill {
+  grid-column: 2; grid-row: 2 / span 6; position: sticky; top: 120px; display: grid; gap: 12px;
+  padding: 18px; background: #fff; border: 1px solid var(--wb-border); border-radius: 16px;
+}
+.wb-acct-cart-fresh .wb-acct-bill-title { display: block; margin: 0; font-size: 1rem; font-weight: 700; }
+.wb-acct-cart-fresh .wb-acct-panel-cart > .wb-acct-bill:not(:has(> .wb-acct-checkout:not([hidden]))) { display: none; }
+.wb-acct-cart-fresh .wb-acct-bill .wb-acct-checkout { margin-top: 0; }
+.wb-acct-cart-fresh .wb-acct-panel-cart > .wb-acct-empty { grid-column: 1 / -1; }
+@media (max-width: 860px) {
+  .wb-acct-cart-fresh .wb-acct-panel-cart:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+  .wb-acct-cart-fresh .wb-acct-panel-cart > .wb-acct-bill { grid-column: 1; grid-row: auto; position: static; }
+}
 `;

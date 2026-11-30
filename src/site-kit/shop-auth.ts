@@ -1904,6 +1904,7 @@ ${ORDER_TIMELINE_JS}
           root.removeAttribute("data-wb-paying");
           payMessage("Order placed. Pay in cash when it arrives.", true);
           loadCheckoutOptions(root, base, true);
+          try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ ordered:true } })); }catch(_e){}
           return refreshAccount().then(function(){
             showSuccessModal(root, base, codOrderFrom(checkout));
           });
@@ -1917,6 +1918,7 @@ ${ORDER_TIMELINE_JS}
               return;
             }
             payMessage("Payment successful. Your order is confirmed.", true);
+            try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ ordered:true } })); }catch(_e){}
             var paidOrder=(confirmResult.json&&confirmResult.json.order)||{};
             return refreshAccount().then(function(){
               showSuccessModal(root, base, paidOrder);
@@ -2550,6 +2552,7 @@ ${ORDER_TIMELINE_JS}
           root.removeAttribute("data-wb-paying");
           payMessage("Order placed. Pay in cash when it arrives.", true);
           loadCheckoutOptions(root, base, true);
+          try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ ordered:true } })); }catch(_e){}
           return refreshGuestCart().then(function(){
             showSuccessModal(root, base, codOrderFrom(checkout));
           });
@@ -2568,6 +2571,7 @@ ${ORDER_TIMELINE_JS}
               paidOrder.trackToken=paidOrder.trackToken||checkout.trackToken;
             }
             payMessage("Payment successful. Your order is confirmed.", true);
+            try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ ordered:true } })); }catch(_e){}
             return refreshGuestCart().then(function(){
               showSuccessModal(root, base, paidOrder);
             });

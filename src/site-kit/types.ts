@@ -2061,6 +2061,8 @@ export type AccountData = {
   guestButtonLabel?: string;
   /** Layout of the post-payment success popup. */
   successPopupVariant?: AccountSuccessPopupVariant;
+  /** "fresh": the cart opens full width, items beside a sticky "Bill details" checkout card (grocery shops). */
+  cartStyle?: "standard" | "fresh";
   successHeading?: string;
   successText?: string;
   successButtonLabel?: string;
