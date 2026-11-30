@@ -18,6 +18,7 @@ import ShopOrdersPanel from "./ShopOrdersPanel.tsx";
 import PosSettingsCard from "./pos/PosSettingsCard.tsx";
 import CategoryRow from "./CategoryRow.tsx";
 import DeliverySettingsCard from "./DeliverySettingsCard.tsx";
+import DeliveryAreasCard from "./DeliveryAreasCard.tsx";
 import ShopRazorpayPanel from "./ShopRazorpayPanel.tsx";
 import ProductForm from "./product-form/ProductForm.tsx";
 import ProductImportModal from "./ProductImportModal.tsx";
@@ -335,6 +336,8 @@ export default function ShopPanel({
           )}
 
           {website.shopEnabled && <DeliverySettingsCard website={website} onChange={onChange} />}
+
+          {website.shopEnabled && <DeliveryAreasCard website={website} onChange={onChange} />}
 
           {website.shopEnabled && <PosSettingsCard website={website} onChange={onChange} />}
 

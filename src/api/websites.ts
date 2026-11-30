@@ -80,6 +80,8 @@ export type WebsiteSummary = {
   shopReturnGuidelines: string[];
   /** Online shoppers may choose Cash on Delivery. */
   shopCodEnabled: boolean;
+  /** Areas in the site's "Deliver to" picker. */
+  shopDeliveryAreas?: ShopDeliveryArea[];
   /** Delivery slot setup; null when never set. */
   shopDeliverySlots: ShopDeliverySlotsSetup | null;
   /** Default GST percent (0–100) for products without their own override. */
@@ -277,7 +279,11 @@ export type UpdateWebsiteInput = {
   shopPriceIncludesGst?: boolean;
   shopCodEnabled?: boolean;
   shopDeliverySlots?: ShopDeliverySlotsSetup | null;
+  shopDeliveryAreas?: ShopDeliveryArea[];
 } & { [K in keyof WebsiteInfo]?: string | null };
+
+/** One area in the site's "Deliver to" picker. */
+export type ShopDeliveryArea = { name: string; pincode?: string };
 
 /** Daily delivery times a shop offers; shoppers pick one at checkout. */
 export type ShopDeliverySlotsSetup = {
