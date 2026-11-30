@@ -1,3 +1,4 @@
+import { SHOP_FRESH_CART_SCRIPT } from "../shop-fresh-cart.ts";
 import { parseRichText } from "../rich-text.tsx";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -2261,6 +2262,7 @@ export default function AccountSection({ section }: { section: SectionOf<"accoun
             />
           </div>
           {websiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_ACCOUNT_SCRIPT }} />}
+          {websiteId && data.cartStyle === "fresh" && <script dangerouslySetInnerHTML={{ __html: SHOP_FRESH_CART_SCRIPT }} />}
         </div>
       </SectionShell>
     );

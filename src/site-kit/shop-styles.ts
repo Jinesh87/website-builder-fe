@@ -922,6 +922,8 @@ export const SHOP_CSS = `
 }
 .wb-shop-fresh-card.is-slot-sold-out .wb-fresh-slot-note { color: #8b2e1a; }
 .wb-shop-fresh-card.is-slot-sold-out .wb-shop-btn.is-cart { opacity: .5; cursor: not-allowed; }
+/* ARA-style shops (their own header with a "Deliver to" picker) have no wishlist. */
+.wb-site:has([data-wb-location-picker]) .wb-shop-btn.is-wishlist { display: none !important; }
 .wb-product-slot-times { display: grid; gap: 8px; margin: 4px 0 2px; }
 .wb-product-slot-title { margin: 0; font-size: 13px; font-weight: 700; color: var(--wb-text); }
 .wb-product-slot-day { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

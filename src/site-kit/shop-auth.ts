@@ -952,6 +952,11 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
           row.appendChild(el("span","wb-acct-thumb is-blank"));
         }
         row.setAttribute("data-wb-cart-item", String(item.id||""));
+        row.setAttribute("data-wb-cart-qty", String(qty));
+        row.setAttribute("data-wb-cart-unit", String(Number(item.pricePaise||0)));
+        row.setAttribute("data-wb-cart-line", String(line));
+        row.setAttribute("data-wb-cart-name", String(item.productName||"Item"));
+        row.setAttribute("data-wb-cart-variant", String(item.variantName||""));
         var main=el("div","wb-acct-row-main");
         main.appendChild(el("strong","",String(item.productName||"Item")));
         main.appendChild(el("span","wb-acct-row-sub",(item.variantName?String(item.variantName)+" · ":"")+"Qty "+qty));
@@ -1652,6 +1657,7 @@ ${ORDER_TIMELINE_JS}
         if(refresh.ok) fill(root, refresh.json||{});
       });
     }
+    root.addEventListener("wb:cart-refresh", function(){ refreshAccount(); });
     function removeQtyModal(){
       var modal=document.querySelector("body > [data-wb-cart-remove-modal]");
       if(modal) return modal;
@@ -2514,6 +2520,9 @@ ${ORDER_TIMELINE_JS}
       });
     }
     function refreshGuestCart(){ return refreshGuestAccount(); }
+    // Shopping as a guest: templates can still offer "Log in" (e.g. the fresh cart).
+    root.setAttribute("data-wb-guest-mode", "1");
+    root.addEventListener("wb:cart-refresh", function(){ refreshGuestCart(); });
     window.addEventListener("wb:order-updated", function(){ refreshGuestCart(); });
     // Guest orders open the public tracking page (status, items, invoice) instead of the signed-in order popup.
     function renderGuestOrders(){
