@@ -7,7 +7,7 @@ export default function ShopDeliveryAbout() {
       </summary>
       <ul className="mt-2 grid list-disc gap-1 pl-5">
         <li>The charge is added to the order total and shown in the cart before paying.</li>
-        <li>By area or distance, shoppers see their charge once they pick an address, and you can refuse places you don't reach.</li>
+        <li>By distance, shoppers see their charge once they pick an address, and you can refuse places you don't reach.</li>
         <li>It appears on the invoice, order emails, the order page and sales reports.</li>
         <li>Coupons reduce the product price only, never the delivery charge.</li>
         <li>In-store POS sales never have a delivery charge.</li>

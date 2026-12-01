@@ -12,11 +12,19 @@ const MODES = [
   { mode: "distance", icon: Route, title: "Charge by distance", text: "Priced by km from the shop. No PIN code lists." },
 ] as const;
 
+/** "Charge by area" is hidden for now; a shop already using it still sees it so its settings stay editable. */
+const SHOW_AREA_PRICING = false;
+
 export function DeliveryModeCard({ mode, onChange }: { mode: DeliveryMode; onChange: (mode: DeliveryMode) => void }) {
+  const modes = MODES.filter((option) => option.mode !== "zones" || SHOW_AREA_PRICING || mode === "zones");
   return (
     <DeliveryCard step={1} title="How the charge is worked out">
-      <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="How the charge is worked out">
-        {MODES.map((option) => (
+      <div
+        className={`grid gap-2 ${modes.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+        role="radiogroup"
+        aria-label="How the charge is worked out"
+      >
+        {modes.map((option) => (
           <ChoiceCard
             key={option.mode}
             name="delivery-mode"
