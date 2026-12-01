@@ -1,4 +1,5 @@
 import { ACCOUNT_CSS } from "./account-styles.ts";
+import { SHOP_ADDRESS_MAP_CSS } from "./shop-address-map-script.ts";
 import { ACCOUNT_POPUP_CSS } from "./account-popup-styles.ts";
 import { AUTH_CSS } from "./auth-styles.ts";
 import { BOUTIQUE_CSS } from "./boutique-styles.ts";
@@ -10263,6 +10264,7 @@ ${SHOP_CSS}
 ${PRODUCT_DELIVERY_CSS}
 ${PRODUCT_DETAIL_MORE_CSS}
 ${ACCOUNT_CSS}
+${SHOP_ADDRESS_MAP_CSS}
 ${ACCOUNT_POPUP_CSS}
 ${VINTAGE_CSS}
 ${BOUTIQUE_CSS}
