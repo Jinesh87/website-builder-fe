@@ -20,6 +20,8 @@ export type Client = {
   id: string;
   businessName: string;
   address: string | null;
+  /** More contact emails (not logins). */
+  otherEmails?: string[];
   source: ClientSource;
   shopFeatureEnabled: boolean;
   createdAt: string;
@@ -49,6 +51,8 @@ export type ClientDetailsInput = {
   email: string;
   phone: string;
   address: string;
+  /** More contact emails; replaces the saved list. */
+  otherEmails: string[];
   /** Only sent for clients that log in with a username. */
   username?: string;
 };

@@ -13,6 +13,7 @@ import {
   validateUsername,
 } from "../../auth/validation.ts";
 import { ClientStatusChip, formatDate, SOURCE_LABELS } from "../../components/admin/client-labels.tsx";
+import OtherEmailsField, { cleanOtherEmails, validateOtherEmails } from "../../components/admin/OtherEmailsField.tsx";
 import AiModelPricingPanel from "../../components/admin/AiModelPricingPanel.tsx";
 import ClientHostingPanel from "../../components/hosting/ClientHostingPanel.tsx";
 import CommonModal from "../../components/ui/CommonModal.tsx";
@@ -26,7 +27,7 @@ type Credentials = { password: string; confirmPassword: string };
 type FieldErrors = Partial<Record<keyof FormState | keyof Credentials, string>>;
 type FeedbackState = { feedback?: Feedback };
 
-const EMPTY_FORM: FormState = { businessName: "", fullName: "", email: "", phone: "", address: "", username: "" };
+const EMPTY_FORM: FormState = { businessName: "", fullName: "", email: "", phone: "", address: "", username: "", otherEmails: [] };
 const EMPTY_CREDENTIALS: Credentials = { password: "", confirmPassword: "" };
 
 /** Server error codes that belong to a single form field. */
@@ -44,6 +45,7 @@ function toForm(client: Client): FormState {
     email: client.owner?.email ?? "",
     phone: client.owner?.phone ?? "",
     address: client.address ?? "",
+    otherEmails: client.otherEmails ?? [],
     username: client.owner?.username ?? "",
   };
 }
@@ -57,6 +59,7 @@ function validate(form: FormState, usesUsername: boolean): FieldErrors {
     username: usesUsername ? validateUsername(form.username) : undefined,
     phone:
       form.phone.trim() && !/^\+?[0-9 ()-]{7,20}$/.test(form.phone.trim()) ? "Enter a valid phone number" : undefined,
+    otherEmails: validateOtherEmails(form.otherEmails, form.email),
   };
 }
 
@@ -132,6 +135,7 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
       email: form.email.trim(),
       phone: form.phone.trim(),
       address: form.address.trim(),
+      otherEmails: cleanOtherEmails(form.otherEmails),
       ...(usesUsername ? { username } : {}),
     };
 
@@ -266,6 +270,9 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
                   onChange={update("address")}
                   error={errors.address}
                 />
+              </div>
+              <div className="sm:col-span-2">
+                <OtherEmailsField emails={form.otherEmails} onChange={update("otherEmails")} error={errors.otherEmails} />
               </div>
             </div>
           </section>
