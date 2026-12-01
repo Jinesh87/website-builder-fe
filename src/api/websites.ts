@@ -125,6 +125,8 @@ export type WebsiteDetail = WebsiteSummary & {
   /** Primary active custom domain; the live site canonicalises to it when set. */
   customDomain: string | null;
   info: WebsiteInfo;
+  /** Shop settings show Cash on Delivery, Delivery slots and Delivery areas (templates that ship them, e.g. ARA Shops). */
+  shopDeliveryOptions?: boolean;
   draft: {
     theme: ThemeSettings;
     header: HeaderData;

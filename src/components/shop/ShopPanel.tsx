@@ -339,9 +339,10 @@ export default function ShopPanel({
             </section>
           )}
 
-          {website.shopEnabled && <DeliverySettingsCard website={website} onChange={onChange} />}
+          {/* COD, delivery slots and delivery areas belong to templates that ship them (e.g. ARA Shops). */}
+          {website.shopEnabled && website.shopDeliveryOptions && <DeliverySettingsCard website={website} onChange={onChange} />}
 
-          {website.shopEnabled && <DeliveryAreasCard website={website} onChange={onChange} />}
+          {website.shopEnabled && website.shopDeliveryOptions && <DeliveryAreasCard website={website} onChange={onChange} />}
 
           {website.shopEnabled && <PosSettingsCard website={website} onChange={onChange} />}
 
