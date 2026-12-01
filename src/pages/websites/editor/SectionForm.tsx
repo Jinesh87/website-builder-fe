@@ -3383,12 +3383,9 @@ function ProductDetailForm({ data, onChange }: DataFormProps<ProductDetailData>)
           { value: "gallery-focus", label: "Thumbnail rail" },
           { value: "editorial", label: "Centered showcase" },
           { value: "compact", label: "Quick view card" },
-          // Not offered yet; still listed for a section that already uses one.
-          ...[
-            { value: "accordion" as const, label: "Clean with folding details" },
-            { value: "showroom" as const, label: "Showroom (sticky buy bar on phones)" },
-            { value: "boutique" as const, label: "Boutique" },
-          ].filter((option) => option.value === data.design),
+          { value: "accordion", label: "Clean with folding details" },
+          { value: "showroom", label: "Showroom (sticky buy bar on phones)" },
+          { value: "boutique", label: "Boutique" },
         ]}
       />
       <TextField label="Back link label" value={data.backLabel ?? ""} onChange={(backLabel) => onChange({ ...data, backLabel })} maxLength={80} />
