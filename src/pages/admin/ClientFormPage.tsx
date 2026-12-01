@@ -237,6 +237,7 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
                   isRequired
                 />
               )}
+              <div className="grid content-start gap-4">
               <TextInput
                 label={usesUsername ? "Email (optional)" : "Email (login)"}
                 name="email"
@@ -253,6 +254,8 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
                       : "Changing it cancels any pending invite link."
                 }
               />
+              <OtherEmailsField emails={form.otherEmails} onChange={update("otherEmails")} error={errors.otherEmails} />
+              </div>
               <TextInput
                 label="Phone (optional)"
                 name="phone"
@@ -270,9 +273,6 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
                   onChange={update("address")}
                   error={errors.address}
                 />
-              </div>
-              <div className="sm:col-span-2">
-                <OtherEmailsField emails={form.otherEmails} onChange={update("otherEmails")} error={errors.otherEmails} />
               </div>
             </div>
           </section>
