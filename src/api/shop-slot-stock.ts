@@ -1,7 +1,10 @@
 import { request } from "./http.ts";
 
-/** Units per day for each delivery slot time, e.g. { "13:00": 20 }. */
+/** Units per day for each delivery slot time, e.g. { "13:00": 20 }, or for the whole day: { day: 8 }. */
 export type SlotStock = Record<string, number>;
+
+/** Key of the whole-day number in SlotStock. */
+export const WHOLE_DAY = "day";
 
 export type SlotStockSheet = {
   /** "Daily stock per slot" is on (Shop settings → Delivery slots). */
@@ -15,6 +18,8 @@ export type SlotStockSheet = {
     slotStock: SlotStock | null;
     /** Left today per slot time. */
     leftToday: Record<string, number>;
+    /** Whole-day stock: left today for the whole day; null otherwise. */
+    dayLeftToday: number | null;
   }[];
 };
 
