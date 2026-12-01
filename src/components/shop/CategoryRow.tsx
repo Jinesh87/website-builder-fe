@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button } from "@heroui/react";
-import { ImagePlus, Pencil, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, ImagePlus, Pencil, Trash2, X } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
 import { mediaApi, uploadProblem } from "../../api/media.ts";
 import { shopApi, type ShopCategory } from "../../api/shop.ts";
@@ -80,6 +80,20 @@ export default function CategoryRow({
     }
   }
 
+  const hidden = category.visible === false;
+
+  async function toggleVisible() {
+    setSaving(true);
+    setError(null);
+    try {
+      onSaved(await shopApi.updateCategory(websiteId, category.id, { name: category.name, visible: hidden }));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function save() {
     const name = draft.name.trim();
     if (!name) {
@@ -106,7 +120,7 @@ export default function CategoryRow({
   }
 
   return (
-    <li className="rounded-lg px-2 py-1.5 hover:bg-canvas">
+    <li className={`rounded-lg px-2 py-1.5 hover:bg-canvas ${hidden ? "opacity-60" : ""}`}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           {displayOptions &&
@@ -124,9 +138,20 @@ export default function CategoryRow({
               <span className="ml-2 rounded bg-canvas px-1.5 py-0.5 text-xs text-ink-muted">{category.group}</span>
             )}
             {displayOptions && category.note && <span className="ml-1 text-xs text-ink-muted">· {category.note}</span>}
+            {hidden && <span className="ml-2 rounded bg-canvas px-1.5 py-0.5 text-xs text-ink-muted">Hidden from site</span>}
           </span>
         </div>
         <div className="flex shrink-0 gap-1">
+          <button
+            type="button"
+            onClick={() => void toggleVisible()}
+            disabled={saving}
+            aria-label={hidden ? `Show ${category.name} on the site` : `Hide ${category.name} from the site`}
+            title={hidden ? "Hidden from the site. Click to show" : "Shown on the site. Click to hide"}
+            className="grid size-7 place-items-center rounded text-ink-muted hover:bg-canvas hover:text-ink disabled:opacity-50"
+          >
+            {hidden ? <EyeOff className="size-3.5" aria-hidden /> : <Eye className="size-3.5" aria-hidden />}
+          </button>
           <button
             type="button"
             onClick={editing ? () => setEditing(false) : open}

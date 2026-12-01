@@ -19,6 +19,7 @@ import ShopReturnsPanel from "./ShopReturnsPanel.tsx";
 import ShopOrdersPanel from "./ShopOrdersPanel.tsx";
 import PosSettingsCard from "./pos/PosSettingsCard.tsx";
 import CategoryRow from "./CategoryRow.tsx";
+import CategoryGroupsBar from "./CategoryGroupsBar.tsx";
 import DeliverySettingsCard from "./DeliverySettingsCard.tsx";
 import DeliveryAreasCard from "./DeliveryAreasCard.tsx";
 import ShopRazorpayPanel from "./ShopRazorpayPanel.tsx";
@@ -754,6 +755,7 @@ function ShopCatalog({
           </Button>
         </div>
         {categoryError && <p className="mt-2 text-xs text-ed-danger">{categoryError}</p>}
+        {templateExtras && <CategoryGroupsBar websiteId={websiteId} categories={categories} onChange={setCategories} />}
         <ul className="mt-4 space-y-1">
           {categories.length === 0 && <li className="text-sm text-ink-muted">No categories yet.</li>}
           {categories.map((category) => (

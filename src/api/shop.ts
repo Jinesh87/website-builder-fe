@@ -12,6 +12,8 @@ export type ShopCategory = {
   sortOrder?: number;
   imageMediaId?: string | null;
   imageUrl?: string | null;
+  /** False: hidden from the live site (with its products). */
+  visible?: boolean;
 };
 
 export type ShopCategoryInput = {
@@ -20,6 +22,7 @@ export type ShopCategoryInput = {
   note?: string | null;
   sortOrder?: number;
   imageMediaId?: string | null;
+  visible?: boolean;
 };
 
 export type ShopVariant = {
@@ -538,6 +541,13 @@ export const shopApi = {
       method: "PATCH",
       body: input,
     }).then((data) => data.category),
+
+  /** Show or hide every category in a group (e.g. "Fresh meat"). */
+  setCategoryGroupVisibility: (websiteId: string, group: string, visible: boolean) =>
+    request<{ updated: number }>(`${base(websiteId)}/category-groups/visibility`, {
+      method: "PATCH",
+      body: { group, visible },
+    }),
 
   deleteCategory: (websiteId: string, categoryId: string) =>
     request<void>(`${base(websiteId)}/categories/${categoryId}`, { method: "DELETE" }),
