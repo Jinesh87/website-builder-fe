@@ -39,6 +39,7 @@ export default function ProductForm({
   shopReturnDays,
   shopGstPercent,
   shopPriceIncludesGst,
+  showDiet = false,
   draft,
   onChange,
   onClose,
@@ -51,6 +52,8 @@ export default function ProductForm({
   shopReturnDays: number | null;
   shopGstPercent: number;
   shopPriceIncludesGst: boolean;
+  /** Show the Veg / Non-veg field (food templates such as ARA Shops). */
+  showDiet?: boolean;
   draft: ProductDraft;
   onChange: (draft: ProductDraft) => void;
   onClose: () => void;
@@ -196,6 +199,7 @@ export default function ProductForm({
               onChange={(value) => patch({ categoryId: value === NO_CATEGORY ? "" : value })}
               options={[{ value: NO_CATEGORY, label: "No category" }, ...categories.map((category) => ({ value: category.id, label: category.name }))]}
             />
+            {showDiet && (
             <SelectInput
               label="Food type (optional)"
               value={draft.diet || "none"}
@@ -206,6 +210,7 @@ export default function ProductForm({
                 { value: "nonveg", label: "Non-veg (red mark)" },
               ]}
             />
+            )}
             <div className="sm:col-span-2">
               <TextAreaInput
                 label="Description (optional)"

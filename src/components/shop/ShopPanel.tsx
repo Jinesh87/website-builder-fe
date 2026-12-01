@@ -589,6 +589,7 @@ export default function ShopPanel({
           shopReturnDays={website.shopReturnDays}
           shopGstPercent={website.shopGstPercent ?? 0}
           shopPriceIncludesGst={website.shopPriceIncludesGst !== false}
+          templateExtras={website.shopDeliveryOptions === true}
         />
       )}
     </div>
@@ -602,6 +603,7 @@ function ShopCatalog({
   shopReturnDays,
   shopGstPercent,
   shopPriceIncludesGst,
+  templateExtras,
 }: {
   websiteId: string;
   clientId: string;
@@ -609,6 +611,8 @@ function ShopCatalog({
   shopReturnDays: number | null;
   shopGstPercent: number;
   shopPriceIncludesGst: boolean;
+  /** ARA-type shops: category group / note / photo and the Veg / Non-veg field. */
+  templateExtras: boolean;
 }) {
   const [categories, setCategories] = useState<ShopCategory[] | null>(null);
   const [products, setProducts] = useState<ShopProduct[] | null>(null);
@@ -759,6 +763,7 @@ function ShopCatalog({
               clientId={clientId}
               category={category}
               groups={[...new Set(categories.map((item) => item.group).filter((group): group is string => Boolean(group)))]}
+              displayOptions={templateExtras}
               onSaved={(saved) =>
                 setCategories((current) => (current ?? []).map((item) => (item.id === saved.id ? saved : item)).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name)))
               }
@@ -925,6 +930,7 @@ function ShopCatalog({
             shopReturnDays={shopReturnDays}
             shopGstPercent={shopGstPercent}
             shopPriceIncludesGst={shopPriceIncludesGst}
+            showDiet={templateExtras}
             draft={draft}
             onChange={setDraft}
             onClose={() => setDraft(null)}
