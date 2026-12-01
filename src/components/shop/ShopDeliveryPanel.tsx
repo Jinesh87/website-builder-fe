@@ -2,16 +2,27 @@ import { useEffect, useState } from "react";
 import { Button, Label, Spinner, Switch } from "@heroui/react";
 import { errorMessage } from "../../api/http.ts";
 import { shopDeliveryApi, type ShopDeliveryInput, type ShopDeliverySettings } from "../../api/shop-delivery.ts";
-import { formatPaise } from "../../api/wallet.ts";
 import FormAlert from "../ui/FormAlert.tsx";
+import { deliverySummary } from "./delivery-summary.ts";
+import { DeliveryCard, MoneyInput } from "./delivery-ui.tsx";
+import ShopDeliveryAbout from "./ShopDeliveryAbout.tsx";
+import { DeliveryModeCard, FreeDeliveryCard, InvoiceLineCard } from "./ShopDeliveryCommonCards.tsx";
+import { distanceDraftOf, distanceInputOf, type DistanceDraft } from "./delivery-distance.ts";
+import { paiseOf, zoneDraftOf, zonesOf, type ZoneDraft } from "./delivery-zones.ts";
+import ShopDeliveryDistanceEditor from "./ShopDeliveryDistanceEditor.tsx";
+import ShopDeliveryZonesEditor from "./ShopDeliveryZonesEditor.tsx";
 
 type Draft = {
   enabled: boolean;
+  mode: "flat" | "zones" | "distance";
+  distance: DistanceDraft;
   label: string;
   fee: string;
   freeAbove: string;
   freeAfterCoupon: boolean;
   gstPercent: string;
+  deliverOutsideZones: boolean;
+  zones: ZoneDraft[];
 };
 
 function rupees(paise: number | null): string {
@@ -22,59 +33,67 @@ function rupees(paise: number | null): string {
 function draftOf(settings: ShopDeliverySettings): Draft {
   return {
     enabled: settings.enabled,
+    mode: settings.mode,
     label: settings.label,
     fee: rupees(settings.flatFeePaise),
     freeAbove: rupees(settings.freeAbovePaise),
     freeAfterCoupon: settings.freeAfterCoupon,
     gstPercent: settings.gstPercent == null ? "" : String(settings.gstPercent),
+    deliverOutsideZones: settings.deliverOutsideZones,
+    zones: settings.zones.map(zoneDraftOf),
+    distance: distanceDraftOf(settings),
   };
 }
 
-/** Rupees typed in a box → paise. Empty = null; anything else that isn't a positive amount = NaN. */
-function paiseOf(text: string): number | null {
-  const trimmed = text.trim();
-  if (!trimmed) return null;
-  const value = Number(trimmed);
-  return Number.isFinite(value) && value >= 0 ? Math.round(value * 100) : Number.NaN;
+/** The saved distance settings, sent back unchanged while another mode is chosen. */
+function savedDistance(settings: ShopDeliverySettings) {
+  return {
+    originLat: settings.originLat,
+    originLng: settings.originLng,
+    locationMethod: settings.locationMethod,
+    roadFactor: settings.roadFactor,
+    maxDistanceKm: settings.maxDistanceKm,
+    distancePricing: settings.distancePricing,
+  };
 }
 
-function toInput(draft: Draft): ShopDeliveryInput | string {
+function toInput(draft: Draft, saved: ShopDeliverySettings): ShopDeliveryInput | string {
+  const zoned = draft.mode === "zones";
+  const byDistance = draft.mode === "distance";
+  const distance = distanceInputOf(draft.distance);
+  if (byDistance && typeof distance === "string") return distance;
   const fee = paiseOf(draft.fee) ?? 0;
   const freeAbove = paiseOf(draft.freeAbove);
   const gst = draft.gstPercent.trim() ? Number(draft.gstPercent) : null;
-  if (Number.isNaN(fee)) return "Enter the delivery charge in rupees.";
-  if (draft.enabled && fee <= 0) return "Enter a delivery charge above ₹0, or turn delivery charges off.";
+  if (Number.isNaN(fee)) return zoned ? "Enter the charge outside the zones in rupees." : "Enter the delivery charge in rupees.";
+  if (draft.enabled && draft.mode === "flat" && fee <= 0) return "Enter a delivery charge above ₹0, or turn delivery charges off.";
   if (freeAbove !== null && (Number.isNaN(freeAbove) || freeAbove <= 0)) return "Free delivery amount must be more than ₹0, or left empty.";
   if (gst !== null && (!Number.isInteger(gst) || gst < 0 || gst > 100)) return "GST percent must be a whole number from 0 to 100.";
+  const zones = zonesOf(draft.zones);
+  if (typeof zones === "string") return zones;
+  if (draft.enabled && zoned && !zones.some((zone) => zone.active)) {
+    return "Add at least one zone that's switched on, or choose the same charge everywhere.";
+  }
   return {
     enabled: draft.enabled,
+    mode: draft.mode,
     label: draft.label.trim(),
     flatFeePaise: fee,
     freeAbovePaise: freeAbove,
     freeAfterCoupon: draft.freeAfterCoupon,
     gstPercent: gst,
+    deliverOutsideZones: draft.deliverOutsideZones,
+    zones,
+    ...(typeof distance === "string" ? savedDistance(saved) : distance),
   };
-}
-
-function summary(input: ShopDeliveryInput): string {
-  const parts: string[] = [];
-  if (input.enabled && input.flatFeePaise > 0) {
-    parts.push(`Shoppers pay ${formatPaise(input.flatFeePaise)} for delivery on every online order`);
-    if (input.freeAbovePaise) {
-      parts.push(
-        `free from ${formatPaise(input.freeAbovePaise)} ${input.freeAfterCoupon ? "after" : "before"} any coupon discount`,
-      );
-    }
-  } else {
-    parts.push("Delivery is free on every online order");
-  }
-  return parts.join(", ") + ".";
 }
 
 /** Shop → Delivery: the delivery charge and free-delivery amount for online orders. */
 export default function ShopDeliveryPanel({ websiteId }: { websiteId: string }) {
   const [settings, setSettings] = useState<ShopDeliverySettings | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  /** The saved settings as a draft; zone keys match the draft's, so "changed?" compares like for like. */
+  const [baseline, setBaseline] = useState<Draft | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,8 +103,10 @@ export default function ShopDeliveryPanel({ websiteId }: { websiteId: string }) 
     shopDeliveryApi
       .get(websiteId)
       .then((loaded) => {
+        const loadedDraft = draftOf(loaded);
         setSettings(loaded);
-        setDraft(draftOf(loaded));
+        setDraft(loadedDraft);
+        setBaseline(loadedDraft);
       })
       .catch((err: unknown) => setLoadError(errorMessage(err)));
   }, [websiteId]);
@@ -99,8 +120,9 @@ export default function ShopDeliveryPanel({ websiteId }: { websiteId: string }) 
     );
   }
 
-  const parsed = toInput(draft);
-  const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(settings));
+  const parsed = toInput(draft, settings);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
+  const zoned = draft.mode === "zones";
 
   function change(patch: Partial<Draft>) {
     setDraft((current) => (current ? { ...current, ...patch } : current));
@@ -118,8 +140,10 @@ export default function ShopDeliveryPanel({ websiteId }: { websiteId: string }) 
     setMessage(null);
     try {
       const saved = await shopDeliveryApi.update(websiteId, parsed);
+      const savedDraft = draftOf(saved);
       setSettings(saved);
-      setDraft(draftOf(saved));
+      setDraft(savedDraft);
+      setBaseline(savedDraft);
       setMessage("Delivery settings saved. Checkout uses them from the next order.");
     } catch (err) {
       setError(errorMessage(err));
@@ -128,135 +152,114 @@ export default function ShopDeliveryPanel({ websiteId }: { websiteId: string }) 
     }
   }
 
-  const field = "h-10 rounded-lg border border-ed-border bg-surface px-3 text-sm font-normal text-ink disabled:opacity-50";
+  /** Distance adds three cards (location, shoppers, prices); the others add one. */
+  const afterPrices = draft.mode === "distance" ? 5 : 3;
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="grid gap-4" data-delivery-panel>
+      <section className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-line bg-surface p-5">
         <div className="max-w-2xl">
           <h2 className="text-base font-semibold text-ink">Delivery charges</h2>
           <p className="mt-1 text-sm text-ink-body">
-            Set how much shoppers pay to get their online order delivered. The same charge applies to every online
-            order, whatever the address.
+            What shoppers pay to get an online order delivered. They see it in the cart before paying.
           </p>
-          <ul className="mt-3 grid list-disc gap-1 pl-5 text-sm text-ink-body">
-            <li>Shoppers see the delivery charge in their cart before they pay, and it's added to the total.</li>
-            <li>You can make delivery free once the order reaches an amount you choose.</li>
-            <li>The charge also appears on the invoice, order emails, the order page and sales reports.</li>
-            <li>Coupons reduce the product price only, never the delivery charge.</li>
-            <li>In-store POS sales never have a delivery charge.</li>
-          </ul>
-          <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-xs text-ink-muted">
-            Example: charge ₹49, free from ₹999. A ₹600 order pays ₹649, and a ₹1,200 order pays ₹1,200 with free
-            delivery.
-          </p>
+          <ShopDeliveryAbout />
         </div>
         <Switch isSelected={draft.enabled} onChange={(enabled) => change({ enabled })}>
           <Switch.Content>
             <Switch.Control>
               <Switch.Thumb />
             </Switch.Control>
-            <Label className="text-sm text-ink">{draft.enabled ? "Charge for delivery" : "Free delivery"}</Label>
+            <Label className="text-sm font-medium text-ink">{draft.enabled ? "Charging for delivery" : "Delivery is free"}</Label>
           </Switch.Content>
         </Switch>
-      </div>
+      </section>
 
-      <div className="mt-5 grid max-w-xl gap-4">
-        <label className="grid gap-1 text-sm font-medium text-ink">
-          Delivery charge (₹, GST included)
-          <input
-            type="number"
-            min={0}
-            step="0.01"
-            inputMode="decimal"
-            value={draft.fee}
-            disabled={!draft.enabled}
-            onChange={(event) => change({ fee: event.target.value })}
-            className={field}
-          />
-          <span className="text-xs font-normal text-ink-muted">
-            The amount added to each online order. Turn the switch on to charge it.
-          </span>
-        </label>
-        <label className="grid gap-1 text-sm font-medium text-ink">
-          Free delivery from (₹)
-          <input
-            type="number"
-            min={0}
-            step="0.01"
-            inputMode="decimal"
-            placeholder="Leave empty to always charge"
-            value={draft.freeAbove}
-            disabled={!draft.enabled}
-            onChange={(event) => change({ freeAbove: event.target.value })}
-            className={field}
-          />
-          <span className="text-xs font-normal text-ink-muted">
-            Orders of this amount or more get free delivery. Leave empty if delivery is never free.
-          </span>
-        </label>
-        <div className="grid gap-1">
-          <Switch
-            isSelected={draft.freeAfterCoupon}
-            isDisabled={!draft.enabled || !draft.freeAbove.trim()}
-            onChange={(freeAfterCoupon) => change({ freeAfterCoupon })}
-          >
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <Label className="text-sm font-medium text-ink">Count coupon discounts for free delivery</Label>
-            </Switch.Content>
-          </Switch>
-          <span className="text-xs text-ink-muted">
-            {draft.freeAfterCoupon
-              ? "On: free delivery is checked on the total after the coupon. A ₹1,200 order with a ₹300 coupon is ₹900, so it pays for delivery if free delivery starts at ₹999."
-              : "Off: free delivery is checked on the total before the coupon. A ₹1,200 order with a ₹300 coupon still gets free delivery if it starts at ₹999."}
-          </span>
-        </div>
-        <label className="grid gap-1 text-sm font-medium text-ink">
-          Name shown to shoppers
-          <input
-            type="text"
-            maxLength={40}
-            placeholder="Delivery"
-            value={draft.label}
-            disabled={!draft.enabled}
-            onChange={(event) => change({ label: event.target.value })}
-            className={field}
-          />
-          <span className="text-xs font-normal text-ink-muted">
-            What the line is called in the cart and on the invoice, for example "Home delivery". Empty means "Delivery".
-          </span>
-        </label>
-        <label className="grid gap-1 text-sm font-medium text-ink">
-          GST inside the delivery charge (%)
-          <input
-            type="number"
-            min={0}
-            max={100}
-            step={1}
-            placeholder={`Shop default (${settings.shopGstPercent}%)`}
-            value={draft.gstPercent}
-            disabled={!draft.enabled}
-            onChange={(event) => change({ gstPercent: event.target.value })}
-            className={field}
-          />
-          <span className="text-xs font-normal text-ink-muted">
-            The delivery charge already includes GST. This rate splits out the GST part on the invoice. Leave empty to use
-            your shop's GST rate.
-          </span>
-        </label>
+      {!draft.enabled ? (
+        <p className="rounded-xl border border-dashed border-line bg-surface px-5 py-6 text-center text-sm text-ink-muted">
+          Every online order gets free delivery. Turn the switch on to set a charge. Your earlier settings are
+          kept.
+        </p>
+      ) : (
+        <>
+          <DeliveryModeCard mode={draft.mode} onChange={(mode) => change({ mode })} />
 
-        {typeof parsed !== "string" && <p className="rounded-lg bg-canvas px-3 py-2 text-sm text-ink-body">{summary(parsed)}</p>}
+          {draft.mode === "distance" ? (
+            <ShopDeliveryDistanceEditor
+              websiteId={websiteId}
+              draft={draft.distance}
+              disabled={false}
+              onChange={(patch) => change({ distance: { ...draft.distance, ...patch } })}
+            />
+          ) : zoned ? (
+            <DeliveryCard
+              step={2}
+              title="Delivery zones"
+              hint="Group PIN codes or states and give each group its own charge."
+            >
+              <ShopDeliveryZonesEditor zones={draft.zones} disabled={false} onChange={(zones) => change({ zones })} />
+              <div className="grid gap-3 rounded-lg bg-canvas p-4">
+                <Switch isSelected={draft.deliverOutsideZones} onChange={(deliverOutsideZones) => change({ deliverOutsideZones })}>
+                  <Switch.Content>
+                    <Switch.Control>
+                      <Switch.Thumb />
+                    </Switch.Control>
+                    <Label className="text-sm font-medium text-ink">Also deliver outside these zones</Label>
+                  </Switch.Content>
+                </Switch>
+                {draft.deliverOutsideZones ? (
+                  <MoneyInput
+                    label="Charge everywhere else"
+                    className="max-w-xs"
+                    value={draft.fee}
+                    placeholder="0 = free"
+                    hint="For addresses whose PIN code and state aren't in any zone."
+                    onChange={(fee) => change({ fee })}
+                  />
+                ) : (
+                  <span className="text-xs text-ink-muted">
+                    Addresses outside the zones see "We don't deliver to this PIN code yet" and can't pay.
+                  </span>
+                )}
+              </div>
+            </DeliveryCard>
+          ) : (
+            <DeliveryCard step={2} title="Delivery charge" hint="Added to every online order. GST included.">
+              <MoneyInput label="Charge" className="max-w-xs" value={draft.fee} onChange={(fee) => change({ fee })} />
+            </DeliveryCard>
+          )}
+
+          <div className="grid gap-4 xl:grid-cols-2">
+            <FreeDeliveryCard
+              step={afterPrices}
+              freeAbove={draft.freeAbove}
+              freeAfterCoupon={draft.freeAfterCoupon}
+              zoned={zoned}
+              onChange={change}
+            />
+            <InvoiceLineCard
+              step={afterPrices + 1}
+              label={draft.label}
+              gstPercent={draft.gstPercent}
+              shopGstPercent={settings.shopGstPercent}
+              onChange={change}
+            />
+          </div>
+        </>
+      )}
+
+      <div className="sticky bottom-0 z-10 grid gap-3 rounded-xl border border-line bg-surface/95 p-4 shadow-lg backdrop-blur">
         {error && <FormAlert status="danger">{error}</FormAlert>}
         {message && <FormAlert status="success">{message}</FormAlert>}
-        <div>
-          <Button size="sm" onPress={() => void save()} isDisabled={saving || !dirty}>
-            {saving ? "Saving…" : "Save delivery settings"}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 flex-1 text-sm text-ink-body">
+            {typeof parsed === "string" ? <span className="text-amber-700">{parsed}</span> : deliverySummary(parsed)}
+          </p>
+          <Button size="sm" onPress={() => void save()} isDisabled={saving || !dirty || typeof parsed === "string"}>
+            {saving ? "Saving…" : dirty ? "Save changes" : "Saved"}
           </Button>
         </div>
       </div>
-    </section>
+    </div>
   );
 }

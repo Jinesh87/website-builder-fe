@@ -122,10 +122,19 @@ export function WebsiteShopCatalogProvider({
         if (!cancel) {
           setDelivery({
             enabled: settings.enabled,
+            mode: settings.mode,
             label: settings.label,
             flatFeePaise: settings.flatFeePaise,
             freeAbovePaise: settings.freeAbovePaise,
             freeAfterCoupon: settings.freeAfterCoupon,
+            zones: settings.zones.filter((zone) => zone.active),
+            deliverOutsideZones: settings.deliverOutsideZones,
+            origin:
+              settings.originLat != null && settings.originLng != null ? { lat: settings.originLat, lng: settings.originLng } : null,
+            locationMethod: settings.locationMethod,
+            roadFactor: settings.roadFactor,
+            maxDistanceKm: settings.maxDistanceKm,
+            distancePricing: settings.distancePricing,
           });
         }
       })

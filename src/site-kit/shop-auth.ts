@@ -1,4 +1,5 @@
 import { SHOP_DELIVERY_JS } from "./shop-delivery-script.ts";
+import { SHOP_ADDRESS_MAP_JS } from "./shop-address-map-script.ts";
 
 export type ShopCustomer = {
   id: string;
@@ -1168,10 +1169,14 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
         input.name="checkoutAddress";
         input.value=id;
         input.setAttribute("data-wb-checkout-address", id);
+        input.setAttribute("data-wb-pin", String(address.postalCode||""));
+        input.setAttribute("data-wb-state", String(address.state||""));
+        if(address.lat!=null && address.lng!=null){ input.setAttribute("data-wb-lat", String(address.lat)); input.setAttribute("data-wb-lng", String(address.lng)); }
         if(id===selected) input.checked=true;
         input.addEventListener("change", function(){
           list.querySelectorAll(".wb-acct-checkout-option").forEach(function(node){ node.classList.remove("is-selected"); });
           label.classList.add("is-selected");
+          wbRefreshCartDelivery(root);
           syncCheckoutPay(root);
         });
         var body=el("span","wb-acct-checkout-option-body");
@@ -1202,6 +1207,8 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
         else btn.removeAttribute("hidden");
       }
     });
+    // Zone delivery charges depend on the picked address.
+    wbRefreshCartDelivery(root);
     syncCheckoutPay(root);
   }
   function selectedCheckoutAddressId(root){
@@ -1212,7 +1219,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
     var cartEmpty=!(root.querySelector('[data-wb-account-list="cart"] li'));
     var hasAddress=!!selectedCheckoutAddressId(root);
     root.querySelectorAll("[data-wb-account-pay]").forEach(function(btn){
-      btn.disabled=cartEmpty || !hasAddress;
+      btn.disabled=cartEmpty || !hasAddress || wbDeliveryBlocked(root);
       if(!btn.getAttribute("data-wb-pay-label")) btn.setAttribute("data-wb-pay-label", btn.textContent||"Pay now");
       if(!root.getAttribute("data-wb-paying")) btn.textContent=btn.getAttribute("data-wb-pay-label")||"Pay now";
     });
@@ -1402,6 +1409,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
   }
 ${ORDER_TIMELINE_JS}
 ${SHOP_DELIVERY_JS}
+${SHOP_ADDRESS_MAP_JS}
     function themeModal(modal, fromRoot){
       var site=(fromRoot&&fromRoot.closest&&fromRoot.closest(".wb-site"))||document.querySelector(".wb-site");
       var styleText=site&&site.getAttribute("style");
@@ -1984,6 +1992,10 @@ ${SHOP_DELIVERY_JS}
         payMessage("Choose a delivery address before paying.", false);
         return;
       }
+      if(wbDeliveryBlocked(root)){
+        payMessage("We don't deliver to this address yet. Choose another address.", false);
+        return;
+      }
       var choices=checkoutChoices(root);
       if(choices.error){
         payMessage(choices.error, false);
@@ -2253,6 +2265,7 @@ ${SHOP_DELIVERY_JS}
         var defNew=addressForm.querySelector('input[name="isDefault"]');
         if(defNew) defNew.checked=addressCache.length===0;
       }
+      wbAttachAddressMap(addressForm, wbDeliveryRule(root), address||null);
       if(addressesRoot) message(addressesRoot, "", true);
     }
     root.querySelectorAll("[data-wb-address-add]").forEach(function(btn){
@@ -2307,6 +2320,13 @@ ${SHOP_DELIVERY_JS}
         if(button) button.disabled=true;
         if(addressesRoot) message(addressesRoot, "", true);
         var payload=readAddressForm(addressForm);
+        var mapPin=wbReadAddressPin(addressForm);
+        if(mapPin===null){
+          if(button) button.disabled=false;
+          if(addressesRoot) message(addressesRoot, "Set your delivery location on the map.", false);
+          return;
+        }
+        Object.assign(payload, mapPin);
         var editingId=addressForm.getAttribute("data-wb-editing-id")||"";
         var path=editingId?"/addresses/"+editingId:"/addresses";
         var method=editingId?"PATCH":"POST";
@@ -2393,7 +2413,7 @@ ${SHOP_DELIVERY_JS}
     }
     function syncGuestPay(){
       root.querySelectorAll("[data-wb-account-pay]").forEach(function(btn){
-        btn.disabled=cartItemCount===0 || !guestAddress || !!root.getAttribute("data-wb-paying");
+        btn.disabled=cartItemCount===0 || !guestAddress || !!root.getAttribute("data-wb-paying") || wbDeliveryBlocked(root);
         if(!btn.getAttribute("data-wb-pay-label")) btn.setAttribute("data-wb-pay-label", btn.textContent||"Pay now");
         if(!root.getAttribute("data-wb-paying")) btn.textContent=btn.getAttribute("data-wb-pay-label")||"Pay now";
       });
@@ -2408,6 +2428,7 @@ ${SHOP_DELIVERY_JS}
             "<p>Add a delivery address before you pay.</p>"+
             '<button type="button" class="wb-acct-linkish" data-wb-guest-add-address="">Add address</button>'+
           "</div>";
+        wbRefreshCartDelivery(root);
         syncGuestPay();
         return;
       }
@@ -2417,7 +2438,7 @@ ${SHOP_DELIVERY_JS}
         '<ul class="wb-acct-checkout-address-list" data-wb-account-checkout-address-list="">'+
           "<li>"+
             '<label class="wb-acct-checkout-option is-selected">'+
-              '<input type="radio" name="checkoutAddress" value="guest" checked data-wb-checkout-address="guest" />'+
+              '<input type="radio" name="checkoutAddress" value="guest" checked data-wb-checkout-address="guest" data-wb-pin="'+wbDeliveryEsc(guestAddress.postalCode)+'" data-wb-state="'+wbDeliveryEsc(guestAddress.state)+'"'+(guestAddress.lat!=null&&guestAddress.lng!=null?' data-wb-lat="'+wbDeliveryEsc(guestAddress.lat)+'" data-wb-lng="'+wbDeliveryEsc(guestAddress.lng)+'"':"")+' />'+
               '<span class="wb-acct-checkout-option-body">'+
                 "<strong>Delivery</strong>"+
                 "<span>"+String(guestAddress.fullName||"")+" · "+String(guestAddress.phone||"")+"</span>"+
@@ -2428,6 +2449,7 @@ ${SHOP_DELIVERY_JS}
           "</li>"+
         "</ul>"+
         '<button type="button" class="wb-acct-linkish" data-wb-guest-add-address="">Change address</button>';
+      wbRefreshCartDelivery(root);
       syncGuestPay();
     }
     function openGuestAddressModal(){
@@ -2477,6 +2499,7 @@ ${SHOP_DELIVERY_JS}
         btn.addEventListener("click", close);
       });
       var errorBox=modal.querySelector("[data-wb-guest-address-error]");
+      wbAttachAddressMap(form, wbDeliveryRule(root), guestAddress);
       form.addEventListener("submit", function(event){
         event.preventDefault();
         if(typeof form.reportValidity==="function" && !form.reportValidity()) return;
@@ -2497,6 +2520,13 @@ ${SHOP_DELIVERY_JS}
           errorBox.textContent="Please fill in all required fields.";
           return;
         }
+        var guestPin=wbReadAddressPin(form);
+        if(guestPin===null){
+          errorBox.hidden=false;
+          errorBox.textContent="Set your delivery location on the map.";
+          return;
+        }
+        Object.assign(payload, guestPin);
         errorBox.hidden=true;
         var saveBtn=modal.querySelector('button[type="submit"]');
         if(saveBtn) saveBtn.disabled=true;
@@ -4003,6 +4033,7 @@ export const SHOP_GUEST_CHECKOUT_SCRIPT = `(function(){
   var websiteId=root&&root.getAttribute("data-wb-shop-website");
   if(!websiteId) return;
 ${SHOP_DELIVERY_JS}
+${SHOP_ADDRESS_MAP_JS}
   function money(paise){
     try{ return new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format((Number(paise)||0)/100); }
     catch(_e){ return "₹"+((Number(paise)||0)/100).toFixed(2); }
@@ -4063,39 +4094,59 @@ ${SHOP_DELIVERY_JS}
   var form=modal.querySelector("[data-wb-guest-form]");
   var errorBox=modal.querySelector("[data-wb-guest-error]");
   var payBtn=modal.querySelector("[data-wb-guest-pay]");
+  var guestCart=null;
+  function typedAddress(){
+    var data=new FormData(form);
+    var address={ postalCode:String(data.get("postalCode")||"").trim(), state:String(data.get("state")||"").trim(), lat:data.get("lat"), lng:data.get("lng") };
+    address.location=wbAddressLocation(guestCart&&guestCart.rule, address, renderGuestSummary);
+    return address;
+  }
+  // Coupons are checked when payment starts, so this shows the total before any coupon.
+  function renderGuestSummary(){
+    if(!guestCart) return;
+    var total=0;
+    summary.textContent="";
+    guestCart.items.forEach(function(item){
+      var line=Number(item.pricePaise||0)*Number(item.quantity||1);
+      total+=line;
+      var row=document.createElement("div");
+      row.textContent=item.productName+" × "+item.quantity+" — "+money(line);
+      summary.appendChild(row);
+    });
+    var rule=guestCart.rule;
+    var typed=typedAddress();
+    var quote=wbQuoteDelivery(rule, total, total, typed);
+    if(wbDeliveryShown(rule)){
+      var deliveryRow=document.createElement("div");
+      deliveryRow.textContent=quote.label+" — "+(quote.blocked?"Not available":quote.pending?"Enter your PIN code to see it":quote.fee>0?money(quote.fee):"Free");
+      summary.appendChild(deliveryRow);
+      var hintText=quote.blocked?wbDeliveryRefusal(quote, rule, typed):quote.addForFree>0?"Add "+money(quote.addForFree)+" more for free delivery.":"";
+      if(hintText){
+        var hint=document.createElement("div");
+        hint.style.cssText=quote.blocked?"font-size:12px;color:#b91c1c;font-weight:600":"font-size:12px;opacity:.75";
+        hint.textContent=hintText;
+        summary.appendChild(hint);
+      }
+    }
+    var totalRow=document.createElement("strong");
+    totalRow.style.cssText="display:block;margin-top:8px";
+    totalRow.textContent="Total "+money(total+quote.fee)+(quote.pending?" + delivery":"");
+    summary.appendChild(totalRow);
+    payBtn.disabled=!!quote.blocked;
+  }
+  form.addEventListener("input", function(event){
+    var name=event.target&&event.target.getAttribute&&event.target.getAttribute("name");
+    if(name==="postalCode"||name==="state"||name==="lat") renderGuestSummary();
+  });
   fetch(apiBase()+"/shop/"+websiteId+"/auth/guest/cart",{credentials:"include",cache:"no-store"})
     .then(function(response){ return response.json().then(function(json){ return { ok:response.ok, json:json }; }); })
     .then(function(result){
       if(!result.ok){ summary.textContent=(result.json.error&&result.json.error.message)||"Could not load cart."; return; }
       var items=result.json.cartItems||[];
       if(!items.length){ summary.textContent="Your cart is empty."; form.hidden=true; return; }
-      var total=0;
-      summary.textContent="";
-      items.forEach(function(item){
-        var line=Number(item.pricePaise||0)*Number(item.quantity||1);
-        total+=line;
-        var row=document.createElement("div");
-        row.textContent=item.productName+" × "+item.quantity+" — "+money(line);
-        summary.appendChild(row);
-      });
-      // Coupons are checked when payment starts, so this shows the total before any coupon.
-      var rule=result.json.delivery||null;
-      var quote=wbQuoteDelivery(rule, total);
-      if(rule && rule.enabled && Number(rule.flatFeePaise)>0){
-        var deliveryRow=document.createElement("div");
-        deliveryRow.textContent=quote.label+" — "+(quote.fee>0?money(quote.fee):"Free");
-        summary.appendChild(deliveryRow);
-        if(quote.addForFree>0){
-          var hint=document.createElement("div");
-          hint.style.cssText="font-size:12px;opacity:.75";
-          hint.textContent="Add "+money(quote.addForFree)+" more for free delivery.";
-          summary.appendChild(hint);
-        }
-      }
-      var totalRow=document.createElement("strong");
-      totalRow.style.cssText="display:block;margin-top:8px";
-      totalRow.textContent="Total "+money(total+quote.fee);
-      summary.appendChild(totalRow);
+      guestCart={ items:items, rule:result.json.delivery||null };
+      wbAttachAddressMap(form, guestCart.rule, null);
+      renderGuestSummary();
     })
     .catch(function(){ summary.textContent="Can't reach the server."; });
   form.addEventListener("submit", function(event){
@@ -4119,6 +4170,15 @@ ${SHOP_DELIVERY_JS}
         country:"IN"
       }
     };
+    var checkoutPin=wbReadAddressPin(form);
+    if(checkoutPin===null){
+      errorBox.textContent="Set your delivery location on the map.";
+      errorBox.style.display="block";
+      payBtn.disabled=false;
+      payBtn.textContent="Pay now";
+      return;
+    }
+    Object.assign(payload.address, checkoutPin);
     var couponCode=String(data.get("couponCode")||"").trim();
     if(couponCode) payload.couponCode=couponCode;
     fetch(apiBase()+"/shop/"+websiteId+"/auth/guest/checkout",{

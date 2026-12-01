@@ -30,14 +30,77 @@ export type DeliveryNoteLines = { title: string; detail: string | null; extra: s
  */
 export function deliveryNoteLines(delivery: ShopCatalogDelivery | null | undefined, extraNote: string | undefined): DeliveryNoteLines | null {
   const extra = extraNote?.trim() || null;
+  if (delivery?.enabled && delivery.mode === "zones") return zoneNoteLines(delivery, extra);
+  if (delivery?.enabled && delivery.mode === "distance") return distanceNoteLines(delivery, extra);
   const charging = !!delivery && delivery.enabled && delivery.flatFeePaise > 0;
   if (!charging) return extra ? { title: extra, detail: null, extra: null } : null;
   const label = delivery.label.trim() || "Delivery";
   const title = `${label}: ${rupees(delivery.flatFeePaise)} per order`;
-  const detail = delivery.freeAbovePaise
-    ? `Free on orders of ${rupees(delivery.freeAbovePaise)} or more${delivery.freeAfterCoupon ? " (after coupon discounts)" : ""}.`
-    : null;
-  return { title, detail, extra };
+  return { title, detail: freeLine(delivery.freeAbovePaise, delivery.freeAfterCoupon), extra };
+}
+
+function freeLine(freeAbovePaise: number | null, afterCoupon: boolean): string | null {
+  return freeAbovePaise ? `Free on orders of ${rupees(freeAbovePaise)} or more${afterCoupon ? " (after coupon discounts)" : ""}.` : null;
+}
+
+/** Distance mode: the charge range and how far the shop delivers. */
+function distanceNoteLines(delivery: ShopCatalogDelivery, extra: string | null): DeliveryNoteLines | null {
+  const pricing = delivery.distancePricing;
+  if (!pricing) return extra ? { title: extra, detail: null, extra: null } : null;
+  const label = delivery.label.trim() || "Delivery";
+  const bandLimit = pricing.kind === "bands" && pricing.bands.length ? Math.max(...pricing.bands.map((band) => band.uptoKm)) : null;
+  const limits = [delivery.maxDistanceKm ?? null, bandLimit].filter((km): km is number => km != null && km > 0);
+  const limit = limits.length ? Math.min(...limits) : null;
+  let title: string;
+  if (pricing.kind === "bands") {
+    const fees = pricing.bands.map((band) => band.feePaise);
+    const low = Math.min(...fees);
+    const high = Math.max(...fees);
+    title =
+      high <= 0
+        ? `Free ${label.toLowerCase()}`
+        : low === high
+          ? `${label}: ${rupees(high)} per order`
+          : `${label}: ${low <= 0 ? "free" : rupees(low)} to ${rupees(high)}, depending on distance`;
+  } else {
+    title =
+      pricing.perKmPaise > 0
+        ? `${label}: from ${rupees(pricing.basePaise)}, plus ${rupees(pricing.perKmPaise)} per km after ${pricing.baseKm} km`
+        : `${label}: ${rupees(pricing.basePaise)} per order`;
+  }
+  const parts = [
+    limit ? `We deliver within ${limit} km.` : null,
+    title.startsWith("Free") ? null : freeLine(delivery.freeAbovePaise, delivery.freeAfterCoupon),
+  ].filter(Boolean);
+  return { title, detail: parts.length ? parts.join(" ") : null, extra };
+}
+
+/** Zones mode: the charge range across the zones (and outside them, when the shop delivers there). */
+function zoneNoteLines(delivery: ShopCatalogDelivery, extra: string | null): DeliveryNoteLines | null {
+  const zones = delivery.zones ?? [];
+  const outside = delivery.deliverOutsideZones !== false;
+  const fees = [...zones.map((zone) => zone.feePaise), ...(outside ? [delivery.flatFeePaise] : [])];
+  if (fees.length === 0) return extra ? { title: extra, detail: null, extra: null } : null;
+  const label = delivery.label.trim() || "Delivery";
+  const low = Math.min(...fees);
+  const high = Math.max(...fees);
+  const title =
+    high <= 0
+      ? `Free ${label.toLowerCase()}`
+      : low === high
+        ? `${label}: ${rupees(high)} per order`
+        : low <= 0
+          ? `${label}: free to ${rupees(high)}, depending on your PIN code`
+          : `${label}: ${rupees(low)} to ${rupees(high)}, depending on your PIN code`;
+  const ownFreeAmounts = zones.some((zone) => zone.freeAbovePaise != null && zone.freeAbovePaise !== delivery.freeAbovePaise);
+  const free =
+    high <= 0
+      ? null
+      : ownFreeAmounts
+        ? "Free on bigger orders; the amount depends on your area."
+        : freeLine(delivery.freeAbovePaise, delivery.freeAfterCoupon);
+  const parts = [free, outside ? null : "We deliver to selected areas only."].filter(Boolean);
+  return { title, detail: parts.length ? parts.join(" ") : null, extra };
 }
 
 /** The delivery note on a product detail page. Each design styles it through `is-<design>`. */

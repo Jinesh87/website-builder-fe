@@ -1910,13 +1910,40 @@ export type ShopCatalogCoupon = {
   expiresAt: string | null;
 };
 
+/** One delivery zone in the shop's public delivery rule. */
+export type ShopCatalogDeliveryZone = {
+  name: string;
+  pincodes: string[];
+  pincodePrefixes: string[];
+  states: string[];
+  feePaise: number;
+  freeAbovePaise: number | null;
+};
+
 /** The shop's public delivery rule. Mirrors the backend ShopDeliveryPublicRule. */
 export type ShopCatalogDelivery = {
   enabled: boolean;
+  /** flat: one charge everywhere (the default). zones: by PIN code or state. distance: by km from the shop. */
+  mode?: "flat" | "zones" | "distance";
+  /** Distance mode: where orders leave from. */
+  origin?: { lat: number; lng: number } | null;
+  /** Distance mode: pincode = the PIN code's centre; pin = the shopper's map pin. */
+  locationMethod?: "pincode" | "pin";
+  roadFactor?: number;
+  maxDistanceKm?: number | null;
+  distancePricing?:
+    | { kind: "bands"; bands: { uptoKm: number; feePaise: number }[] }
+    | { kind: "perKm"; baseKm: number; basePaise: number; perKmPaise: number }
+    | null;
   label: string;
+  /** Flat: the charge. Zones: the charge outside every zone. */
   flatFeePaise: number;
   freeAbovePaise: number | null;
   freeAfterCoupon: boolean;
+  /** Zones mode: switched-on zones, in order. */
+  zones?: ShopCatalogDeliveryZone[];
+  /** Zones mode: false = no delivery outside the zones. */
+  deliverOutsideZones?: boolean;
 };
 
 export type ShopCatalog = {

@@ -173,6 +173,7 @@ export const ACCOUNT_CSS = `
 .wb-acct-cart-delivery strong { color: inherit; font-weight: 600; }
 .wb-acct-cart-delivery.is-free strong { color: #15803d; }
 .wb-acct-cart-delivery-note { font-size: 0.8rem; padding-top: 2px; }
+.wb-acct-cart-delivery-note.is-error { color: #b91c1c; font-weight: 600; }
 .wb-acct-cart-total.is-pay-total { margin-top: 8px; font-weight: 600; }
 .wb-acct-button.is-pay {
   width: 100%; justify-content: center; background: var(--wb-acct-accent); color: var(--wb-acct-on-accent);
