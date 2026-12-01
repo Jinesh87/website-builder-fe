@@ -396,7 +396,11 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
           <h2 className="wb-shop-aisle-title">{parseRichText(heading)}</h2>
           {data.subtitle && !activeCategory && !activeGroup && <p className="wb-shop-subtitle">{parseRichText(data.subtitle)}</p>}
           <div className="wb-shop-aisle-body">
-            <aside className="wb-shop-aisle-menu" aria-label="Categories">
+            {/* Phone: once a category or group is open, the list is hidden and only the Veg / Non-veg filter stays. */}
+            <aside
+              className={`wb-shop-aisle-menu${activeCategory || activeGroup ? " is-filtered" : ""}${serverList?.hasDiet || activeDiet ? "" : " no-diet"}`}
+              aria-label="Categories"
+            >
               {shelves.map((shelf) => (
                 <div key={shelf.name || "more"} className="wb-shop-aisle-shelf">
                   {shelf.name ? (
@@ -447,7 +451,8 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                       {block.note && (
                         <span className="wb-shop-aisle-badge">
                           {block.note}
-                          {data.noteSuffix ?? ""}
+                          {/* Saved text is trimmed, so the space before the suffix is added here. */}
+                          {data.noteSuffix?.trim() ? ` ${data.noteSuffix.trim()}` : ""}
                         </span>
                       )}
                     </div>
