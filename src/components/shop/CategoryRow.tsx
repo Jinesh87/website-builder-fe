@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Button } from "@heroui/react";
-import { ImagePlus, Pencil, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, ImagePlus, Pencil, Trash2, X } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
 import { mediaApi, uploadProblem } from "../../api/media.ts";
 import { shopApi, type ShopCategory } from "../../api/shop.ts";
@@ -31,6 +31,7 @@ export default function CategoryRow({
   clientId,
   category,
   groups,
+  displayOptions = true,
   onSaved,
   onDelete,
 }: {
@@ -39,6 +40,8 @@ export default function CategoryRow({
   category: ShopCategory;
   /** Group names already used by other categories, offered as suggestions. */
   groups: string[];
+  /** Group, note and photo for category tiles (ARA-type shops); other shops edit name and order only. */
+  displayOptions?: boolean;
   onSaved: (category: ShopCategory) => void;
   onDelete: (category: ShopCategory) => void;
 }) {
@@ -77,6 +80,20 @@ export default function CategoryRow({
     }
   }
 
+  const hidden = category.visible === false;
+
+  async function toggleVisible() {
+    setSaving(true);
+    setError(null);
+    try {
+      onSaved(await shopApi.updateCategory(websiteId, category.id, { name: category.name, visible: hidden }));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function save() {
     const name = draft.name.trim();
     if (!name) {
@@ -103,26 +120,38 @@ export default function CategoryRow({
   }
 
   return (
-    <li className="rounded-lg px-2 py-1.5 hover:bg-canvas">
+    <li className={`rounded-lg px-2 py-1.5 hover:bg-canvas ${hidden ? "opacity-60" : ""}`}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          {category.imageUrl ? (
-            <img src={category.imageUrl} alt="" className="size-8 shrink-0 rounded object-cover" />
-          ) : (
-            <span className="grid size-8 shrink-0 place-items-center rounded bg-canvas text-xs text-ink-muted">
-              {category.name.slice(0, 1)}
-            </span>
-          )}
+          {displayOptions &&
+            (category.imageUrl ? (
+              <img src={category.imageUrl} alt="" className="size-8 shrink-0 rounded object-cover" />
+            ) : (
+              <span className="grid size-8 shrink-0 place-items-center rounded bg-canvas text-xs text-ink-muted">
+                {category.name.slice(0, 1)}
+              </span>
+            ))}
           <span className="min-w-0 truncate text-sm text-ink">
             {category.name}
             <span className="ml-1 text-ink-muted">({category.productCount})</span>
-            {category.group && (
+            {displayOptions && category.group && (
               <span className="ml-2 rounded bg-canvas px-1.5 py-0.5 text-xs text-ink-muted">{category.group}</span>
             )}
-            {category.note && <span className="ml-1 text-xs text-ink-muted">· {category.note}</span>}
+            {displayOptions && category.note && <span className="ml-1 text-xs text-ink-muted">· {category.note}</span>}
+            {hidden && <span className="ml-2 rounded bg-canvas px-1.5 py-0.5 text-xs text-ink-muted">Hidden from site</span>}
           </span>
         </div>
         <div className="flex shrink-0 gap-1">
+          <button
+            type="button"
+            onClick={() => void toggleVisible()}
+            disabled={saving}
+            aria-label={hidden ? `Show ${category.name} on the site` : `Hide ${category.name} from the site`}
+            title={hidden ? "Hidden from the site. Click to show" : "Shown on the site. Click to hide"}
+            className="grid size-7 place-items-center rounded text-ink-muted hover:bg-canvas hover:text-ink disabled:opacity-50"
+          >
+            {hidden ? <EyeOff className="size-3.5" aria-hidden /> : <Eye className="size-3.5" aria-hidden />}
+          </button>
           <button
             type="button"
             onClick={editing ? () => setEditing(false) : open}
@@ -149,6 +178,7 @@ export default function CategoryRow({
               Name
               <input value={draft.name} maxLength={80} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={inputClass} />
             </label>
+            {displayOptions && (
             <label className="grid gap-1 text-xs font-medium text-ink">
               Group on the site (e.g. Fresh meat)
               <input
@@ -165,6 +195,8 @@ export default function CategoryRow({
                 ))}
               </datalist>
             </label>
+            )}
+            {displayOptions && (
             <label className="grid gap-1 text-xs font-medium text-ink">
               Note under the tile (optional)
               <input
@@ -175,6 +207,7 @@ export default function CategoryRow({
                 className={inputClass}
               />
             </label>
+            )}
             <label className="grid gap-1 text-xs font-medium text-ink">
               Order (lower shows first)
               <input
@@ -187,6 +220,7 @@ export default function CategoryRow({
               />
             </label>
           </div>
+          {displayOptions && (
           <div className="flex flex-wrap items-center gap-3">
             {draft.imageUrl ? (
               <img src={draft.imageUrl} alt="" className="size-14 rounded-lg object-cover" />
@@ -204,6 +238,7 @@ export default function CategoryRow({
             )}
             <span className="text-xs text-ink-muted">Without a photo, the site uses the first product photo.</span>
           </div>
+          )}
           {error && <p className="text-xs text-ed-danger">{error}</p>}
           <div className="flex gap-2">
             <Button size="sm" onPress={() => void save()} isPending={saving} isDisabled={uploading}>

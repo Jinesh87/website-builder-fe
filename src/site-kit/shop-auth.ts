@@ -3792,12 +3792,13 @@ export const SHOP_CART_SCRIPT = `(function(){
         row.appendChild(label);
         (product.slots||[]).filter(function(slot){ return slot.dayLabel===day; }).forEach(function(slot){
           var chip=document.createElement("span");
-          var state=!slot.open?"is-closed":(slot.left>0?"is-open":"is-sold");
+          var notSold=slot.offered===false;
+          var state=!slot.open||notSold?"is-closed":(slot.left>0?"is-open":"is-sold");
           chip.className="wb-product-slot "+state;
           var time=document.createElement("strong");
           time.textContent=String(slot.timeLabel);
           var note=document.createElement("small");
-          note.textContent=!slot.open?"Closed":(slot.left>0?slot.left+" left":"Sold out");
+          note.textContent=!slot.open?"Closed":(notSold?"Not available":(slot.left>0?slot.left+" left":"Sold out"));
           chip.appendChild(time);
           chip.appendChild(note);
           row.appendChild(chip);

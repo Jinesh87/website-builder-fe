@@ -19,6 +19,7 @@ import ShopReturnsPanel from "./ShopReturnsPanel.tsx";
 import ShopOrdersPanel from "./ShopOrdersPanel.tsx";
 import PosSettingsCard from "./pos/PosSettingsCard.tsx";
 import CategoryRow from "./CategoryRow.tsx";
+import CategoryGroupsBar from "./CategoryGroupsBar.tsx";
 import DeliverySettingsCard from "./DeliverySettingsCard.tsx";
 import DeliveryAreasCard from "./DeliveryAreasCard.tsx";
 import ShopRazorpayPanel from "./ShopRazorpayPanel.tsx";
@@ -339,9 +340,10 @@ export default function ShopPanel({
             </section>
           )}
 
-          {website.shopEnabled && <DeliverySettingsCard website={website} onChange={onChange} />}
+          {/* COD, delivery slots and delivery areas belong to templates that ship them (e.g. ARA Shops). */}
+          {website.shopEnabled && website.shopDeliveryOptions && <DeliverySettingsCard website={website} onChange={onChange} />}
 
-          {website.shopEnabled && <DeliveryAreasCard website={website} onChange={onChange} />}
+          {website.shopEnabled && website.shopDeliveryOptions && <DeliveryAreasCard website={website} onChange={onChange} />}
 
           {website.shopEnabled && <PosSettingsCard website={website} onChange={onChange} />}
 
@@ -588,6 +590,7 @@ export default function ShopPanel({
           shopReturnDays={website.shopReturnDays}
           shopGstPercent={website.shopGstPercent ?? 0}
           shopPriceIncludesGst={website.shopPriceIncludesGst !== false}
+          templateExtras={website.shopDeliveryOptions === true}
         />
       )}
     </div>
@@ -601,6 +604,7 @@ function ShopCatalog({
   shopReturnDays,
   shopGstPercent,
   shopPriceIncludesGst,
+  templateExtras,
 }: {
   websiteId: string;
   clientId: string;
@@ -608,6 +612,8 @@ function ShopCatalog({
   shopReturnDays: number | null;
   shopGstPercent: number;
   shopPriceIncludesGst: boolean;
+  /** ARA-type shops: category group / note / photo and the Veg / Non-veg field. */
+  templateExtras: boolean;
 }) {
   const [categories, setCategories] = useState<ShopCategory[] | null>(null);
   const [products, setProducts] = useState<ShopProduct[] | null>(null);
@@ -749,6 +755,7 @@ function ShopCatalog({
           </Button>
         </div>
         {categoryError && <p className="mt-2 text-xs text-ed-danger">{categoryError}</p>}
+        {templateExtras && <CategoryGroupsBar websiteId={websiteId} categories={categories} onChange={setCategories} />}
         <ul className="mt-4 space-y-1">
           {categories.length === 0 && <li className="text-sm text-ink-muted">No categories yet.</li>}
           {categories.map((category) => (
@@ -758,6 +765,7 @@ function ShopCatalog({
               clientId={clientId}
               category={category}
               groups={[...new Set(categories.map((item) => item.group).filter((group): group is string => Boolean(group)))]}
+              displayOptions={templateExtras}
               onSaved={(saved) =>
                 setCategories((current) => (current ?? []).map((item) => (item.id === saved.id ? saved : item)).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name)))
               }
@@ -924,6 +932,7 @@ function ShopCatalog({
             shopReturnDays={shopReturnDays}
             shopGstPercent={shopGstPercent}
             shopPriceIncludesGst={shopPriceIncludesGst}
+            showDiet={templateExtras}
             draft={draft}
             onChange={setDraft}
             onClose={() => setDraft(null)}

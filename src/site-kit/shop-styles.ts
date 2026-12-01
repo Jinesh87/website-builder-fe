@@ -981,14 +981,14 @@ export const SHOP_CSS = `
 .wb-shop-aisle-title { margin: 6px 0 4px; font-family: var(--wb-font-heading); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; line-height: 1.2; }
 .wb-shop-aisle-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 18px; }
 .wb-shop-aisle-menu {
-  position: sticky; top: 120px; display: grid; gap: 14px; padding: 14px; border-radius: 16px; background: #fff;
-  border: 1px solid color-mix(in srgb, var(--wb-border) 70%, #eae2d3);
+  position: sticky; top: 120px; display: grid; gap: 16px; padding: 16px; border-radius: 16px; background: #fff;
+  border: 1px solid color-mix(in srgb, var(--wb-text) 14%, #fff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 .wb-shop-aisle-shelf { display: grid; gap: 2px; }
-.wb-shop-aisle-group { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--wb-text); text-decoration: none; }
-.wb-shop-aisle-link { display: block; padding: 7px 10px; border-radius: 10px; font-size: 13.5px; font-weight: 500; color: var(--wb-text); text-decoration: none; }
+.wb-shop-aisle-group { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--wb-text); text-decoration: none; }
+.wb-shop-aisle-link { display: block; padding: 8px 10px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--wb-text); text-decoration: none; }
 .wb-shop-aisle-link:hover, .wb-shop-aisle-group:hover { color: var(--wb-primary); }
-.wb-shop-aisle-link.is-active, .wb-shop-aisle-group.is-active { background: color-mix(in srgb, var(--wb-primary) 10%, #fff); color: var(--wb-primary); }
+.wb-shop-aisle-link.is-active, .wb-shop-aisle-group.is-active { background: color-mix(in srgb, var(--wb-primary) 12%, #fff); color: var(--wb-primary); font-weight: 700; }
 .wb-shop-aisle-main { display: grid; gap: 28px; min-width: 0; }
 .wb-shop-aisle-block-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .wb-shop-aisle-block-head h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--wb-text); }
@@ -1003,7 +1003,10 @@ export const SHOP_CSS = `
   .wb-shop-aisle-menu { position: static; display: flex; gap: 6px; overflow-x: auto; padding: 8px; }
   .wb-shop-aisle-shelf { display: flex; gap: 6px; align-items: center; flex: none; }
   .wb-shop-aisle-group { margin: 0 2px 0 6px; white-space: nowrap; }
-  .wb-shop-aisle-link { white-space: nowrap; padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--wb-border) 70%, #eae2d3); }
+  .wb-shop-aisle-link { white-space: nowrap; padding: 7px 12px; font-size: 14px; border: 1px solid color-mix(in srgb, var(--wb-text) 16%, #fff); }
+  .wb-shop-aisle-group { font-size: 12px; }
+  .wb-shop-aisle-menu.is-filtered .wb-shop-aisle-shelf { display: none; }
+  .wb-shop-aisle-menu.is-filtered.no-diet { display: none; }
   .wb-shop-aisle-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 }
 
@@ -1015,7 +1018,7 @@ export const SHOP_CSS = `
 .wb-diet-mark::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; background: currentColor; }
 .wb-diet-mark.is-nonveg { color: #8b2e1a; }
 .wb-shop-aisle-diet { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--wb-border) 70%, #eae2d3); }
-.wb-shop-aisle-check { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; font-size: 13.5px; color: var(--wb-text); text-decoration: none; }
+.wb-shop-aisle-check { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--wb-text); text-decoration: none; }
 .wb-shop-aisle-check:hover { color: var(--wb-primary); }
 .wb-shop-aisle-box { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid color-mix(in srgb, var(--wb-text) 35%, #fff); display: inline-grid; place-items: center; }
 .wb-shop-aisle-check.is-on .wb-shop-aisle-box { background: var(--wb-primary); border-color: var(--wb-primary); }
