@@ -488,6 +488,8 @@ export function LinkField({ label, value, onChange }: LinkFieldProps) {
   const [videoUploadError, setVideoUploadError] = useState<string | null>(null);
 
   const isVideo = value.actionType === "video";
+  const hasLinkIcon = Boolean(value.icon || value.iconImage?.url);
+  const iconOnly = Boolean(value.iconOnly && hasLinkIcon);
   const isDownload =
     !isVideo &&
     (value.actionType === "download"
@@ -684,7 +686,8 @@ export function LinkField({ label, value, onChange }: LinkFieldProps) {
 
       {/* Button Text Input */}
       <TextField
-        label="Button / Link text"
+        label={iconOnly ? "Link name" : "Button / Link text"}
+        hint={iconOnly ? "Not shown on the page. Screen readers read it out." : undefined}
         value={value.label}
         onChange={(text) => onChange({ ...value, label: text })}
         placeholder={
@@ -954,7 +957,7 @@ export function LinkField({ label, value, onChange }: LinkFieldProps) {
             <button
               type="button"
               onClick={() =>
-                onChange({ ...value, icon: "", iconImage: undefined })
+                onChange({ ...value, icon: "", iconImage: undefined, iconOnly: undefined })
               }
               className="text-[10px] text-ed-danger hover:underline cursor-pointer"
             >
@@ -1012,6 +1015,13 @@ export function LinkField({ label, value, onChange }: LinkFieldProps) {
             </div>
           )}
         </div>
+        {hasLinkIcon && (
+          <CheckboxField
+            label="Show icon only (hide the text)"
+            checked={iconOnly}
+            onChange={(on) => onChange({ ...value, iconOnly: on || undefined })}
+          />
+        )}
       </div>
 
       {/* Document Picker Modal */}

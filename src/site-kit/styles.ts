@@ -566,6 +566,7 @@ em, i {
   cursor: pointer; transition: opacity 0.15s ease, background-color 0.15s ease;
   text-decoration: none;
 }
+.wb-btn.wb-btn-icon-only { gap: 0; padding-left: 12px; padding-right: 12px; min-width: 44px; }
 .wb-btn-icon-wrapper,
 .wb-btn .wb-btn-icon,
 .wb-btn .wb-icon-inline,

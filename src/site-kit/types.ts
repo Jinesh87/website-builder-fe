@@ -24,6 +24,8 @@ export type LinkRef = {
   icon?: string;
   iconImage?: ImageRef;
   iconPosition?: "left" | "right";
+  /** Show only the icon; the label stays as the link's name for screen readers. */
+  iconOnly?: boolean;
   openInNewTab?: boolean;
 };
 
