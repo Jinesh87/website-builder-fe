@@ -10,22 +10,62 @@ import { CONVERTIBLE_TYPES, type ConvertibleType } from "../../site-kit/imported
 
 /** What happens to any HTML, tagged or not. */
 export const IMPORT_MARKUP_SUMMARY = [
-  "Any HTML works. The page's own JavaScript runs first, then each top-level block inside <main> becomes an editable block with its original look.",
+  "Each top-level block inside <main> becomes one editable block, keeping its look.",
   "<header> and <footer> outside <main> become the site-wide header and footer.",
-  "Forms send enquiries to the site's contact email when they are plain HTML forms (see the form rules below). Forms built by your own JavaScript show up but can't send.",
-  "Your own scripts don't run on the published site (they're removed for safety). The mobile menu button is handled for you; mark it as shown below to make it exact.",
-  "Pages: put each page in its own .html file in a .zip (index.html is Home, about.html becomes /about), or wrap pages in data-wb-page=\"slug\" inside one file.",
-  "Upload a .zip with the HTML, CSS, images and font files (.woff2, .woff, .ttf, .otf) so file paths resolve. Fonts referenced by @font-face are kept, so the site uses the same fonts. Colours and fonts are also taken from your CSS for the builder theme.",
+  "Pages: put each page in its own .html file (index.html is Home, about.html becomes /about), or wrap pages in data-wb-page=\"slug\" inside one file.",
+  "Use relative paths for CSS, images and fonts; they're uploaded together in a .zip.",
+  "Scripts are removed from the published site, so don't rely on JavaScript for anything people click: no JS sliders, tabs or accordions (use <details>/<summary> for show/hide). Content your script builds is kept as it first appears.",
 ] as const;
 
 /** Optional markers: they make the split and the conversion to builder sections exact. */
 export const IMPORT_MARKER_RULES = [
   'data-wb-section="TYPE" on a block chooses the builder section it converts to (types listed below). Without it, the type is guessed from the content.',
-  'data-wb-component="Name" names the block in the component library.',
   'data-wb-field="…" marks a part of a block: heading, eyebrow, subheading, primaryCta, secondaryCta, image.',
   'data-wb-item marks each repeated card; inside it use data-wb-field: title, description, image, link, price, role.',
-  'data-wb-nav-toggle marks the mobile menu (hamburger) button. Put data-wb-nav on the menu it opens, and data-wb-nav-open-class="open" on that menu with the class your CSS uses for an open menu. Without them the menu is detected automatically.',
 ] as const;
+
+/**
+ * Mobile menu contract, read by features/site-export/imported-menu-runtime.js (the only script that
+ * opens imported menus) and backend html-import-css.ts (keeps the declared open-class and
+ * [aria-expanded] rules). The runtime only toggles one class on the menu and aria-expanded on the
+ * button, so the rules below make the CSS rely on nothing else.
+ */
+export const IMPORT_MENU_RULES = [
+  'Menu button inside the <header>: <button type="button" data-wb-nav-toggle aria-label="Open menu" aria-expanded="false">.',
+  'On the element holding the menu links (usually the <nav>): data-wb-nav data-wb-nav-open-class="open". Write every link in the HTML.',
+  'We only add the class open to the menu and set aria-expanded="true" on the button (removed on the next tap, a link tap or Escape). Don\'t open the menu with inline styles, <body>/<header> classes or scripts.',
+  'CSS: in a mobile media query hide the menu and show it with .menu.open; hide the button on desktop; switch ☰ to ✕ with [aria-expanded="true"] on the button.',
+  "Sub-menus: <details><summary>Products</summary> …links… </details>.",
+] as const;
+
+/** The header used by the template; follows IMPORT_MENU_RULES. */
+export const IMPORT_MENU_HTML = `<header class="site-header">
+    <a href="index.html" class="logo"><img src="images/logo.png" alt="My business"></a>
+    <button type="button" class="menu-button" data-wb-nav-toggle aria-label="Open menu" aria-expanded="false">
+      <span class="bars">☰</span><span class="close">✕</span>
+    </button>
+    <nav class="menu" data-wb-nav data-wb-nav-open-class="open">
+      <a href="index.html">Home</a>
+      <details>
+        <summary>Products</summary>
+        <a href="plywood.html">Plywood</a>
+        <a href="doors.html">Doors</a>
+      </details>
+      <a href="contact.html">Contact</a>
+    </nav>
+  </header>`;
+
+/** CSS for the template's header (css/style.css). */
+export const IMPORT_MENU_CSS = `.site-header { position: relative; display: flex; align-items: center; justify-content: space-between; }
+.menu { display: flex; gap: 24px; }
+.menu-button, .menu-button .close { display: none; }
+@media (max-width: 768px) {
+  .menu-button { display: block; }
+  .menu { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; background: #fff; padding: 16px; }
+  .menu.open { display: flex; }
+  .menu-button[aria-expanded="true"] .bars { display: none; }
+  .menu-button[aria-expanded="true"] .close { display: inline; }
+}`;
 
 /**
  * What a form needs to send enquiries on the published site. Read by backend html-import-forms.ts
@@ -33,13 +73,12 @@ export const IMPORT_MARKER_RULES = [
  * a converted contact section) and features/site-export/static-runtime.js (posting on submit).
  */
 export const IMPORT_FORM_RULES = [
-  "Put every field and the send button inside one real <form> element. Inputs placed in plain <div>s are not sent.",
-  "Use real controls: <input>, <select> and <textarea>. Clickable <button>s or <div>s that change state with JavaScript send nothing; use radio buttons for one choice and checkboxes for several.",
-  'Give each field a name, e.g. name="email". Radio buttons and checkboxes in the same group must share one name.',
-  'Label each field with a <label> (wrapping the input or using for="id"). For a group of radio buttons or checkboxes, put them in a <fieldset> with a <legend>.',
+  "Put every field and the send button inside one real <form>. Inputs in plain <div>s are not sent.",
+  'Use real controls (<input>, <select>, <textarea>): radio buttons for one choice, checkboxes for several. Send with <button type="submit">; buttons or <div>s driven by JavaScript do nothing.',
+  'Give each field a name, e.g. name="email". Radio buttons and checkboxes in the same group share one name.',
+  'Label each field with a <label> (wrapping the input or using for="id"). Put a group of radio buttons or checkboxes in a <fieldset> with a <legend>.',
   'Mark required fields with the required attribute or a * in the label. Use type="email", type="tel", type="number" or type="date" where it fits.',
-  'Send with <button type="submit"> (or a <button> with no type) inside the form. type="button" with a click script does nothing, because your scripts are removed.',
-  "Include an email or phone field so you can reply. Each entry is emailed to you as Label: answer; empty optional fields are left out.",
+  "Include an email or phone field so the shop can reply.",
 ] as const;
 
 /** What each builder section type is for; `satisfies` makes a new type fail to compile until documented. */
@@ -74,19 +113,12 @@ export const IMPORT_MARKUP_TEMPLATE = `<!DOCTYPE html>
 </head>
 <body>
 
-  <!-- Site header: shared by every page -->
-  <header>
-    <a href="index.html"><img src="images/logo.png" alt="My business"></a>
-    <!-- Mobile menu: the button opens the nav by adding the "open" class (style .menu.open in your CSS) -->
-    <button data-wb-nav-toggle aria-label="Open menu">☰</button>
-    <nav class="menu" data-wb-nav data-wb-nav-open-class="open">
-      <a href="index.html">Home</a> <a href="contact.html">Contact</a>
-    </nav>
-  </header>
+  <!-- Site header: shared by every page. The menu follows the mobile menu rules. -->
+  ${IMPORT_MENU_HTML}
 
   <main>
     <!-- Each top-level block here becomes one block on the page -->
-    <section data-wb-section="hero" data-wb-component="Home hero">
+    <section data-wb-section="hero">
       <span data-wb-field="eyebrow">Since 1998</span>
       <h1 data-wb-field="heading">Furniture for every home</h1>
       <p data-wb-field="subheading">Quality plywood and custom furniture.</p>
@@ -94,7 +126,7 @@ export const IMPORT_MARKUP_TEMPLATE = `<!DOCTYPE html>
       <img data-wb-field="image" src="images/hero.jpg" alt="Showroom">
     </section>
 
-    <section data-wb-section="services" data-wb-component="Products">
+    <section data-wb-section="services">
       <h2 data-wb-field="heading">Our products</h2>
       <article data-wb-item>
         <img data-wb-field="image" src="images/plywood.jpg" alt="Plywood">
@@ -148,6 +180,13 @@ export const IMPORT_MARKUP_COPY_TEXT = [
   "",
   "Optional markers",
   ...IMPORT_MARKER_RULES.map((rule) => `• ${rule}`),
+  "",
+  "Mobile menu (required when the header has a menu button)",
+  ...IMPORT_MENU_RULES.map((rule) => `• ${rule}`),
+  "",
+  "Menu CSS for the template's header (css/style.css):",
+  "",
+  IMPORT_MENU_CSS,
   "",
   "Forms",
   ...IMPORT_FORM_RULES.map((rule) => `• ${rule}`),

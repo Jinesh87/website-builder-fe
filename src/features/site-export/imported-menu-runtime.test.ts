@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it } from "vitest";
+import { IMPORT_MENU_CSS, IMPORT_MENU_HTML } from "../websites/importHtmlConvention.ts";
 
 beforeAll(async () => {
   await import("./imported-menu-runtime.js");
@@ -63,5 +64,23 @@ describe("imported hamburger menus", () => {
     expect(block.querySelector(".ico")!.getAttribute("aria-expanded")).toBe("true");
     click(block.querySelector('a[href="/a"]')!);
     expect(block.querySelector(".links")!.classList.contains("is-shown-mobile")).toBe(false);
+  });
+
+  it("works for the import guide's template header", () => {
+    const block = mount(IMPORT_MENU_HTML, IMPORT_MENU_CSS);
+    const nav = block.querySelector("[data-wb-nav]")!;
+    const button = block.querySelector("[data-wb-nav-toggle]")!;
+    click(button.querySelector(".bars")!);
+    expect(nav.classList.contains("open")).toBe(true);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    // Opening a sub-menu keeps the menu open.
+    click(block.querySelector("summary")!);
+    expect(nav.classList.contains("open")).toBe(true);
+    click(block.querySelector('a[href="doors.html"]')!);
+    expect(nav.classList.contains("open")).toBe(false);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    click(button);
+    click(button);
+    expect(nav.classList.contains("open")).toBe(false);
   });
 });
