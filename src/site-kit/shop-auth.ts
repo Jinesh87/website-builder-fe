@@ -3567,7 +3567,7 @@ export const SHOP_CART_SCRIPT = `(function(){
     var stockLabel=modal.querySelector("[data-wb-qty-stock]");
     if(title) title.textContent=buy?"Buy now":"Add to cart";
     if(text) text.textContent=buy?"Select how many units to buy.":"Select how many units to add.";
-    if(stockLabel) stockLabel.textContent=soldOut?"Out of stock":max+" in stock";
+    if(stockLabel) stockLabel.textContent=soldOut?"Out of stock":(button.hasAttribute("data-wb-hide-count")?"In stock":max+" in stock");
     if(confirm) confirm.textContent=buy?"Buy 1":"Add 1 to cart";
     if(input){
       input.min="1";
@@ -3731,7 +3731,7 @@ export const SHOP_CART_SCRIPT = `(function(){
     }
     note.textContent=text;
   }
-  function paintSlotStock(id, products){
+  function paintSlotStock(id, products, showCount){
     document.querySelectorAll('[data-wb-shop-website="'+id+'"] .wb-shop-fresh-card[data-wb-product-id]').forEach(function(card){
       var product=products[card.getAttribute("data-wb-product-id")||""];
       if(!product) return;
@@ -3746,14 +3746,14 @@ export const SHOP_CART_SCRIPT = `(function(){
       }
       if(add){ add.disabled=false; add.setAttribute("data-wb-stock", String(next.left)); }
       if(firstOpen && next.date===firstOpen.date && next.time===firstOpen.time){
-        slotNote(card, next.left<=5?("Only "+next.left+" left for "+next.timeLabel):"");
+        slotNote(card, next.left<=5&&showCount?("Only "+next.left+" left for "+next.timeLabel):"");
       } else {
         slotNote(card, next.dayLabel==="Today"?("Available at "+next.timeLabel):("Available "+String(next.dayLabel).toLowerCase()+", "+next.timeLabel));
       }
     });
   }
   // Product page: what is left for each delivery time, and when it can next be delivered.
-  function paintDetailSlotStock(id, products){
+  function paintDetailSlotStock(id, products, showCount){
     document.querySelectorAll('[data-wb-detail][data-wb-product-id][data-wb-shop-website="'+id+'"]').forEach(function(detail){
       var product=products[detail.getAttribute("data-wb-product-id")||""];
       if(!product) return;
@@ -3761,7 +3761,8 @@ export const SHOP_CART_SCRIPT = `(function(){
       var stock=detail.querySelector("[data-wb-stock]");
       if(stock){
         stock.classList.toggle("is-out", !next);
-        stock.textContent=!next?"Sold out for now":(next.dayLabel==="Today"?"Next delivery: "+next.timeLabel+" · "+next.left+" left":"Next delivery: "+String(next.dayLabel).toLowerCase()+", "+next.timeLabel+" · "+next.left+" left");
+        var left=showCount?" · "+next.left+" left":"";
+        stock.textContent=!next?"Sold out for now":(next.dayLabel==="Today"?"Next delivery: "+next.timeLabel+left:"Next delivery: "+String(next.dayLabel).toLowerCase()+", "+next.timeLabel+left);
       }
       detail.querySelectorAll('[data-wb-cart-action]').forEach(function(button){
         button.setAttribute("data-wb-stock", next?String(next.left):"0");
@@ -3798,7 +3799,7 @@ export const SHOP_CART_SCRIPT = `(function(){
           var time=document.createElement("strong");
           time.textContent=String(slot.timeLabel);
           var note=document.createElement("small");
-          note.textContent=!slot.open?"Closed":(notSold?"Not available":(slot.left>0?slot.left+" left":"Sold out"));
+          note.textContent=!slot.open?"Closed":(notSold?"Not available":(slot.left>0?(showCount?slot.left+" left":"Available"):"Sold out"));
           chip.appendChild(time);
           chip.appendChild(note);
           row.appendChild(chip);
@@ -3824,7 +3825,7 @@ export const SHOP_CART_SCRIPT = `(function(){
         .then(function(response){ return response.ok?response.json():null; })
         .then(function(json){
           var data=json&&json.slotStock;
-          if(data&&data.enabled){ paintSlotStock(id, data.products||{}); paintDetailSlotStock(id, data.products||{}); }
+          if(data&&data.enabled){ var showCount=data.showCount!==false; paintSlotStock(id, data.products||{}, showCount); paintDetailSlotStock(id, data.products||{}, showCount); }
         })
         .catch(function(){});
     });

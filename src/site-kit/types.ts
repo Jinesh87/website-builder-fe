@@ -1894,6 +1894,8 @@ export type ShopCatalogProduct = {
   returnDays?: number | null;
   images: ShopCatalogImage[];
   variants: ShopCatalogVariant[];
+  /** The shop hides stock numbers: say "In stock" instead of "12 in stock". */
+  hideStockCount?: boolean;
 };
 
 /** Real shop catalogue. `live` means empty is "no products", not "show samples". */

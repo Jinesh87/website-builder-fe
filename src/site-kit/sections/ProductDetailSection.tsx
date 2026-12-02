@@ -211,7 +211,7 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
           name: variant.name || "",
           price: formatInr(variant.pricePaise),
           pricePaise: variant.pricePaise,
-          stock: variant.quantity > 0 ? `${variant.quantity} in stock` : "Out of stock",
+          stock: variant.quantity <= 0 ? "Out of stock" : product.hideStockCount ? "In stock" : `${variant.quantity} in stock`,
           stockQty: variant.quantity,
           out: variant.quantity <= 0,
           image: gallery[0]?.url ?? "",
@@ -310,7 +310,7 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
         <p className="wb-product-price" data-wb-price="">{formatInr(selected.pricePaise)}</p>
         {showStock && (
           <p className={`wb-product-stock${selected.quantity > 0 ? "" : " is-out"}`} data-wb-stock="">
-            {selected.quantity > 0 ? `${selected.quantity} in stock` : "Out of stock"}
+            {selected.quantity <= 0 ? "Out of stock" : product.hideStockCount ? "In stock" : `${selected.quantity} in stock`}
           </p>
         )}
       </div>
@@ -325,6 +325,7 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
           allowGuestCheckout={allowGuestCheckout}
           outOfStock={selected.quantity <= 0}
           stockMax={selected.quantity}
+          hideStockCount={product.hideStockCount}
           stockBadge={!showStock}
           interactive={interactive}
           loginPromptVariant={loginVariant}
