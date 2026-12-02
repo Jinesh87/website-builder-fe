@@ -43,6 +43,9 @@ export function SiteLink({ link, className, children, hideWhenAuthed }: SiteLink
     : (isVideo && !link.iconImage?.url ? "play" : undefined);
   const hasIcon = Boolean(effectiveIcon || link.iconImage?.url);
   const iconPos = link.iconPosition || "left";
+  const label = (link.label ?? "").replace(/^\[(.*)\]$/, "$1");
+  // Icon-only links keep their text as the accessible name (and hover tooltip).
+  const iconOnly = Boolean(link.iconOnly && hasIcon && children === undefined);
   const iconNode = hasIcon ? (
     <span className="wb-btn-icon-wrapper" aria-hidden="true">
       <SiteIcon
@@ -66,8 +69,9 @@ export function SiteLink({ link, className, children, hideWhenAuthed }: SiteLink
   return (
     <a
       href={href}
-      className={className}
+      className={iconOnly ? `${className ?? ""} wb-btn-icon-only`.trim() : className}
       onClick={handleClick}
+      {...(iconOnly && label ? { "aria-label": label, title: label } : {})}
       {...(hideWhenAuthed ? { "data-wb-hide-when-authed": "" } : {})}
       {...(isVideo
         ? {
@@ -82,9 +86,9 @@ export function SiteLink({ link, className, children, hideWhenAuthed }: SiteLink
     >
       {children ?? (
         <>
-          {iconPos === "left" && iconNode}
-          <span className="wb-btn-text">{(link.label ?? "").replace(/^\[(.*)\]$/, "$1")}</span>
-          {iconPos === "right" && iconNode}
+          {(iconOnly || iconPos === "left") && iconNode}
+          {!iconOnly && <span className="wb-btn-text">{label}</span>}
+          {!iconOnly && iconPos === "right" && iconNode}
         </>
       )}
     </a>
