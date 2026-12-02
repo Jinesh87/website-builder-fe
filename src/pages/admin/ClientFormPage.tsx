@@ -8,12 +8,11 @@ import { ApiError, errorMessage } from "../../api/http.ts";
 import {
   PASSWORD_HINT,
   USERNAME_HINT,
-  validateEmail,
   validatePassword,
   validateUsername,
 } from "../../auth/validation.ts";
 import { ClientStatusChip, formatDate, SOURCE_LABELS } from "../../components/admin/client-labels.tsx";
-import OtherEmailsField, { cleanOtherEmails, validateOtherEmails } from "../../components/admin/OtherEmailsField.tsx";
+import { joinEmails, toEmailFields, validateEmails } from "../../components/admin/client-emails.ts";
 import AiModelPricingPanel from "../../components/admin/AiModelPricingPanel.tsx";
 import ClientHostingPanel from "../../components/hosting/ClientHostingPanel.tsx";
 import CommonModal from "../../components/ui/CommonModal.tsx";
@@ -42,10 +41,10 @@ function toForm(client: Client): FormState {
   return {
     businessName: client.businessName,
     fullName: client.owner?.fullName ?? "",
-    email: client.owner?.email ?? "",
+    email: joinEmails(client.owner?.email, client.otherEmails),
     phone: client.owner?.phone ?? "",
     address: client.address ?? "",
-    otherEmails: client.otherEmails ?? [],
+    otherEmails: [],
     username: client.owner?.username ?? "",
   };
 }
@@ -55,11 +54,10 @@ function validate(form: FormState, usesUsername: boolean): FieldErrors {
   return {
     businessName: form.businessName.trim().length < 2 ? "Enter the business name" : undefined,
     fullName: form.fullName.trim().length < 2 ? "Enter the contact person's name" : undefined,
-    email: form.email.trim() || !usesUsername ? validateEmail(form.email) : undefined,
+    email: validateEmails(form.email, !usesUsername),
     username: usesUsername ? validateUsername(form.username) : undefined,
     phone:
       form.phone.trim() && !/^\+?[0-9 ()-]{7,20}$/.test(form.phone.trim()) ? "Enter a valid phone number" : undefined,
-    otherEmails: validateOtherEmails(form.otherEmails, form.email),
   };
 }
 
@@ -132,10 +130,9 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
     const input: ClientDetailsInput = {
       businessName: form.businessName.trim(),
       fullName: form.fullName.trim(),
-      email: form.email.trim(),
+      ...toEmailFields(form.email),
       phone: form.phone.trim(),
       address: form.address.trim(),
-      otherEmails: cleanOtherEmails(form.otherEmails),
       ...(usesUsername ? { username } : {}),
     };
 
@@ -237,25 +234,23 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
                   isRequired
                 />
               )}
-              <div className="grid content-start gap-4">
               <TextInput
                 label={usesUsername ? "Email (optional)" : "Email (login)"}
                 name="email"
-                type="email"
+                type="text"
+                placeholder="name@example.com, accounts@example.com"
                 value={form.email}
                 onChange={update("email")}
                 error={errors.email}
                 isRequired={!usesUsername}
                 description={
                   usesUsername
-                    ? "Used for contact form messages and receipts. Not verified."
+                    ? "Add more than one with commas. All get login codes and hosting emails; the first also gets contact form messages. Several clients can use the same email."
                     : isNew
                       ? undefined
-                      : "Changing it cancels any pending invite link."
+                      : "The first email is the login. Add more with commas; they also get login codes and hosting emails. Changing the first cancels any pending invite link."
                 }
               />
-              <OtherEmailsField emails={form.otherEmails} onChange={update("otherEmails")} error={errors.otherEmails} />
-              </div>
               <TextInput
                 label="Phone (optional)"
                 name="phone"

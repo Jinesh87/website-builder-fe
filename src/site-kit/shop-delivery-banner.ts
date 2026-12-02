@@ -217,11 +217,27 @@ export const SHOP_DELIVERY_BANNER_SCRIPT = `(function(){
     document.querySelectorAll("[data-wb-shop-search]").forEach(function(form){
       if(form.getAttribute("data-wb-shop-search-ready")) return;
       form.setAttribute("data-wb-shop-search-ready","1");
-      form.addEventListener("submit", function(event){
-        event.preventDefault();
-        var input=form.querySelector("input[type=search],input[name=q],input[type=text]");
+      // Older saves marked the search box as a contact form and added a hidden spam-trap field; with two
+      // text fields and no button, browsers stop Enter (and the phone keyboard's Search key) submitting it.
+      form.removeAttribute("data-wb-imported-form");
+      form.querySelectorAll("input[name=_wb_hp]").forEach(function(trap){ trap.remove(); });
+      var input=form.querySelector("input[type=search],input[name=q],input[type=text]");
+      // On the results page, keep the searched words in the box.
+      var current=new URLSearchParams(window.location.search).get("q");
+      if(input&&current&&!input.value) input.value=current;
+      function go(){
         var q=input?String(input.value||"").trim():"";
         window.location.href=siteHref("/shop"+(q?"?q="+encodeURIComponent(q):""));
+      }
+      form.addEventListener("submit", function(event){
+        event.preventDefault();
+        event.stopPropagation();
+        go();
+      });
+      if(input) input.addEventListener("keydown", function(event){
+        if(event.key!=="Enter"||event.isComposing) return;
+        event.preventDefault();
+        go();
       });
     });
   }

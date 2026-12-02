@@ -329,6 +329,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
           accountHref={accountHref}
           allowGuestCheckout={allowGuestCheckout}
           outOfStock={!variant || variant.quantity <= 0}
+          hideStockCount={listing.product.hideStockCount}
           stockMax={variant?.quantity ?? 0}
           interactive={interactive}
           compact
@@ -597,6 +598,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                             accountHref={accountHref}
                             allowGuestCheckout={allowGuestCheckout}
                             outOfStock={!variant || variant.quantity <= 0}
+                            hideStockCount={listing.product.hideStockCount}
                             stockMax={variant?.quantity ?? 0}
                             interactive={interactive}
                             compact
@@ -631,6 +633,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                         accountHref={accountHref}
                         allowGuestCheckout={allowGuestCheckout}
                         outOfStock={!variant || variant.quantity <= 0}
+                        hideStockCount={listing.product.hideStockCount}
                         stockMax={variant?.quantity ?? 0}
                         interactive={interactive}
                         compact
@@ -697,6 +700,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                 accountHref={accountHref}
                 allowGuestCheckout={allowGuestCheckout}
                 outOfStock={!variant || variant.quantity <= 0}
+                hideStockCount={listing.product.hideStockCount}
                 stockMax={variant?.quantity ?? 0}
                 interactive={interactive}
                 compact
@@ -731,6 +735,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                         accountHref={accountHref}
                         allowGuestCheckout={allowGuestCheckout}
                         outOfStock={!variant || variant.quantity <= 0}
+                        hideStockCount={listing.product.hideStockCount}
                         stockMax={variant?.quantity ?? 0}
                         interactive={interactive}
                         compact

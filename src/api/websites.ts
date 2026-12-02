@@ -80,6 +80,8 @@ export type WebsiteSummary = {
   shopReturnGuidelines: string[];
   /** Online shoppers may choose Cash on Delivery. */
   shopCodEnabled: boolean;
+  /** The live site shows stock numbers ("8 left"); off = just "Available" / "In stock". */
+  shopShowStockCount: boolean;
   /** Areas in the site's "Deliver to" picker. */
   shopDeliveryAreas?: ShopDeliveryArea[];
   /** Delivery slot setup; null when never set. */
@@ -280,6 +282,7 @@ export type UpdateWebsiteInput = {
   shopGstPercent?: number;
   shopPriceIncludesGst?: boolean;
   shopCodEnabled?: boolean;
+  shopShowStockCount?: boolean;
   shopDeliverySlots?: ShopDeliverySlotsSetup | null;
   shopDeliveryAreas?: ShopDeliveryArea[];
 } & { [K in keyof WebsiteInfo]?: string | null };

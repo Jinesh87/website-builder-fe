@@ -9,6 +9,8 @@ type Props = {
   accountHref?: string;
   allowGuestCheckout?: boolean;
   outOfStock?: boolean;
+  /** The shop hides stock numbers: "In stock" instead of "12 in stock" (the cap still applies). */
+  hideStockCount?: boolean;
   /** Units available for this variant; used to cap the quantity picker. */
   stockMax?: number;
   /** Show an "Out of stock" badge above the buttons (off when the section already shows stock). */
@@ -41,6 +43,7 @@ export default function ShopCartActions({
   accountHref = "/account",
   allowGuestCheckout = false,
   outOfStock = false,
+  hideStockCount = false,
   stockMax = 0,
   stockBadge = true,
   interactive = false,
@@ -222,7 +225,7 @@ export default function ShopCartActions({
                     +
                   </button>
                 </div>
-                <span className="wb-cart-qty-stock">{soldOut ? "Out of stock" : `${maxQty} in stock`}</span>
+                <span className="wb-cart-qty-stock">{soldOut ? "Out of stock" : hideStockCount ? "In stock" : `${maxQty} in stock`}</span>
               </div>
               <div className="wb-cart-login-actions is-stacked">
                 <button type="button" className="wb-shop-btn is-buy" onClick={() => void confirmAdd()}>
@@ -253,6 +256,7 @@ export default function ShopCartActions({
             data-wb-cart-action="add"
             data-wb-variant-id={variantId || undefined}
             data-wb-stock={String(soldOut ? 0 : maxQty)}
+            data-wb-hide-count={hideStockCount ? "" : undefined}
             disabled={cartDisabled}
             aria-disabled={!variantId || undefined}
             onClick={interactive ? () => openQuantity("add") : undefined}
@@ -266,6 +270,7 @@ export default function ShopCartActions({
             data-wb-cart-action="buy"
             data-wb-variant-id={variantId || undefined}
             data-wb-stock={String(soldOut ? 0 : maxQty)}
+            data-wb-hide-count={hideStockCount ? "" : undefined}
             disabled={buyDisabled}
             aria-disabled={!variantId || soldOut || undefined}
             onClick={interactive ? () => openQuantity("buy") : undefined}
