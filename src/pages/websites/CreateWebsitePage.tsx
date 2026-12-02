@@ -1057,7 +1057,7 @@ export default function CreateWebsitePage() {
                 {importFile ? importFile.name : "Drop a file here or click to browse"}
               </span>
               <span className="text-xs text-ink-body">
-                .html or .zip · up to 50 MB
+                .html or .zip · up to 50 MB (5 MB per page in a .zip)
                 {importFile
                   ? ` · ${(importFile.size / (1024 * 1024)).toFixed(1)} MB`
                   : ""}
