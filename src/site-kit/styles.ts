@@ -10654,4 +10654,9 @@ ${RICH_TEXT_CSS}
 .wb-site .wb-imported-html :where(ul, ol, menu) { list-style: revert; }
 .wb-site .wb-imported-html :where(button, input, textarea, select) { font: revert; color: revert; }
 .wb-site .wb-imported-html :where(table) { border-collapse: revert; }
+/* The builder app's UI kit (HeroUI) styles common class names (.menu, .card, .button, .header, …) in
+   @layer components. Imported blocks rendered inside the app (preview, editor) would pick those up
+   for every property their own CSS doesn't set, so roll that layer back for them. No-op on the live
+   site, which has no such layer. */
+@layer components { .wb-site .wb-imported-html [class] { all: revert-layer; } }
 `;
