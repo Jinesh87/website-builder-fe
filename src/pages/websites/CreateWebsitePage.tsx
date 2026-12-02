@@ -51,6 +51,8 @@ import {
   IMPORT_MARKER_RULES,
   IMPORT_MARKUP_COPY_TEXT,
   IMPORT_MARKUP_SUMMARY,
+  IMPORT_MENU_CSS,
+  IMPORT_MENU_RULES,
   IMPORT_MARKUP_TEMPLATE,
   IMPORT_SECTION_TYPES,
 } from "../../features/websites/importHtmlConvention.ts";
@@ -994,6 +996,16 @@ export default function CreateWebsitePage() {
                     </li>
                   ))}
                 </ul>
+                <p className="pt-1 text-sm font-medium text-ink">Mobile menu</p>
+                <ul className="list-disc space-y-1 pl-5">
+                  {IMPORT_MENU_RULES.map((rule) => (
+                    <li key={rule}>{rule}</li>
+                  ))}
+                </ul>
+                <p className="text-xs text-ink-muted">CSS for the example's header (the HTML is in the example below):</p>
+                <pre className="max-h-64 overflow-auto rounded-md bg-surface p-3 text-ed-2xs leading-relaxed text-ink">
+                  {IMPORT_MENU_CSS}
+                </pre>
                 <p className="pt-1 text-sm font-medium text-ink">Forms</p>
                 <ul className="list-disc space-y-1 pl-5">
                   {IMPORT_FORM_RULES.map((rule) => (
