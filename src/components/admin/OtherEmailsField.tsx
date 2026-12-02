@@ -1,19 +1,23 @@
-import { Button } from "@heroui/react";
-import { Plus, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { validateEmail } from "../../auth/validation.ts";
 import TextInput from "../ui/TextInput.tsx";
 
 export const MAX_OTHER_EMAILS = 10;
 
-/** First problem in the list, or undefined. Blank rows are ignored (they are dropped on save). */
+/** "a@x.com, b@y.com" (commas, semicolons, spaces or new lines) -> ["a@x.com", "b@y.com"]. */
+export function splitEmails(text: string): string[] {
+  return text.split(/[\s,;]+/).map((email) => email.trim()).filter(Boolean);
+}
+
+/** First problem in the list, or undefined. */
 export function validateOtherEmails(emails: string[], mainEmail: string): string | undefined {
   const seen = new Set([mainEmail.trim().toLowerCase()].filter(Boolean));
-  for (const [index, raw] of emails.entries()) {
-    const email = raw.trim().toLowerCase();
-    if (!email) continue;
+  const clean = cleanOtherEmails(emails);
+  if (clean.length > MAX_OTHER_EMAILS) return `Add at most ${MAX_OTHER_EMAILS} emails`;
+  for (const email of clean) {
     const problem = validateEmail(email);
-    if (problem) return `Email ${index + 1}: ${problem.toLowerCase()}`;
-    if (seen.has(email)) return `Email ${index + 1} is already added`;
+    if (problem) return `"${email}": ${problem.toLowerCase()}`;
+    if (seen.has(email)) return `"${email}" is already added`;
     seen.add(email);
   }
   return undefined;
@@ -24,7 +28,10 @@ export function cleanOtherEmails(emails: string[]): string[] {
   return emails.map((email) => email.trim().toLowerCase()).filter(Boolean);
 }
 
-/** More contact emails for a client. They are not logins; the main email above stays the login/contact email. */
+/**
+ * More emails for a client, typed in one box separated by commas. They can't log in, but they also get the
+ * client's login codes and hosting emails (e.g. put the agency's own inbox here).
+ */
 export default function OtherEmailsField({
   emails,
   onChange,
@@ -34,40 +41,26 @@ export default function OtherEmailsField({
   onChange: (emails: string[]) => void;
   error?: string;
 }) {
-  const setAt = (index: number, value: string) => onChange(emails.map((email, i) => (i === index ? value : email)));
-  const removeAt = (index: number) => onChange(emails.filter((_, i) => i !== index));
+  const [text, setText] = useState(emails.join(", "));
+
+  // A loaded or reset client replaces the box; the admin's own typing (same list) is left as typed.
+  useEffect(() => {
+    if (splitEmails(text).join(",") !== emails.join(",")) setText(emails.join(", "));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emails]);
 
   return (
-    <div className="grid gap-2">
-      <div>
-        <p className="text-sm font-medium text-ink">Other emails (optional)</p>
-        <p className="text-xs text-ink-muted">More email addresses for this client, e.g. accounts or a second owner. They can't log in with these.</p>
-      </div>
-      {emails.map((email, index) => (
-        <div key={index} className="flex items-end gap-2">
-          <div className="min-w-0 flex-1">
-            <TextInput
-              label={`Email ${index + 1}`}
-              name={`otherEmail${index}`}
-              type="email"
-              value={email}
-              onChange={(value) => setAt(index, value)}
-              autoFocus={index === emails.length - 1 && email === ""}
-            />
-          </div>
-          <Button isIconOnly variant="ghost" aria-label={`Remove email ${index + 1}`} onPress={() => removeAt(index)}>
-            <Trash2 className="size-4" aria-hidden />
-          </Button>
-        </div>
-      ))}
-      {error && <p className="text-xs text-red-600">{error}</p>}
-      {emails.length < MAX_OTHER_EMAILS && (
-        <div>
-          <Button size="sm" variant="outline" onPress={() => onChange([...emails, ""])}>
-            <Plus className="size-4" aria-hidden /> Add email
-          </Button>
-        </div>
-      )}
-    </div>
+    <TextInput
+      label="Other emails (optional)"
+      name="otherEmails"
+      value={text}
+      onChange={(value) => {
+        setText(value);
+        onChange(splitEmails(value));
+      }}
+      placeholder="accounts@example.com, owner@example.com"
+      description="Separate with commas. They can't log in, but they also get this client's login codes and hosting emails."
+      error={error}
+    />
   );
 }

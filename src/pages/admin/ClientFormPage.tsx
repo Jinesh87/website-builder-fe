@@ -248,7 +248,7 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
                 isRequired={!usesUsername}
                 description={
                   usesUsername
-                    ? "Used for contact form messages and receipts. Not verified."
+                    ? "Gets login codes, contact form messages and receipts. Several clients can use the same email."
                     : isNew
                       ? undefined
                       : "Changing it cancels any pending invite link."
