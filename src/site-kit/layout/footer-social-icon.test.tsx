@@ -42,3 +42,22 @@ describe("footer column icon links", () => {
     expect(html.match(/wb-footer-icon-row/g)).toHaveLength(1);
   });
 });
+
+describe("footer column icon layout setting", () => {
+  const icon = (label: string, brand: string) => ({ label, href: `https://${brand}.com`, icon: `brand:${brand}`, iconOnly: true });
+  const links = [icon("Facebook", "facebook"), icon("WhatsApp", "whatsapp")];
+  const render = (iconLayout?: "row" | "stack") =>
+    renderToStaticMarkup(
+      <SiteFooter footer={{ social: [], links: [], brand: { name: "T" }, columns: [{ title: "Contact", links, iconLayout }] } as never} />,
+    );
+
+  it("keeps every icon on its own line when set to one per line", () => {
+    expect(groupColumnLinks(links, "stack").map((group) => group.length)).toEqual([1, 1]);
+    expect(render("stack")).not.toContain("wb-footer-icon-row");
+  });
+
+  it("puts them side by side by default", () => {
+    expect(render()).toContain("wb-footer-icon-row");
+    expect(render("row")).toContain("wb-footer-icon-row");
+  });
+});
