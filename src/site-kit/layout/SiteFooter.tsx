@@ -31,6 +31,40 @@ function SocialLinkIcon({ link }: { link: LinkRef }) {
   return <SocialIcon platform={link.label} />;
 }
 
+const isIconOnlyLink = (link: LinkRef) => Boolean(link.iconOnly && (link.icon || link.iconImage?.url));
+
+/** Splits a column's links into runs, so back-to-back icon-only links can share one row. */
+export function groupColumnLinks(links: LinkRef[]): LinkRef[][] {
+  const groups: LinkRef[][] = [];
+  for (const link of links) {
+    const last = groups[groups.length - 1];
+    if (last && isIconOnlyLink(link) && isIconOnlyLink(last[0]!)) last.push(link);
+    else groups.push([link]);
+  }
+  return groups;
+}
+
+/** A footer column's links: text links one per line, icon-only links side by side. */
+function FooterColumnLinks({ links }: { links: LinkRef[] }) {
+  return (
+    <ul>
+      {groupColumnLinks(links).map((group) =>
+        isIconOnlyLink(group[0]!) ? (
+          <li key={group.map((link) => `${link.label}-${link.href}`).join("|")} className="wb-footer-icon-row">
+            {group.map((link) => (
+              <SiteLink key={`${link.label}-${link.href}`} link={link} className="wb-muted" />
+            ))}
+          </li>
+        ) : (
+          <li key={`${group[0]!.label}-${group[0]!.href}`}>
+            <SiteLink link={group[0]!} className="wb-muted" />
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
+
 function SocialCircleLinks({ social }: { social: LinkRef[] }) {
   if (!social || social.length === 0) return null;
   return (
@@ -328,13 +362,7 @@ export default function SiteFooter({
                   {footer.columns.map((col) => (
                     <div key={col.title} className="wb-footer-col">
                       <h4>{parseRichText(col.title)}</h4>
-                      <ul>
-                        {col.links.map((link) => (
-                          <li key={`${link.label}-${link.href}`}>
-                            <SiteLink link={link} className="wb-muted" />
-                          </li>
-                        ))}
-                      </ul>
+                      <FooterColumnLinks links={col.links} />
                     </div>
                   ))}
                 </div>
@@ -380,13 +408,7 @@ export default function SiteFooter({
           {footer.columns.map((column) => (
             <div key={column.title} className="wb-footer-col">
               <h4>{parseRichText(column.title)}</h4>
-              <ul>
-                {column.links.map((link) => (
-                  <li key={`${link.label}-${link.href}`}>
-                    <SiteLink link={link} className="wb-muted" />
-                  </li>
-                ))}
-              </ul>
+              <FooterColumnLinks links={column.links} />
             </div>
           ))}
 
