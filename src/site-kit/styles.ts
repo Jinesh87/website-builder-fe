@@ -7289,6 +7289,10 @@ details[open] > summary .wb-faq-plus {
 .wb-footer-mega-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(var(--wb-footer-cols, 3), minmax(0, 1fr)) minmax(0, 1.2fr); gap: 36px; align-items: start; }
 /* Back-to-back icon-only links in a footer column sit side by side. */
 .wb-footer li.wb-footer-icon-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* Imported HTML: icon-only links set to "Side by side" in the editor (see imported-icon-rows.ts). */
+[data-wb-icon-row] { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: center; gap: 12px; list-style: none; }
+[data-wb-icon-row] > * { margin: 0 !important; }
+[data-wb-icon-row] > [data-wb-icon-cell] { display: inline-flex; align-items: center; }
 .wb-footer-split-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) minmax(0, 1.1fr); gap: 36px; align-items: start; }
 .wb-footer-newsletter-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.3fr); gap: 40px; align-items: start; }
 
