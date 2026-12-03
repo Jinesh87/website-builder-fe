@@ -229,6 +229,9 @@ export type FooterContact = {
   hours?: string;
 };
 
+/** How a footer column shows icon-only links: side by side ("row", default) or one per line ("stack"). */
+export type FooterIconLayout = "row" | "stack";
+
 export type FooterData = {
   /** Original header/footer markup from an HTML import; when set it replaces the builder design. */
   imported?: ImportedHtmlData;
@@ -245,7 +248,8 @@ export type FooterData = {
   logoSize?: number;
   tagline?: string;
   description?: string;
-  columns: { title: string; links: LinkRef[] }[];
+  /** iconLayout: icon-only links side by side ("row", default) or one per line ("stack"). */
+  columns: { title: string; links: LinkRef[]; iconLayout?: FooterIconLayout }[];
   menu?: LinkRef[];
   contact?: FooterContact;
   social: LinkRef[];
