@@ -47,6 +47,7 @@ import {
   applyImportedLinkIcon,
 } from "../../../site-kit/sections/ImportedHtmlSection.tsx";
 import { SiteIcon } from "../../../site-kit/primitives.tsx";
+import { autoRowIconLink, readIconLinkLayout, setIconLinkLayout, type IconLinkLayout } from "../../../site-kit/imported-icon-rows.ts";
 import { FontSizeField } from "./FontSizeField.tsx";
 import { IconPickerField } from "./IconPicker.tsx";
 import { ImportedCodeButton } from "./ImportedCodeEditor.tsx";
@@ -212,6 +213,8 @@ function LinkEntry({
   iconOnly,
   onChange,
   onIconOnlyChange,
+  iconLayout,
+  onIconLayoutChange,
   styling,
   onToggleStyle,
 }: {
@@ -221,6 +224,9 @@ function LinkEntry({
   iconOnly: boolean;
   onChange: (next: LinkRef) => void;
   onIconOnlyChange: (iconOnly: boolean) => void;
+  /** Side by side / one per line for this run of icon-only links; null when it has no neighbours. */
+  iconLayout: IconLinkLayout | null;
+  onIconLayoutChange: (layout: IconLinkLayout) => void;
   styling: boolean;
   onToggleStyle: () => void;
 }) {
@@ -262,6 +268,18 @@ function LinkEntry({
       ) : null}
       {hasIcon && (hasText || iconOnly) ? (
         <CheckboxField label="Show icon only (hide the text)" checked={iconOnly} onChange={onIconOnlyChange} />
+      ) : null}
+      {iconOnly && iconLayout ? (
+        <SelectField
+          label="Icon links next to this one"
+          value={iconLayout}
+          options={[
+            { value: "row", label: "Side by side" },
+            { value: "stack", label: "One per line" },
+          ]}
+          onChange={onIconLayoutChange}
+          hint="For icon-only links that come one after another, like social logos."
+        />
       ) : null}
       <TextField
         label="Goes to"
@@ -309,11 +327,15 @@ function useEditing(data: ImportedHtmlData, onChange: (data: ImportedHtmlData) =
     },
     link(entry: Extract<OutlineEntry, { kind: "link" }>, next: LinkRef, iconOnly?: boolean) {
       let html = applyImportedLinkEdit(data.html || "", entry.index, next, iconOnly);
+      if (iconOnly) html = autoRowIconLink(html, entry.index);
       const iconChanged = (next.icon || "") !== (entry.link.icon || "") || (next.iconImage?.url || "") !== (entry.link.iconImage?.url || "");
       if (iconChanged) html = applyImportedLinkIcon(html, entry.index, linkIconMarkup(next));
       // The link's words are also a text entry: keep both in step.
       const nextTexts = entry.textId && (entry.hasText || entry.iconOnly) ? texts.map((item) => (item.id === entry.textId ? { ...item, value: next.label } : item)) : texts;
       onChange({ ...data, html, texts: nextTexts });
+    },
+    iconLayout(entry: Extract<OutlineEntry, { kind: "link" }>, layout: IconLinkLayout) {
+      onChange({ ...data, html: setIconLinkLayout(data.html || "", entry.index, layout) });
     },
   };
 }
@@ -489,6 +511,8 @@ function EntryField({
         iconOnly={Boolean(entry.iconOnly)}
         onChange={(next) => edit.link(entry, next)}
         onIconOnlyChange={(iconOnly) => edit.link(entry, entry.link, iconOnly)}
+        iconLayout={readIconLinkLayout(data.html || "", entry.index)}
+        onIconLayoutChange={(layout) => edit.iconLayout(entry, layout)}
         styling={styling}
         onToggleStyle={() => setStyling((open) => !open)}
       />;
