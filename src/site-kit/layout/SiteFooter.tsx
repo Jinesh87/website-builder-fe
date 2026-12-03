@@ -3,9 +3,33 @@ import { parseRichText } from "../rich-text.tsx";
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { safeHref } from "../links.ts";
 import { SiteBrand } from "./SiteHeader.tsx";
-import { EmailLink, PaymentIconsBar, PhoneLink, SiteLink, SocialIcon } from "../primitives.tsx";
+import { EmailLink, PaymentIconsBar, PhoneLink, SiteIcon, SiteLink, SocialIcon } from "../primitives.tsx";
+import { BRAND_ICON_PREFIX, BRAND_ICONS } from "../brand-icons.ts";
 import type { FooterData, LinkRef, SectionSettings } from "../types.ts";
 import { chromeStyle } from "./chrome.ts";
+
+/** Brand guessed from a social link's name or URL (e.g. "WhatsApp", wa.me/...). */
+export function guessBrandIcon(link: LinkRef): string | undefined {
+  const text = `${link.label ?? ""} ${link.href ?? ""}`.toLowerCase();
+  if (/wa\.me|whatsapp/.test(text)) return `${BRAND_ICON_PREFIX}whatsapp`;
+  const key = Object.keys(BRAND_ICONS).find((name) => name.length > 2 && text.includes(name));
+  return key ? `${BRAND_ICON_PREFIX}${key}` : undefined;
+}
+
+/** The icon picked in the editor wins; otherwise a brand guessed from the name / URL. */
+function SocialLinkIcon({ link }: { link: LinkRef }) {
+  if (link.iconImage?.url || link.icon) {
+    return <SiteIcon name={link.icon || undefined} image={link.iconImage} inline size={15} />;
+  }
+  const label = (link.label ?? "").toLowerCase();
+  // Names the classic footer icons already know keep their look on existing sites.
+  if (label === "x" || /facebook|fb|twitter|x\.com|insta|pin|youtube|yt|linkedin|github/.test(label)) {
+    return <SocialIcon platform={link.label} />;
+  }
+  const brand = guessBrandIcon(link);
+  if (brand) return <SiteIcon name={brand} inline size={15} />;
+  return <SocialIcon platform={link.label} />;
+}
 
 function SocialCircleLinks({ social }: { social: LinkRef[] }) {
   if (!social || social.length === 0) return null;
@@ -20,7 +44,7 @@ function SocialCircleLinks({ social }: { social: LinkRef[] }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          <SocialIcon platform={link.label} />
+          <SocialLinkIcon link={link} />
         </a>
       ))}
     </div>
