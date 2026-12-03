@@ -9,6 +9,8 @@ export type AuthUser = {
   username: string | null;
   fullName: string;
   phone: string | null;
+  /** Hosting notices also go to `phone` on WhatsApp. */
+  whatsappNotices?: boolean;
   role: UserRole;
   status: UserStatus;
   emailVerified: boolean;
@@ -95,6 +97,10 @@ export const authApi = {
   /** An empty string clears the phone number. */
   updatePhone: (phone: string) =>
     request<SessionResponse>("/auth/me", { method: "PATCH", body: { phone } }).then((data) => data.user),
+
+  /** Needs a saved phone; clearing the phone turns it off. */
+  updateWhatsAppNotices: (whatsappNotices: boolean) =>
+    request<SessionResponse>("/auth/me", { method: "PATCH", body: { whatsappNotices } }).then((data) => data.user),
 
   /** Emails a code to the new address; the email only changes after `confirmEmailChange`. */
   requestEmailChange: (email: string) =>

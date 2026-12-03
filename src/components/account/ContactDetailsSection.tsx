@@ -8,6 +8,7 @@ import { validateEmail } from "../../auth/validation.ts";
 import { formatCountdown, useCountdown } from "../../hooks/use-countdown.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import TextInput from "../ui/TextInput.tsx";
+import WhatsAppNoticesToggle from "./WhatsAppNoticesToggle.tsx";
 
 type Feedback = { status: "success" | "danger" | "warning"; message: string } | null;
 
@@ -66,6 +67,7 @@ export default function ContactDetailsSection() {
         </div>
         <EmailForm user={user} onSaved={setSessionUser} />
         <PhoneForm user={user} onSaved={setSessionUser} />
+        {(user.role === "CLIENT" || user.role === "PARTNER") && <WhatsAppNoticesToggle user={user} onSaved={setSessionUser} />}
       </div>
     </section>
   );
