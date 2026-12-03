@@ -51,6 +51,7 @@ import Inspector from "./shell/Inspector.tsx";
 import LeftRail from "./shell/LeftRail.tsx";
 import PublishDialog from "./shell/PublishDialog.tsx";
 import TopBar from "./shell/TopBar.tsx";
+import AppOfferBar from "./shell/AppOfferBar.tsx";
 import { TourProvider, EditorOnboarding, EDITOR_TOUR_STEPS } from "./onboarding/index.ts";
 
 type Toast = { id: number; message: string; tone: "success" | "danger" };
@@ -259,6 +260,7 @@ function EditorShell({ back, onPublish, onCommit }: { back: BackLink; onPublish:
     <BuilderSiteContext.Provider value={site}>
       <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
         <TopBar back={back} onPublish={onPublish} />
+        <AppOfferBar />
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
           <LeftRail />
           <CanvasViewport device={device} onDeselect={handleDeselect}>

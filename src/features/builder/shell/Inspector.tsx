@@ -371,7 +371,12 @@ function SiteInspector() {
           </>
         )}
         {tab === "theme" && (
-          <ThemeForm theme={draft.theme} presets={themes} onChange={(theme) => editDraft((current) => ({ ...current, theme }))} />
+          <ThemeForm
+            theme={draft.theme}
+            presets={themes}
+            appReady={website.appReady === true}
+            onChange={(theme) => editDraft((current) => ({ ...current, theme }))}
+          />
         )}
       </div>
       <ConfirmDialog
