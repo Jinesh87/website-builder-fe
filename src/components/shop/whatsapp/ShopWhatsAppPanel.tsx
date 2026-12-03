@@ -5,6 +5,7 @@ import { shopWhatsAppApi, type OfferTemplates, type ShopOffer, type ShopWhatsApp
 import FormAlert from "../../ui/FormAlert.tsx";
 import ShopOfferHistory from "./ShopOfferHistory.tsx";
 import ShopOfferTemplatesCard from "./ShopOfferTemplatesCard.tsx";
+import { SHOW_CUSTOM_OFFER_TEMPLATES } from "./offer-template-features.ts";
 import ShopSendOfferCard from "./ShopSendOfferCard.tsx";
 import ShopWhatsAppConnectCard from "./ShopWhatsAppConnectCard.tsx";
 import ShopWhatsAppSetupCard from "./ShopWhatsAppSetupCard.tsx";
@@ -40,6 +41,11 @@ export default function ShopWhatsAppPanel({ websiteId }: { websiteId: string }) 
       .catch((err: unknown) => setError(errorMessage(err)));
   }, [websiteId, connectedNumber]);
 
+  // Until custom templates are released, only single-product templates are shown.
+  const visibleTemplates = templates && !SHOW_CUSTOM_OFFER_TEMPLATES
+    ? { ...templates, templates: templates.templates.filter((template) => template.kind === "SINGLE") }
+    : templates;
+
   // Delivery counts move while an offer is going out and for a while after.
   const sending = offers.some((offer) => offer.counts.queued > 0 || Date.now() - Date.parse(offer.createdAt) < RECENT_MS);
   useEffect(() => {
@@ -49,7 +55,7 @@ export default function ShopWhatsAppPanel({ websiteId }: { websiteId: string }) 
   }, [sending, loadOffers]);
 
   if (error) return <FormAlert status="danger">{error}</FormAlert>;
-  if (!view || !templates) {
+  if (!view || !visibleTemplates) {
     return (
       <div className="grid place-items-center py-20">
         <Spinner aria-label="Loading WhatsApp" />
@@ -57,7 +63,7 @@ export default function ShopWhatsAppPanel({ websiteId }: { websiteId: string }) 
     );
   }
 
-  const approved = templates.templates.some((template) => template.live);
+  const approved = visibleTemplates.templates.some((template) => template.live);
   const lockedReason = !view.configured
     ? "Step 1: connect your WhatsApp number below."
     : !approved
@@ -69,7 +75,7 @@ export default function ShopWhatsAppPanel({ websiteId }: { websiteId: string }) 
     <ShopSendOfferCard
       websiteId={websiteId}
       view={view}
-      templates={templates.templates}
+      templates={visibleTemplates.templates}
       lockedReason={lockedReason}
       onSent={(offer) => setOffers((current) => [offer, ...current])}
     />
@@ -81,7 +87,7 @@ export default function ShopWhatsAppPanel({ websiteId }: { websiteId: string }) 
         {/* Once everything is set up, sending is the daily job, so it moves to the top. */}
         {!lockedReason && sendCard}
         <ShopWhatsAppConnectCard websiteId={websiteId} view={view} onChange={setView} />
-        <ShopOfferTemplatesCard websiteId={websiteId} view={view} data={templates} onChange={setTemplates} />
+        <ShopOfferTemplatesCard websiteId={websiteId} view={view} data={visibleTemplates} onChange={setTemplates} />
         {lockedReason && sendCard}
         <ShopOfferHistory offers={offers} />
       </div>
