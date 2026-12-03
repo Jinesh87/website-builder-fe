@@ -24,6 +24,7 @@ import DeliverySettingsCard from "./DeliverySettingsCard.tsx";
 import StockCountCard from "./StockCountCard.tsx";
 import DeliveryAreasCard from "./DeliveryAreasCard.tsx";
 import ShopRazorpayPanel from "./ShopRazorpayPanel.tsx";
+import ShopWhatsAppPanel from "./whatsapp/ShopWhatsAppPanel.tsx";
 import ProductForm from "./product-form/ProductForm.tsx";
 import ProductImportModal from "./ProductImportModal.tsx";
 import { blankProduct, draftFromProduct, type ProductDraft } from "./product-form/product-draft.ts";
@@ -56,7 +57,8 @@ type ShopSection =
   | "coupons"
   | "delivery"
   | "razorpay"
-  | "razorpay-logs";
+  | "razorpay-logs"
+  | "whatsapp";
 
 const SHOP_SECTIONS: { id: ShopSection; label: string }[] = [
   { id: "category", label: "Category" },
@@ -73,6 +75,7 @@ const SHOP_SECTIONS: { id: ShopSection; label: string }[] = [
   { id: "inventory-log", label: "Inventory log" },
   { id: "razorpay", label: "Razorpay" },
   { id: "razorpay-logs", label: "Razorpay logs" },
+  { id: "whatsapp", label: "WhatsApp offers" },
 ];
 
 const SHOP_SECTION_IDS = new Set<string>(SHOP_SECTIONS.map((section) => section.id));
@@ -564,6 +567,7 @@ export default function ShopPanel({
       {section === "orders" && website.shopEnabled && <ShopOrdersPanel websiteId={website.id} />}
       {section === "returns" && website.shopEnabled && <ShopReturnsPanel websiteId={website.id} />}
       {section === "coupons" && website.shopEnabled && <ShopCouponsPanel websiteId={website.id} />}
+      {section === "whatsapp" && website.shopEnabled && <ShopWhatsAppPanel websiteId={website.id} />}
       {section === "delivery" && website.shopEnabled && <ShopDeliveryPanel websiteId={website.id} />}
       {section === "invoice-template" && website.shopEnabled && (
         <ShopInvoiceTemplatePanel

@@ -215,7 +215,7 @@ async function refreshShopSession(websiteId: string): Promise<boolean> {
   return pending;
 }
 
-async function shopAuthFetch(
+export async function shopAuthFetch(
   websiteId: string,
   path: string,
   init: RequestInit = {},

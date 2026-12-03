@@ -19,6 +19,7 @@ import {
   type ShopOrderSummary,
   type ShopWishlistItemSummary,
 } from "../shop-auth.ts";
+import { SHOP_WA_OFFERS_SCRIPT, WhatsAppOffersOptIn } from "../shop-whatsapp-offers.tsx";
 import { formatInr, useShopCatalog } from "../shop-catalog.tsx";
 import type { AccountData, AccountOrderDetailVariant, AccountSuccessPopupVariant, AccountVariant, SectionOf } from "../types.ts";
 import { CheckoutDismissedError, openRazorpayCheckout } from "../../utils/razorpay-checkout.ts";
@@ -1462,6 +1463,7 @@ function ProfilePanel({
         Phone
         <input className="wb-acct-input" name="phone" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" />
       </label>
+      <WhatsAppOffersOptIn websiteId={websiteId} interactive={interactive} />
       <p className={`wb-acct-message${message ? (message.ok ? " is-ok" : " is-error") : ""}`} role="status" data-wb-account-message hidden={!message}>
         {parseRichText(message?.text ?? "")}
       </p>
@@ -2262,6 +2264,7 @@ export default function AccountSection({ section }: { section: SectionOf<"accoun
             />
           </div>
           {websiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_ACCOUNT_SCRIPT }} />}
+          {websiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_WA_OFFERS_SCRIPT }} />}
           {websiteId && data.cartStyle === "fresh" && <script dangerouslySetInnerHTML={{ __html: SHOP_FRESH_CART_SCRIPT }} />}
         </div>
       </SectionShell>
