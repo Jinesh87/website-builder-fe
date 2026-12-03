@@ -19,7 +19,7 @@ export function guessBrandIcon(link: LinkRef): string | undefined {
 /** The icon picked in the editor wins; otherwise a brand guessed from the name / URL. */
 function SocialLinkIcon({ link }: { link: LinkRef }) {
   if (link.iconImage?.url || link.icon) {
-    return <SiteIcon name={link.icon || undefined} image={link.iconImage} inline size={15} />;
+    return <span className="wb-social-icon"><SiteIcon name={link.icon || undefined} image={link.iconImage} inline size={15} /></span>;
   }
   const label = (link.label ?? "").toLowerCase();
   // Names the classic footer icons already know keep their look on existing sites.
@@ -27,7 +27,7 @@ function SocialLinkIcon({ link }: { link: LinkRef }) {
     return <SocialIcon platform={link.label} />;
   }
   const brand = guessBrandIcon(link);
-  if (brand) return <SiteIcon name={brand} inline size={15} />;
+  if (brand) return <span className="wb-social-icon"><SiteIcon name={brand} inline size={15} /></span>;
   return <SocialIcon platform={link.label} />;
 }
 

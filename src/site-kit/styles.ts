@@ -7316,6 +7316,8 @@ details[open] > summary .wb-faq-plus {
   text-decoration: none;
 }
 .wb-social-circle-btn svg { width: 15px; height: 15px; }
+/* Picked / brand icons: same 15px box as the classic footer icons (inline icons otherwise fill the circle). */
+.wb-social-circle-btn .wb-social-icon { display: inline-flex; width: 15px; height: 15px; flex: 0 0 15px; }
 .wb-social-circle-btn:hover {
   background: var(--wb-primary);
   border-color: var(--wb-primary);
