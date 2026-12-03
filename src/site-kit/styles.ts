@@ -7287,6 +7287,12 @@ details[open] > summary .wb-faq-plus {
 /* Grid & Column Layouts */
 .wb-footer-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(var(--wb-footer-cols, 3), minmax(0, 1fr)); gap: 40px; }
 .wb-footer-mega-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(var(--wb-footer-cols, 3), minmax(0, 1fr)) minmax(0, 1.2fr); gap: 36px; align-items: start; }
+/* Back-to-back icon-only links in a footer column sit side by side. */
+.wb-footer li.wb-footer-icon-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* Imported HTML: icon-only links set to "Side by side" in the editor (see imported-icon-rows.ts). */
+[data-wb-icon-row] { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: center; gap: 12px; list-style: none; }
+[data-wb-icon-row] > * { margin: 0 !important; }
+[data-wb-icon-row] > [data-wb-icon-cell] { display: inline-flex; align-items: center; }
 .wb-footer-split-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) minmax(0, 1.1fr); gap: 36px; align-items: start; }
 .wb-footer-newsletter-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.3fr); gap: 40px; align-items: start; }
 
@@ -7316,6 +7322,8 @@ details[open] > summary .wb-faq-plus {
   text-decoration: none;
 }
 .wb-social-circle-btn svg { width: 15px; height: 15px; }
+/* Picked / brand icons: same 15px box as the classic footer icons (inline icons otherwise fill the circle). */
+.wb-social-circle-btn .wb-social-icon { display: inline-flex; width: 15px; height: 15px; flex: 0 0 15px; }
 .wb-social-circle-btn:hover {
   background: var(--wb-primary);
   border-color: var(--wb-primary);

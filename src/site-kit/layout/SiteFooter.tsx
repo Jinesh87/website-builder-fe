@@ -3,9 +3,71 @@ import { parseRichText } from "../rich-text.tsx";
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { safeHref } from "../links.ts";
 import { SiteBrand } from "./SiteHeader.tsx";
-import { EmailLink, PaymentIconsBar, PhoneLink, SiteLink, SocialIcon } from "../primitives.tsx";
-import type { FooterData, LinkRef, SectionSettings } from "../types.ts";
+import { EmailLink, PaymentIconsBar, PhoneLink, SiteIcon, SiteLink, SocialIcon } from "../primitives.tsx";
+import { BRAND_ICON_PREFIX, BRAND_ICONS } from "../brand-icons.ts";
+import type { FooterData, FooterIconLayout, LinkRef, SectionSettings } from "../types.ts";
 import { chromeStyle } from "./chrome.ts";
+
+/** Brand guessed from a social link's name or URL (e.g. "WhatsApp", wa.me/...). */
+export function guessBrandIcon(link: LinkRef): string | undefined {
+  const text = `${link.label ?? ""} ${link.href ?? ""}`.toLowerCase();
+  if (/wa\.me|whatsapp/.test(text)) return `${BRAND_ICON_PREFIX}whatsapp`;
+  const key = Object.keys(BRAND_ICONS).find((name) => name.length > 2 && text.includes(name));
+  return key ? `${BRAND_ICON_PREFIX}${key}` : undefined;
+}
+
+/** The icon picked in the editor wins; otherwise a brand guessed from the name / URL. */
+function SocialLinkIcon({ link }: { link: LinkRef }) {
+  if (link.iconImage?.url || link.icon) {
+    return <span className="wb-social-icon"><SiteIcon name={link.icon || undefined} image={link.iconImage} inline size={15} /></span>;
+  }
+  const label = (link.label ?? "").toLowerCase();
+  // Names the classic footer icons already know keep their look on existing sites.
+  if (label === "x" || /facebook|fb|twitter|x\.com|insta|pin|youtube|yt|linkedin|github/.test(label)) {
+    return <SocialIcon platform={link.label} />;
+  }
+  const brand = guessBrandIcon(link);
+  if (brand) return <span className="wb-social-icon"><SiteIcon name={brand} inline size={15} /></span>;
+  return <SocialIcon platform={link.label} />;
+}
+
+const isIconOnlyLink = (link: LinkRef) => Boolean(link.iconOnly && (link.icon || link.iconImage?.url));
+
+/**
+ * Splits a column's links into runs, so back-to-back icon-only links can share one row.
+ * With the column's "stack" layout every link keeps its own line.
+ */
+export function groupColumnLinks(links: LinkRef[], layout: FooterIconLayout = "row"): LinkRef[][] {
+  const groups: LinkRef[][] = [];
+  for (const link of links) {
+    const last = groups[groups.length - 1];
+    if (layout !== "stack" && last && isIconOnlyLink(link) && isIconOnlyLink(last[0]!)) last.push(link);
+    else groups.push([link]);
+  }
+  return groups;
+}
+
+/** A footer column's links: text links one per line, icon-only links side by side (unless stacked). */
+function FooterColumnLinks({ column }: { column: FooterData["columns"][number] }) {
+  const stack = column.iconLayout === "stack";
+  return (
+    <ul>
+      {groupColumnLinks(column.links, column.iconLayout).map((group) =>
+        !stack && isIconOnlyLink(group[0]!) ? (
+          <li key={group.map((link) => `${link.label}-${link.href}`).join("|")} className="wb-footer-icon-row">
+            {group.map((link) => (
+              <SiteLink key={`${link.label}-${link.href}`} link={link} className="wb-muted" />
+            ))}
+          </li>
+        ) : (
+          <li key={`${group[0]!.label}-${group[0]!.href}`}>
+            <SiteLink link={group[0]!} className="wb-muted" />
+          </li>
+        ),
+      )}
+    </ul>
+  );
+}
 
 function SocialCircleLinks({ social }: { social: LinkRef[] }) {
   if (!social || social.length === 0) return null;
@@ -20,7 +82,7 @@ function SocialCircleLinks({ social }: { social: LinkRef[] }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          <SocialIcon platform={link.label} />
+          <SocialLinkIcon link={link} />
         </a>
       ))}
     </div>
@@ -304,13 +366,7 @@ export default function SiteFooter({
                   {footer.columns.map((col) => (
                     <div key={col.title} className="wb-footer-col">
                       <h4>{parseRichText(col.title)}</h4>
-                      <ul>
-                        {col.links.map((link) => (
-                          <li key={`${link.label}-${link.href}`}>
-                            <SiteLink link={link} className="wb-muted" />
-                          </li>
-                        ))}
-                      </ul>
+                      <FooterColumnLinks column={col} />
                     </div>
                   ))}
                 </div>
@@ -356,13 +412,7 @@ export default function SiteFooter({
           {footer.columns.map((column) => (
             <div key={column.title} className="wb-footer-col">
               <h4>{parseRichText(column.title)}</h4>
-              <ul>
-                {column.links.map((link) => (
-                  <li key={`${link.label}-${link.href}`}>
-                    <SiteLink link={link} className="wb-muted" />
-                  </li>
-                ))}
-              </ul>
+              <FooterColumnLinks column={column} />
             </div>
           ))}
 

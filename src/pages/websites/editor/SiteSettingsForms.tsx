@@ -957,7 +957,7 @@ export function FooterForm({
             items={footer.columns}
             max={6}
             onChange={(columns) => onChange({ ...footer, columns })}
-            create={() => ({ title: "Links", links: [newLink()] })}
+            create={(): FooterData["columns"][number] => ({ title: "Links", links: [newLink()] })}
             itemTitle={(column) => column.title}
             addLabel="Add column"
             renderItem={(column, update) => (
@@ -978,6 +978,18 @@ export function FooterForm({
                   itemTitle={linkTitle}
                   renderItem={renderLink}
                   addLabel="Add link"
+                />
+                <SelectField
+                  label="Icon-only links"
+                  value={column.iconLayout ?? "row"}
+                  options={[
+                    { value: "row", label: "Side by side" },
+                    { value: "stack", label: "One per line" },
+                  ]}
+                  onChange={(iconLayout) =>
+                    update({ ...column, iconLayout: iconLayout === "row" ? undefined : iconLayout })
+                  }
+                  hint='For links with "Show icon only" ticked that come one after another.'
                 />
               </div>
             )}
