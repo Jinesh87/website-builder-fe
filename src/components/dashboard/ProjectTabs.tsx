@@ -1,6 +1,6 @@
-import { Globe, Layers, LayoutDashboard, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
+import { CalendarClock, Globe, Layers, LayoutDashboard, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
 
-export type ProjectTab = "overview" | "deployments" | "domains" | "hosting" | "shop" | "settings";
+export type ProjectTab = "overview" | "deployments" | "domains" | "hosting" | "shop" | "appointments" | "settings";
 
 const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -8,12 +8,14 @@ const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
   { id: "domains", label: "Domains", icon: Globe },
   { id: "hosting", label: "Hosting", icon: Server },
   { id: "shop", label: "Shop", icon: ShoppingBag },
+  { id: "appointments", label: "Appointments", icon: CalendarClock },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
-export function parseProjectTab(value: string | null, showShop = false): ProjectTab {
+export function parseProjectTab(value: string | null, showShop = false, showAppointments = false): ProjectTab {
   const tab = TABS.find((item) => item.id === value)?.id ?? "overview";
   if (tab === "shop" && !showShop) return "overview";
+  if (tab === "appointments" && !showAppointments) return "overview";
   return tab;
 }
 
@@ -21,12 +23,14 @@ export default function ProjectTabs({
   value,
   onChange,
   showShop,
+  showAppointments,
 }: {
   value: ProjectTab;
   onChange: (tab: ProjectTab) => void;
   showShop: boolean;
+  showAppointments: boolean;
 }) {
-  const tabs = TABS.filter((tab) => tab.id !== "shop" || showShop);
+  const tabs = TABS.filter((tab) => (tab.id !== "shop" || showShop) && (tab.id !== "appointments" || showAppointments));
   return (
     <div role="tablist" aria-label="Website sections" className="flex gap-1 overflow-x-auto border-b border-line">
       {tabs.map(({ id, label, icon: Icon }) => {

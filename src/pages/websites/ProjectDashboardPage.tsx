@@ -37,6 +37,7 @@ import ProjectTabs, {
   type ProjectTab,
 } from "../../components/dashboard/ProjectTabs.tsx";
 import ShopPanel from "../../components/shop/ShopPanel.tsx";
+import AppointmentsPanel from "../../components/appointments/AppointmentsPanel.tsx";
 import SitePreviewCard from "../../components/dashboard/SitePreviewCard.tsx";
 import HostingAlert, { hostingAlertFromWebsite } from "../../components/hosting/HostingAlert.tsx";
 import HostingCheckoutModal from "../../components/hosting/HostingCheckoutModal.tsx";
@@ -124,7 +125,8 @@ export default function ProjectDashboardPage() {
   const [website, setWebsite] = useState<WebsiteDetail | null>(null);
   const editorState = useBackLinkState(website?.name ?? "Website");
   const showShop = Boolean(website?.shopFeatureEnabled);
-  const tab = parseProjectTab(searchParams.get("tab"), showShop);
+  const showAppointments = Boolean(website?.appointmentsFeatureEnabled);
+  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments);
   const [hosting, setHosting] = useState<WebsiteHosting | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [success, setSuccess] = useState<{ title?: string } | null>(null);
@@ -419,7 +421,7 @@ export default function ProjectDashboardPage() {
           <HostingAlert source={hostingAlertFromWebsite(hosting)} onOpen={() => setTab("hosting")} />
         )}
 
-        <ProjectTabs value={tab} onChange={setTab} showShop={showShop} />
+        <ProjectTabs value={tab} onChange={setTab} showShop={showShop} showAppointments={showAppointments} />
 
         {tab === "overview" && (
           <div className="space-y-6">
@@ -587,6 +589,7 @@ export default function ProjectDashboardPage() {
           ))}
 
         {tab === "shop" && <ShopPanel website={website} onChange={setWebsite} />}
+        {tab === "appointments" && <AppointmentsPanel website={website} onChange={setWebsite} />}
 
         {tab === "settings" && (
           <ProjectSettingsPanel

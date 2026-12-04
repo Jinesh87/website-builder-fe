@@ -28,6 +28,7 @@ export type Client = {
   otherEmails?: string[];
   source: ClientSource;
   shopFeatureEnabled: boolean;
+  appointmentsFeatureEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   owner: ClientOwner | null;
@@ -94,6 +95,11 @@ export const adminClientsApi = {
 
   setShopFeature: (id: string, shopFeatureEnabled: boolean) =>
     request<ClientResponse>(`${BASE}/${id}/shop`, { method: "PATCH", body: { shopFeatureEnabled } }).then((data) => data.client),
+
+  setAppointmentsFeature: (id: string, appointmentsFeatureEnabled: boolean) =>
+    request<ClientResponse>(`${BASE}/${id}/appointments`, { method: "PATCH", body: { appointmentsFeatureEnabled } }).then(
+      (data) => data.client,
+    ),
 
   suspend: (id: string) =>
     request<ClientResponse>(`${BASE}/${id}/suspend`, { method: "POST" }).then((data) => data.client),

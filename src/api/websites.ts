@@ -68,6 +68,10 @@ export type WebsiteSummary = {
   shopFeatureEnabled: boolean;
   /** Client has turned the shop on for this website. */
   shopEnabled: boolean;
+  /** Super Admin has allowed this company to take appointments. */
+  appointmentsFeatureEnabled: boolean;
+  /** Client has turned appointments on for this website (never together with the shop). */
+  appointmentsEnabled: boolean;
   /** Guests can cart and checkout without creating an account. */
   shopAllowGuestCheckout: boolean;
   /** In-store POS till turned on for this shop. */
@@ -274,6 +278,8 @@ export type UpdateWebsiteInput = {
   name?: string;
   seoToolsEnabled?: boolean;
   shopEnabled?: boolean;
+  /** Never on together with the shop. */
+  appointmentsEnabled?: boolean;
   shopAllowGuestCheckout?: boolean;
   shopPosEnabled?: boolean;
   shopCancelUntilStatus?: "paid" | "processing" | "shipped" | null;
