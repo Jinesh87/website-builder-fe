@@ -49,6 +49,7 @@ import {
 } from "./fields.tsx";
 import { FaviconField } from "./FaviconField.tsx";
 import { AppField } from "./AppField.tsx";
+import { PWA_UI_ENABLED } from "../../../config/features.ts";
 import { FontPicker } from "./FontPicker.tsx";
 import { CONTACT_HEADER_DESIGN_OPTIONS, HeaderContactFields } from "./HeaderContactFields.tsx";
 import { getLiveSiteDomain } from "../../../utils/live-url.ts";
@@ -1170,7 +1171,7 @@ export function ThemeForm({
   return (
     <>
       <FaviconField theme={theme} onChange={onChange} />
-      {(appReady || theme.app) && <AppField theme={theme} onChange={onChange} />}
+      {PWA_UI_ENABLED && (appReady || theme.app) && <AppField theme={theme} onChange={onChange} />}
       {presets.length > 0 && (
         <FormGroup title="Colour styles">
           <div className="grid grid-cols-2 gap-2">
