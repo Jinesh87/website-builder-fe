@@ -1216,6 +1216,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
     return checked?String(checked.value||""):"";
   }
   function syncCheckoutPay(root){
+    root.__wbSyncPay=function(){ syncCheckoutPay(root); };
     var cartEmpty=!(root.querySelector('[data-wb-account-list="cart"] li'));
     var hasAddress=!!selectedCheckoutAddressId(root);
     root.querySelectorAll("[data-wb-account-pay]").forEach(function(btn){
@@ -2412,6 +2413,7 @@ ${SHOP_ADDRESS_MAP_JS}
       setText(root, "initials", initials((guestAddress&&guestAddress.fullName)||"Guest"));
     }
     function syncGuestPay(){
+      root.__wbSyncPay=syncGuestPay;
       root.querySelectorAll("[data-wb-account-pay]").forEach(function(btn){
         btn.disabled=cartItemCount===0 || !guestAddress || !!root.getAttribute("data-wb-paying") || wbDeliveryBlocked(root);
         if(!btn.getAttribute("data-wb-pay-label")) btn.setAttribute("data-wb-pay-label", btn.textContent||"Pay now");
