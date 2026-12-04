@@ -1,4 +1,4 @@
-import { ClipboardList, Coins, Globe, Image, LayoutDashboard, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, ClipboardList, Coins, Globe, Image, LayoutDashboard, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import AppShell, { type ShellNavChild, type ShellNavItem } from "./AppShell.tsx";
 
@@ -22,6 +22,7 @@ function clientNav(shopOn: boolean, posOn: boolean): ShellNavItem[] {
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", end: true },
     { label: "My requirements", icon: ClipboardList, to: "/questionnaire" },
     { label: "My websites", icon: Globe, to: "/websites", activePrefixes: ["/websites"] },
+    { label: "Analytics", icon: BarChart3, to: "/analytics" },
     { label: "Shop", icon: ShoppingBag, to: "/shop", ...(shopOn ? { children: shopLinks, collapsible: true } : {}) },
     { label: "Media library", icon: Image, to: "/media" },
     { label: "Connects", icon: Coins, to: "/connects" },

@@ -166,6 +166,17 @@ export default function TemplatesPage() {
         );
         return;
       }
+      case "app": {
+        const offer = !template.appReady;
+        void run(
+          template,
+          () => adminTemplatesApi.updateDetails(template.id, { appReady: offer }),
+          offer
+            ? `Sites made from “${template.name}” are now asked if they also want a phone app.`
+            : `“${template.name}” no longer offers the phone app. Sites that already turned it on keep it.`,
+        );
+        return;
+      }
       case "copy":
         void copyKey(template.key);
         return;

@@ -15,6 +15,7 @@ import HostingAlert, {
 import CommonModal from "../../components/ui/CommonModal.tsx";
 import FormAlert from "../../components/ui/FormAlert.tsx";
 import BuilderChoices from "../../components/websites/BuilderChoices.tsx";
+import SearchSummaryCard from "../../components/search-console/SearchSummaryCard.tsx";
 import WebsiteCard from "../../components/websites/WebsiteCard.tsx";
 
 const RECENT_COUNT = 3;
@@ -177,6 +178,8 @@ export default function DashboardPage() {
               </div>
             </section>
           )}
+
+          {overview.totalWebsites > 0 && <SearchSummaryCard />}
 
           <section aria-label="Quick links" className="mt-8 grid gap-4 sm:grid-cols-2">
             <Link to="/websites" className="flex items-center gap-4 rounded-xl border border-line bg-surface p-5 transition-colors hover:border-brand">

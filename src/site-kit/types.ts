@@ -34,10 +34,27 @@ export type CardStyle = "border" | "shadow" | "flat";
 export type RadiusSize = "none" | "sm" | "md" | "lg";
 export type SpacingSize = "compact" | "normal" | "relaxed";
 
+/** Phone app (installable PWA). Goes live on publish. */
+export type SiteAppSettings = {
+  enabled: boolean;
+  /** Empty uses the business name. */
+  name?: string;
+  /** Under the home-screen icon, max 12 letters. Empty uses the app name. */
+  shortName?: string;
+  /** Square PNG 512 × 512. Empty uses the favicon, then the logo. */
+  icon?: ImageRef;
+  /** Phone top-bar colour. Empty uses the theme primary colour. */
+  themeColor?: string;
+  /** "Install app" button / iPhone hint on the site. Default on. */
+  installButton?: boolean;
+};
+
 export type ThemeSettings = {
   language?: string;
   /** Browser-tab icon. Unset falls back to the website logo. */
   favicon?: ImageRef;
+  /** Phone app. Unset = the owner hasn't been asked yet. */
+  app?: SiteAppSettings;
   colors: {
     primary: string;
     secondary: string;

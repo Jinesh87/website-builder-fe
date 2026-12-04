@@ -48,6 +48,8 @@ import {
   TextField,
 } from "./fields.tsx";
 import { FaviconField } from "./FaviconField.tsx";
+import { AppField } from "./AppField.tsx";
+import { PWA_UI_ENABLED } from "../../../config/features.ts";
 import { FontPicker } from "./FontPicker.tsx";
 import { CONTACT_HEADER_DESIGN_OPTIONS, HeaderContactFields } from "./HeaderContactFields.tsx";
 import { getLiveSiteDomain } from "../../../utils/live-url.ts";
@@ -1158,14 +1160,18 @@ export function ThemeForm({
   theme,
   presets,
   onChange,
+  appReady = false,
 }: {
   theme: ThemeSettings;
   presets: ThemeOption[];
   onChange: (theme: ThemeSettings) => void;
+  /** Show the Phone app settings (template offers it, or the site already has it). */
+  appReady?: boolean;
 }) {
   return (
     <>
       <FaviconField theme={theme} onChange={onChange} />
+      {PWA_UI_ENABLED && (appReady || theme.app) && <AppField theme={theme} onChange={onChange} />}
       {presets.length > 0 && (
         <FormGroup title="Colour styles">
           <div className="grid grid-cols-2 gap-2">
@@ -1175,7 +1181,7 @@ export function ThemeForm({
                 <button
                   key={preset.id}
                   type="button"
-                  onClick={() => onChange(preset.settings)}
+                  onClick={() => onChange({ ...preset.settings, favicon: theme.favicon, app: theme.app })}
                   className="rounded-md border border-line p-1.5 text-left hover:border-brand"
                 >
                   <span

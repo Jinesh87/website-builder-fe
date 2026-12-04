@@ -1,10 +1,11 @@
-import { Globe, Inbox, Layers, LayoutDashboard, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
+import { Globe, Inbox, Layers, LayoutDashboard, Search, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
 
-export type ProjectTab = "overview" | "enquiries" | "deployments" | "domains" | "hosting" | "shop" | "settings";
+export type ProjectTab = "overview" | "enquiries" | "search" | "deployments" | "domains" | "hosting" | "shop" | "settings";
 
 const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "enquiries", label: "Enquiries", icon: Inbox },
+  { id: "search", label: "Google Search", icon: Search },
   { id: "deployments", label: "Deployments", icon: Layers },
   { id: "domains", label: "Domains", icon: Globe },
   { id: "hosting", label: "Hosting", icon: Server },

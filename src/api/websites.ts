@@ -129,6 +129,8 @@ export type WebsiteDetail = WebsiteSummary & {
   info: WebsiteInfo;
   /** Shop settings show Cash on Delivery, Delivery slots and Delivery areas (templates that ship them, e.g. ARA Shops). */
   shopDeliveryOptions?: boolean;
+  /** Offer "Install as phone app": made from a template the Super Admin marked app-ready, or already set up. */
+  appReady?: boolean;
   draft: {
     theme: ThemeSettings;
     header: HeaderData;

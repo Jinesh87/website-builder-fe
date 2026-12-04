@@ -37,6 +37,7 @@ const ShopPage = lazy(() => import("./pages/client/ShopPage.tsx"));
 const ShopPosPage = lazy(() => import("./pages/client/ShopPosPage.tsx"));
 const ShopPosSalesPage = lazy(() => import("./pages/client/ShopPosSalesPage.tsx"));
 const ShopSalesSummaryPage = lazy(() => import("./pages/client/ShopSalesSummaryPage.tsx"));
+const AnalyticsPage = lazy(() => import("./pages/analytics/AnalyticsPage.tsx"));
 const MediaLibraryPage = lazy(() => import("./pages/media/MediaLibraryPage.tsx"));
 const CreateWebsitePage = lazy(() => import("./pages/websites/CreateWebsitePage.tsx"));
 const WebsitePreviewPage = lazy(() => import("./pages/websites/WebsitePreviewPage.tsx"));
@@ -130,6 +131,7 @@ export default function App() {
                 <Route path="dashboard" element={<DashboardPage />} />
                 <Route path="questionnaire" element={<ClientQuestionnairePage />} />
                 <Route path="websites" element={<MyWebsitesPage />} />
+                <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="shop" element={<ShopPage />} />
                 <Route path="shop/pos" element={<ShopPosPage />} />
                 <Route path="shop/pos/sales" element={<ShopPosSalesPage />} />
@@ -161,6 +163,7 @@ export default function App() {
                 <Route path="clients/:id" element={<ClientFormPage />} />
                 <Route path="websites" element={<AllWebsitesPage />} />
                 <Route path="websites/clients/:clientId" element={<ClientWebsitesPage />} />
+                <Route path="analytics" element={<AnalyticsPage />} />
                 <Route path="ai-usage" element={<AiUsagePage />} />
                 <Route path="ai-usage/:clientId" element={<AiUsageClientPage />} />
                 <Route path="transactions" element={<TransactionsPage />} />

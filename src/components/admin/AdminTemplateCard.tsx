@@ -8,8 +8,9 @@ import { TemplateFrame } from "../../pages/marketing/MiniSite.tsx";
 import TemplateCardShell, { TemplateCardEyeIcon, templateDomain } from "../../pages/marketing/TemplateCardShell.tsx";
 import { curatedTemplateIndex } from "../../pages/marketing/use-gallery-templates.ts";
 import AdminTemplateThumbnail from "./AdminTemplateThumbnail.tsx";
+import { PWA_UI_ENABLED } from "../../config/features.ts";
 
-export type AdminTemplateAction = "duplicate" | "details" | "toggle" | "copy" | "archive" | "restore" | "purge";
+export type AdminTemplateAction = "duplicate" | "details" | "toggle" | "app" | "copy" | "archive" | "restore" | "purge";
 
 type MenuItem = { id: AdminTemplateAction | "preview"; label: string; danger?: boolean };
 
@@ -59,6 +60,9 @@ export default function AdminTemplateCard({ template, busy, onAction }: AdminTem
     ...(live ? [{ id: "duplicate" as const, label: "Use as starting point" }] : []),
     ...(!builtIn && !archived ? [{ id: "details" as const, label: "Edit details" }] : []),
     ...(!archived ? [{ id: "toggle" as const, label: toggleLabel }] : []),
+    ...(PWA_UI_ENABLED && !archived
+      ? [{ id: "app" as const, label: template.appReady ? "Stop offering phone app" : "Offer phone app (PWA)" }]
+      : []),
     { id: "copy", label: "Copy template ID" },
     ...(!builtIn && !archived ? [{ id: "archive" as const, label: "Delete", danger: true }] : []),
   ];
@@ -143,6 +147,14 @@ export default function AdminTemplateCard({ template, busy, onAction }: AdminTem
               title="The design was edited after it was last saved to this template. Open Edit design and click Update template to publish the edits."
             >
               Unpublished edits
+            </span>
+          )}
+          {PWA_UI_ENABLED && template.appReady && !archived && (
+            <span
+              className="tag border border-violet-200 bg-violet-50 text-violet-700"
+              title="Sites made from this template are asked if they also want it as a phone app (PWA)."
+            >
+              App
             </span>
           )}
           <span className={`tag border ${status.className}`}>{statusLabel(template)}</span>

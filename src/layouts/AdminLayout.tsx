@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   CalendarClock,
   ClipboardList,
   Globe,
@@ -41,6 +42,7 @@ function adminNav(
       ],
     },
     { label: "All websites", icon: Globe, to: "/admin/websites", activePrefixes: ["/websites/"] },
+    { label: "Analytics", icon: BarChart3, to: "/admin/analytics" },
     { label: "AI Usage", icon: AiSparklesIcon, to: "/admin/ai-usage" },
     { label: "Transactions", icon: Wallet, to: "/admin/transactions" },
     { label: "Hosting", icon: CalendarClock, to: "/admin/hosting" },

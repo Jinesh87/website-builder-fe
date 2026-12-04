@@ -23,6 +23,8 @@ export type AdminTemplate = {
   pages: { name: string; slug: string }[];
   /** The Template Studio design was edited after it was last saved into the template. */
   hasUnpublishedChanges: boolean;
+  /** Sites made from it are offered "Install as phone app" (PWA). */
+  appReady?: boolean;
   createdByName: string | null;
   updatedByName: string | null;
   createdAt: string;
@@ -103,7 +105,7 @@ export const adminTemplatesApi = {
   updateFromSource: (templateId: string, details: TemplateDetails) =>
     request<TemplateResponse>(`${BASE}/${templateId}`, { method: "PUT", body: details }).then((data) => data.template),
 
-  updateDetails: (templateId: string, details: Partial<TemplateDetails>) =>
+  updateDetails: (templateId: string, details: Partial<TemplateDetails> & { appReady?: boolean }) =>
     request<TemplateResponse>(`${BASE}/${templateId}`, { method: "PATCH", body: details }).then((data) => data.template),
 
   /** Renders any platform template, including hidden and archived ones. Not cached: admins edit them. */
