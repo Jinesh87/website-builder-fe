@@ -37,6 +37,7 @@ import ProjectTabs, {
   type ProjectTab,
 } from "../../components/dashboard/ProjectTabs.tsx";
 import ShopPanel from "../../components/shop/ShopPanel.tsx";
+import SearchConsolePanel from "../../components/search-console/SearchConsolePanel.tsx";
 import SitePreviewCard from "../../components/dashboard/SitePreviewCard.tsx";
 import HostingAlert, { hostingAlertFromWebsite } from "../../components/hosting/HostingAlert.tsx";
 import HostingCheckoutModal from "../../components/hosting/HostingCheckoutModal.tsx";
@@ -585,6 +586,8 @@ export default function ProjectDashboardPage() {
               <Spinner aria-label="Loading hosting" />
             </div>
           ))}
+
+        {tab === "search" && <SearchConsolePanel websiteId={website.id} />}
 
         {tab === "shop" && <ShopPanel website={website} onChange={setWebsite} />}
 

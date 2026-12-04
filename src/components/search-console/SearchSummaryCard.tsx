@@ -1,0 +1,88 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { Search } from "lucide-react";
+import { searchConsoleApi, type SearchRange, type SearchSummaryRow } from "../../api/search-console.ts";
+import SearchRangePicker from "./SearchRangePicker.tsx";
+import { formatCtr, formatNumber, formatPosition, presetRange } from "./search-range.ts";
+
+/** Client dashboard: Google search totals for each published website, with a date filter. */
+export default function SearchSummaryCard() {
+  const [range, setRange] = useState<SearchRange>(() => presetRange(28));
+  const [rows, setRows] = useState<SearchSummaryRow[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setRows(null);
+    setFailed(false);
+    searchConsoleApi
+      .summary(range)
+      .then((next) => active && setRows(next))
+      .catch(() => active && setFailed(true));
+    return () => {
+      active = false;
+    };
+  }, [range]);
+
+  if (rows && rows.length === 0) return null;
+  const notConnected = rows !== null && rows.every((row) => row.status === "not_configured");
+
+  return (
+    <section aria-labelledby="search-summary" className="mt-8 rounded-xl border border-line bg-surface shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+        <h2 id="search-summary" className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <Search className="size-4 text-brand" aria-hidden /> Google search performance
+        </h2>
+        <SearchRangePicker value={range} onChange={setRange} />
+      </div>
+      {failed && <p className="px-5 py-6 text-sm text-red-700">Couldn't load Google search data. Try again later.</p>}
+      {!rows && !failed && <p className="px-5 py-6 text-sm text-ink-muted">Loading…</p>}
+      {notConnected && (
+        <p className="px-5 py-6 text-sm text-ink-body">Google Search Console isn't connected yet. Your numbers will show here once it is.</p>
+      )}
+      {rows && !notConnected && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-muted">
+                <th className="px-5 py-2.5 font-medium">Website</th>
+                <th className="px-3 py-2.5 text-right font-medium">Clicks</th>
+                <th className="px-3 py-2.5 text-right font-medium">Impressions</th>
+                <th className="px-3 py-2.5 text-right font-medium">CTR</th>
+                <th className="px-3 py-2.5 text-right font-medium">Position</th>
+                <th className="px-5 py-2.5" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.websiteId} className="border-b border-line last:border-0">
+                  <td className="px-5 py-2.5">
+                    <span className="block font-medium text-ink">{row.name}</span>
+                    <span className="block text-xs text-ink-muted">{row.host}</span>
+                  </td>
+                  {row.status === "ok" ? (
+                    <>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-ink">{formatNumber(row.totals.clicks)}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-ink-body">{formatNumber(row.totals.impressions)}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-ink-body">{formatCtr(row.totals.ctr)}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-ink-body">{formatPosition(row.totals.position)}</td>
+                    </>
+                  ) : (
+                    <td colSpan={4} className="px-3 py-2.5 text-right text-xs text-ink-muted">
+                      No Google data yet
+                    </td>
+                  )}
+                  <td className="px-5 py-2.5 text-right">
+                    <Link to={`/websites/${row.websiteId}?tab=search`} className="text-sm font-medium text-brand hover:underline">
+                      Details
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

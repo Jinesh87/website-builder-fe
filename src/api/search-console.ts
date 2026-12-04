@@ -1,0 +1,28 @@
+import { request } from "./http.ts";
+
+export type SearchTotals = { clicks: number; impressions: number; ctr: number; position: number };
+export type SearchRange = { from: string; to: string };
+/** not_configured: server has no Google key yet. not_verified: Google has no data for this address yet. */
+export type SearchStatus = "ok" | "not_configured" | "not_verified";
+
+export type SearchReport = SearchRange & {
+  status: SearchStatus;
+  host: string | null;
+  totals: SearchTotals;
+  daily: (SearchTotals & { date: string })[];
+  queries: (SearchTotals & { query: string })[];
+  pages: (SearchTotals & { page: string })[];
+};
+
+export type SearchSummaryRow = { websiteId: string; name: string; host: string | null; status: SearchStatus; totals: SearchTotals };
+
+const query = ({ from, to }: SearchRange) => `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
+
+/** Google Search Console numbers (clicks, impressions, CTR, position), per website and date range. */
+export const searchConsoleApi = {
+  report: (websiteId: string, range: SearchRange) =>
+    request<{ report: SearchReport }>(`/websites/${websiteId}/search-console?${query(range)}`).then((data) => data.report),
+
+  summary: (range: SearchRange) =>
+    request<{ websites: SearchSummaryRow[] }>(`/search-console/summary?${query(range)}`).then((data) => data.websites),
+};
