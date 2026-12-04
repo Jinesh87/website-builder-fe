@@ -1,22 +1,19 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, Spinner } from "@heroui/react";
 import { ArrowRightLeft, Check, Copy, Inbox, MailCheck, MailWarning, Reply, Send, StickyNote, Trash2 } from "lucide-react";
-import {
-  adminEnquiriesApi,
-  type Enquiry,
-  type EnquiryActivity,
-  type EnquiryStatus,
-} from "../../api/admin-enquiries.ts";
+import type { Enquiry, EnquiryActivity, EnquiryStatus } from "../../api/enquiries.ts";
 import { errorMessage } from "../../api/http.ts";
 import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
+import type { EnquiryInboxConfig } from "./enquiry-inbox.ts";
 import EnquiryStatusMenu from "./EnquiryStatusMenu.tsx";
 import { emailNotSent, formatWhen, STATUS_META, timeAgo } from "./enquiry-labels.ts";
 
 type Busy = "status" | "note" | "resend" | null;
 
 type EnquiryDetailModalProps = {
+  inbox: EnquiryInboxConfig;
   /** The row as shown in the list; the full detail loads on open. */
   enquiry: Enquiry;
   onClose: () => void;
@@ -27,6 +24,7 @@ type EnquiryDetailModalProps = {
 };
 
 export default function EnquiryDetailModal({
+  inbox,
   enquiry: initial,
   onClose,
   onChanged,
@@ -45,10 +43,10 @@ export default function EnquiryDetailModal({
     let cancelled = false;
     async function open() {
       try {
-        const detail = await adminEnquiriesApi.get(initial.id);
+        const detail = await inbox.api.get(initial.id);
         if (cancelled) return;
         setActivity(detail.activity);
-        const current = detail.enquiry.read ? detail.enquiry : await adminEnquiriesApi.update(initial.id, { read: true });
+        const current = detail.enquiry.read ? detail.enquiry : await inbox.api.update(initial.id, { read: true });
         if (cancelled) return;
         setEnquiry(current);
         onChanged(current);
@@ -62,7 +60,7 @@ export default function EnquiryDetailModal({
     return () => {
       cancelled = true;
     };
-  }, [initial.id, onChanged]);
+  }, [initial.id, onChanged, inbox.api]);
 
   async function run(kind: Exclude<Busy, null>, action: () => Promise<Enquiry>) {
     setBusy(kind);
@@ -71,7 +69,7 @@ export default function EnquiryDetailModal({
       const updated = await action();
       setEnquiry(updated);
       onChanged(updated);
-      setActivity((await adminEnquiriesApi.get(updated.id)).activity);
+      setActivity((await inbox.api.get(updated.id)).activity);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -79,8 +77,8 @@ export default function EnquiryDetailModal({
     }
   }
 
-  const changeStatus = (status: EnquiryStatus) => run("status", () => adminEnquiriesApi.update(enquiry.id, { status }));
-  const resendEmail = () => run("resend", () => adminEnquiriesApi.resendEmail(enquiry.id));
+  const changeStatus = (status: EnquiryStatus) => run("status", () => inbox.api.update(enquiry.id, { status }));
+  const resendEmail = () => run("resend", () => inbox.api.resendEmail(enquiry.id));
 
   async function addNote() {
     const body = note.trim();
@@ -88,7 +86,7 @@ export default function EnquiryDetailModal({
     setBusy("note");
     setError(null);
     try {
-      const created = await adminEnquiriesApi.addNote(enquiry.id, body);
+      const created = await inbox.api.addNote(enquiry.id, body);
       setActivity((current) => [created, ...(current ?? [])]);
       setNote("");
     } catch (err) {
@@ -100,6 +98,7 @@ export default function EnquiryDetailModal({
 
   async function copyEmail() {
     try {
+      if (!enquiry.email) return;
       await navigator.clipboard.writeText(enquiry.email);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
@@ -135,7 +134,7 @@ export default function EnquiryDetailModal({
             <Button size="sm" variant="outline" onPress={onClose}>
               Close
             </Button>
-            <Button size="sm" onPress={() => onReply(enquiry)}>
+            <Button size="sm" isDisabled={!enquiry.email} onPress={() => onReply(enquiry)}>
               <Reply className="size-4" aria-hidden /> Reply
             </Button>
           </div>
@@ -163,19 +162,23 @@ export default function EnquiryDetailModal({
           )}
           <Field label="Name">{enquiry.name}</Field>
           <Field label="Email">
-            <span className="flex min-w-0 items-center gap-1.5">
-              <a href={`mailto:${enquiry.email}`} className="truncate text-brand hover:underline">
-                {enquiry.email}
-              </a>
-              <button
-                type="button"
-                onClick={copyEmail}
-                aria-label={copied ? "Email copied" : "Copy email"}
-                className="grid size-6 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-canvas hover:text-ink"
-              >
-                {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
-              </button>
-            </span>
+            {enquiry.email ? (
+              <span className="flex min-w-0 items-center gap-1.5">
+                <a href={`mailto:${enquiry.email}`} className="truncate text-brand hover:underline">
+                  {enquiry.email}
+                </a>
+                <button
+                  type="button"
+                  onClick={copyEmail}
+                  aria-label={copied ? "Email copied" : "Copy email"}
+                  className="grid size-6 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-canvas hover:text-ink"
+                >
+                  {copied ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+                </button>
+              </span>
+            ) : (
+              <span className="text-ink-muted">Not provided</span>
+            )}
           </Field>
           <Field label="Phone">
             {enquiry.phone ? (
@@ -192,15 +195,29 @@ export default function EnquiryDetailModal({
           </Field>
         </dl>
 
-        <section>
-          <h3 className="text-xs font-medium tracking-wide text-ink-muted uppercase">Message</h3>
-          <p className="mt-2 rounded-xl bg-canvas px-4 py-3 text-sm leading-relaxed break-words whitespace-pre-line text-ink">
-            {enquiry.message}
-          </p>
-        </section>
+        {enquiry.fields?.length ? (
+          <section>
+            <h3 className="text-xs font-medium tracking-wide text-ink-muted uppercase">Form answers</h3>
+            <dl className="mt-2 divide-y divide-line rounded-xl bg-canvas">
+              {enquiry.fields.map((field, index) => (
+                <div key={index} className="grid grid-cols-[9rem_minmax(0,1fr)] gap-3 px-4 py-2.5">
+                  <dt className="text-xs font-medium text-ink-muted">{field.label}</dt>
+                  <dd className="text-sm break-words whitespace-pre-line text-ink">{field.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ) : (
+          <section>
+            <h3 className="text-xs font-medium tracking-wide text-ink-muted uppercase">Message</h3>
+            <p className="mt-2 rounded-xl bg-canvas px-4 py-3 text-sm leading-relaxed break-words whitespace-pre-line text-ink">
+              {enquiry.message}
+            </p>
+          </section>
+        )}
 
         {emailNotSent(enquiry) && (
-          <FormAlert status="warning" title="The sales inbox didn't get this enquiry by email">
+          <FormAlert status="warning" title={`${capitalize(inbox.inboxName)} didn't get this enquiry by email`}>
             <span className="block">{enquiry.emailError ?? "The email could not be sent."}</span>
             <Button size="sm" variant="outline" className="mt-2" isPending={busy === "resend"} onPress={resendEmail}>
               Resend email
@@ -218,7 +235,7 @@ export default function EnquiryDetailModal({
               onChange={setNote}
               rows={2}
               placeholder="e.g. Called, sending a quote on Monday"
-              description="Only Super Admins can see notes."
+              description={inbox.notesHint}
             />
             <div className="flex justify-end">
               <Button size="sm" variant="outline" isDisabled={!note.trim()} isPending={busy === "note"} onPress={addNote}>
@@ -234,9 +251,9 @@ export default function EnquiryDetailModal({
           ) : (
             <ol className="mt-4 space-y-4">
               {activity.map((item) => (
-                <ActivityItem key={item.id} item={item} />
+                <ActivityItem key={item.id} item={item} inboxName={inbox.inboxName} />
               ))}
-              <TimelineRow icon={<Inbox className="size-3.5" />} title="Enquiry received from the contact page" at={enquiry.createdAt} />
+              <TimelineRow icon={<Inbox className="size-3.5" />} title={`Enquiry received from ${inbox.sourceName}`} at={enquiry.createdAt} />
             </ol>
           )}
         </section>
@@ -254,7 +271,11 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function ActivityItem({ item }: { item: EnquiryActivity }) {
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function ActivityItem({ item, inboxName }: { item: EnquiryActivity; inboxName: string }) {
   const who = item.actorName ?? "System";
   switch (item.kind) {
     case "NOTE":
@@ -283,13 +304,13 @@ function ActivityItem({ item }: { item: EnquiryActivity }) {
       return (
         <TimelineRow
           icon={<MailCheck className="size-3.5" />}
-          title={item.actorName ? `${who} resent the email to the sales inbox` : "Email sent to the sales inbox"}
+          title={item.actorName ? `${who} resent the email to ${inboxName}` : `Email sent to ${inboxName}`}
           at={item.createdAt}
         />
       );
     case "EMAIL_NOT_SENT":
       return (
-        <TimelineRow icon={<MailWarning className="size-3.5" />} title="Email to the sales inbox was not sent" at={item.createdAt}>
+        <TimelineRow icon={<MailWarning className="size-3.5" />} title={`Email to ${inboxName} was not sent`} at={item.createdAt}>
           {item.body && <p className="mt-0.5 text-xs text-ink-muted">{item.body}</p>}
         </TimelineRow>
       );

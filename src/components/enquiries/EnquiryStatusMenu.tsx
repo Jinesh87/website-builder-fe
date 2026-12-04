@@ -1,6 +1,6 @@
 import { Dropdown, Label } from "@heroui/react";
 import { Check, ChevronDown } from "lucide-react";
-import type { EnquiryStatus } from "../../api/admin-enquiries.ts";
+import type { EnquiryStatus } from "../../api/enquiries.ts";
 import { ENQUIRY_STATUSES, STATUS_META } from "./enquiry-labels.ts";
 
 type EnquiryStatusMenuProps = {

@@ -32,6 +32,8 @@ import { useAuth } from "../../auth/auth-context.ts";
 import DeploymentList from "../../components/dashboard/DeploymentList.tsx";
 import DomainsPanel from "../../components/dashboard/DomainsPanel.tsx";
 import ProjectSettingsPanel from "../../components/dashboard/ProjectSettingsPanel.tsx";
+import WebsiteEnquiriesPanel from "../../components/enquiries/WebsiteEnquiriesPanel.tsx";
+import { useWebsiteNewEnquiries } from "../../hooks/use-website-new-enquiries.ts";
 import ProjectTabs, {
   parseProjectTab,
   type ProjectTab,
@@ -126,6 +128,7 @@ export default function ProjectDashboardPage() {
   const editorState = useBackLinkState(website?.name ?? "Website");
   const showShop = Boolean(website?.shopFeatureEnabled);
   const tab = parseProjectTab(searchParams.get("tab"), showShop);
+  const enquiries = useWebsiteNewEnquiries(id || null);
   const [hosting, setHosting] = useState<WebsiteHosting | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [success, setSuccess] = useState<{ title?: string } | null>(null);
@@ -420,7 +423,7 @@ export default function ProjectDashboardPage() {
           <HostingAlert source={hostingAlertFromWebsite(hosting)} onOpen={() => setTab("hosting")} />
         )}
 
-        <ProjectTabs value={tab} onChange={setTab} showShop={showShop} />
+        <ProjectTabs value={tab} onChange={setTab} showShop={showShop} newEnquiries={enquiries.count} />
 
         {tab === "overview" && (
           <div className="space-y-6">
@@ -587,6 +590,7 @@ export default function ProjectDashboardPage() {
             </div>
           ))}
 
+        {tab === "enquiries" && <WebsiteEnquiriesPanel websiteId={website.id} onChanged={enquiries.reload} />}
         {tab === "search" && <SearchConsolePanel websiteId={website.id} />}
 
         {tab === "shop" && <ShopPanel website={website} onChange={setWebsite} />}

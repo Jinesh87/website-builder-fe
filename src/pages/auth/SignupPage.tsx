@@ -211,6 +211,7 @@ export default function SignupPage() {
             type="tel"
             autoComplete="tel"
             placeholder="+91"
+            description="We'll send hosting reminders and payment receipts to this number on WhatsApp. You can turn this off in your account settings."
             value={form.phone}
             onChange={update("phone")}
             error={errors.phone}

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button, Chip, Label, Spinner, Switch } from "@heroui/react";
-import { Check, CreditCard, Eye, EyeOff, Gift, Mail, Send, Server, ShieldCheck, Sliders } from "lucide-react";
+import { Check, CreditCard, Eye, EyeOff, Gift, Mail, MessageCircle, Send, Server, ShieldCheck, Sliders } from "lucide-react";
 import AiSparklesIcon from "../../components/icons/AiSparklesIcon.tsx";
 import { adminAiApi, type AiConfig, type AiConfigInput } from "../../api/admin-ai.ts";
 import AiModelPicker from "../../components/ai/AiModelPicker.tsx";
@@ -22,11 +22,13 @@ import HostingSettingsPanel from "../../components/hosting/HostingSettingsPanel.
 import type { HostingSettings } from "../../api/hosting.ts";
 import LoginOtpRecipientsPanel from "../../components/admin/LoginOtpRecipientsPanel.tsx";
 import ReferralSettingsPanel, { ReferralStatusChip } from "../../components/admin/ReferralSettingsPanel.tsx";
+import WhatsAppSettingsPanel, { WhatsAppStatusChip } from "../../components/admin/whatsapp/WhatsAppSettingsPanel.tsx";
+import type { WhatsAppConfig } from "../../api/admin-whatsapp.ts";
 import type { PartnerProgramConfig } from "../../api/partner.ts";
 
 type Feedback = { status: "success" | "danger"; message: string } | null;
-type SettingsTab = "email" | "ai" | "payments" | "hosting" | "referral" | "security";
-const SETTINGS_TABS: readonly SettingsTab[] = ["email", "ai", "payments", "hosting", "referral", "security"];
+type SettingsTab = "email" | "whatsapp" | "ai" | "payments" | "hosting" | "referral" | "security";
+const SETTINGS_TABS: readonly SettingsTab[] = ["email", "whatsapp", "ai", "payments", "hosting", "referral", "security"];
 type EmailConfigErrors = Partial<Record<keyof EmailConfigInput, string>>;
 type AiConfigErrors = Partial<Record<keyof AiConfigInput, string>>;
 
@@ -65,6 +67,7 @@ export default function SettingsPage() {
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [hostingSettings, setHostingSettings] = useState<HostingSettings | null>(null);
   const [referralConfig, setReferralConfig] = useState<PartnerProgramConfig | null>(null);
+  const [whatsAppConfig, setWhatsAppConfig] = useState<WhatsAppConfig | null>(null);
 
   // EMAIL CONFIG STATE
   const [emailConfig, setEmailConfig] = useState<EmailConfig | null>(null);
@@ -239,6 +242,8 @@ export default function SettingsPage() {
         actions={
           activeTab === "email" ? (
             emailConfig && <EmailStatusChip config={emailConfig} />
+          ) : activeTab === "whatsapp" ? (
+            whatsAppConfig && <WhatsAppStatusChip config={whatsAppConfig} />
           ) : activeTab === "ai" ? (
             aiConfig && <AiStatusChip config={aiConfig} />
           ) : activeTab === "hosting" ? (
@@ -264,6 +269,19 @@ export default function SettingsPage() {
         >
           <Mail className="size-4" />
           <span>Email Settings</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("whatsapp")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-all rounded-t-lg border-b-2 -mb-px ${
+            activeTab === "whatsapp"
+              ? "border-primary text-ink bg-surface shadow-xs font-semibold"
+              : "border-transparent text-ink-muted hover:text-ink hover:bg-surface/50"
+          }`}
+        >
+          <MessageCircle className="size-4" />
+          <span>WhatsApp</span>
         </button>
 
         <button
@@ -331,6 +349,12 @@ export default function SettingsPage() {
           <span>Login Security</span>
         </button>
       </div>
+
+      {activeTab === "whatsapp" && (
+        <div className="mt-8">
+          <WhatsAppSettingsPanel onLoaded={setWhatsAppConfig} />
+        </div>
+      )}
 
       {activeTab === "security" && (
         <div className="mt-8">

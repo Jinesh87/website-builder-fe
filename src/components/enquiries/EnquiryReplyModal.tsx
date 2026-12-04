@@ -1,24 +1,27 @@
 import { useState } from "react";
 import { Send } from "lucide-react";
 import { Link } from "react-router-dom";
-import { adminEnquiriesApi, type Enquiry } from "../../api/admin-enquiries.ts";
+import type { Enquiry } from "../../api/enquiries.ts";
 import { ApiError, errorMessage } from "../../api/http.ts";
 import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
+import type { EnquiryInboxConfig } from "./enquiry-inbox.ts";
 import { replyHref } from "./enquiry-labels.ts";
 
 const EMAIL_SETUP_CODES = new Set(["EMAIL_NOT_CONFIGURED", "EMAIL_DISABLED", "EMAIL_KEY_UNREADABLE"]);
 
 type EnquiryReplyModalProps = {
-  enquiry: Enquiry;
+  inbox: EnquiryInboxConfig;
+  /** Only enquiries with an email address can be replied to. */
+  enquiry: Enquiry & { email: string };
   onClose: () => void;
   onSent: (enquiry: Enquiry) => void;
 };
 
 /** Writes and sends a reply to the customer from the dashboard. */
-export default function EnquiryReplyModal({ enquiry, onClose, onSent }: EnquiryReplyModalProps) {
+export default function EnquiryReplyModal({ inbox, enquiry, onClose, onSent }: EnquiryReplyModalProps) {
   const firstName = enquiry.name.split(" ")[0];
   const [subject, setSubject] = useState(`Re: ${enquiry.subject}`);
   const [message, setMessage] = useState(`Hi ${firstName},\n\n`);
@@ -33,7 +36,7 @@ export default function EnquiryReplyModal({ enquiry, onClose, onSent }: EnquiryR
     setSending(true);
     setError(null);
     try {
-      onSent(await adminEnquiriesApi.reply(enquiry.id, { subject: subject.trim(), message: message.trim() }));
+      onSent(await inbox.api.reply(enquiry.id, { subject: subject.trim(), message: message.trim() }));
     } catch (err) {
       setError({
         message: errorMessage(err),
@@ -69,7 +72,7 @@ export default function EnquiryReplyModal({ enquiry, onClose, onSent }: EnquiryR
             {error.needsSetup && (
               <>
                 {" "}
-                <Link to="/admin/settings/email" className="font-medium underline">
+                <Link to={inbox.emailSettingsHref} className="font-medium underline">
                   Open email settings
                 </Link>
               </>
@@ -85,7 +88,7 @@ export default function EnquiryReplyModal({ enquiry, onClose, onSent }: EnquiryR
           onChange={setMessage}
           rows={9}
           isRequired
-          description="Their original message is quoted under your reply. When they answer, it goes to the sales inbox."
+          description={`Their original message is quoted under your reply. When they answer, it goes to ${inbox.inboxName}.`}
         />
 
         <p className="text-xs text-ink-muted">

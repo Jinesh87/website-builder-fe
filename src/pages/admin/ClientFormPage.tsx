@@ -19,6 +19,7 @@ import CommonModal from "../../components/ui/CommonModal.tsx";
 import FormAlert from "../../components/ui/FormAlert.tsx";
 import TextAreaInput from "../../components/ui/TextAreaInput.tsx";
 import TextInput from "../../components/ui/TextInput.tsx";
+import ClientWhatsAppSwitch from "../../components/admin/ClientWhatsAppSwitch.tsx";
 
 type Feedback = { status: "success" | "danger" | "warning"; message: string } | null;
 type FormState = Required<ClientDetailsInput>;
@@ -26,7 +27,7 @@ type Credentials = { password: string; confirmPassword: string };
 type FieldErrors = Partial<Record<keyof FormState | keyof Credentials, string>>;
 type FeedbackState = { feedback?: Feedback };
 
-const EMPTY_FORM: FormState = { businessName: "", fullName: "", email: "", phone: "", address: "", username: "", otherEmails: [] };
+const EMPTY_FORM: FormState = { businessName: "", fullName: "", email: "", phone: "", address: "", username: "", otherEmails: [], whatsappNotices: true };
 const EMPTY_CREDENTIALS: Credentials = { password: "", confirmPassword: "" };
 
 /** Server error codes that belong to a single form field. */
@@ -46,6 +47,7 @@ function toForm(client: Client): FormState {
     address: client.address ?? "",
     otherEmails: [],
     username: client.owner?.username ?? "",
+    whatsappNotices: client.owner?.whatsappNotices ?? false,
   };
 }
 
@@ -115,6 +117,17 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
     return (value: FormState[K]) => setForm((current) => ({ ...current, [key]: value }));
   }
 
+  const optedOutAt = client?.owner?.whatsappOptedOutAt ?? null;
+  const [whatsappTouched, setWhatsappTouched] = useState(false);
+  /** Like the server: adding a phone where there was none turns WhatsApp notices on, unless the client opted out. */
+  function updatePhone(phone: string) {
+    setForm((current) => ({
+      ...current,
+      phone,
+      ...(!whatsappTouched && !optedOutAt && !current.phone.trim() && phone.trim() ? { whatsappNotices: true } : {}),
+    }));
+  }
+
   function updateCredential(key: keyof Credentials) {
     return (value: string) => setCredentials((current) => ({ ...current, [key]: value }));
   }
@@ -134,6 +147,7 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
       phone: form.phone.trim(),
       address: form.address.trim(),
       ...(usesUsername ? { username } : {}),
+      ...(optedOutAt ? {} : { whatsappNotices: Boolean(form.phone.trim()) && form.whatsappNotices }),
     };
 
     setSaving(true);
@@ -257,9 +271,20 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
                 type="tel"
                 placeholder="+91"
                 value={form.phone}
-                onChange={update("phone")}
+                onChange={updatePhone}
                 error={errors.phone}
               />
+              <div className="sm:col-span-2">
+                <ClientWhatsAppSwitch
+                  checked={form.whatsappNotices}
+                  hasPhone={Boolean(form.phone.trim())}
+                  optedOutAt={optedOutAt}
+                  onChange={(on) => {
+                    setWhatsappTouched(true);
+                    update("whatsappNotices")(on);
+                  }}
+                />
+              </div>
               <div className="sm:col-span-2">
                 <TextAreaInput
                   label="Address (optional)"

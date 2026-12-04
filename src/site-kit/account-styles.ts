@@ -219,6 +219,9 @@ export const ACCOUNT_CSS = `
   font-weight: 600; color: var(--wb-text);
 }
 .wb-acct-label.wb-acct-check input { width: 1rem; height: 1rem; accent-color: var(--wb-acct-accent); }
+.wb-acct-wa { display: grid; gap: 4px; }
+.wb-acct-wa[hidden] { display: none !important; }
+.wb-acct-wa-hint { margin: 0 0 0 1.6rem; font-size: 0.8rem; opacity: 0.7; }
 .wb-acct-addresses { display: grid; gap: 14px; }
 .wb-acct-address-row { align-items: flex-start; }
 .wb-acct-address-row .wb-acct-row-main { gap: 4px; }
