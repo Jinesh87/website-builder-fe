@@ -16,3 +16,8 @@ export function contactEndpointFor(subdomain: string | undefined | null): string
   if (!clean) return null;
   return `/api/public/site/${encodeURIComponent(clean)}/contact`;
 }
+
+/** Where a form posts: the editor's endpoint, else the published page's `<body data-wb-contact>`. */
+export function contactUrl(endpoint: string | null): string | null {
+  return endpoint || (typeof document !== "undefined" ? document.body.getAttribute("data-wb-contact") : null);
+}

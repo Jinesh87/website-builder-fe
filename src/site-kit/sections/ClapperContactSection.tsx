@@ -2,7 +2,8 @@ import { parseRichText } from "../rich-text.tsx";
 import { useEffect, useState, type FormEvent } from "react";
 import { EmailLink, PhoneLink, SectionShell } from "../primitives.tsx";
 import { useStaticRender } from "../render-mode.tsx";
-import { useContactEndpoint } from "../contact-endpoint.tsx";
+import { contactUrl, useContactEndpoint } from "../contact-endpoint.tsx";
+import { primeContactProof, withContactProof } from "../contact-proof.ts";
 import { fieldMaxLength } from "../contact-builder.ts";
 import type { ContactData, SectionOf } from "../types.ts";
 import { safeHref } from "../links.ts";
@@ -112,8 +113,7 @@ export default function ClapperContactSection({
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const url =
-      endpoint || (typeof document !== "undefined" ? document.body.getAttribute("data-wb-contact") : null);
+    const url = contactUrl(endpoint);
     if (!url) {
       setError("Messages are sent from the published site.");
       return;
@@ -139,7 +139,7 @@ export default function ClapperContactSection({
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(await withContactProof(url, payload)),
       });
       const result: unknown = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(errorFromBody(result) || SEND_FAILED);
@@ -216,6 +216,7 @@ export default function ClapperContactSection({
               className="wb-clapper-form"
               data-wb-clapper-contact
               hidden={submittedName !== null}
+              onFocus={() => primeContactProof(contactUrl(endpoint))}
               onSubmit={(event) => void handleSubmit(event)}
             >
               {/* Row 1: Name and Email */}
