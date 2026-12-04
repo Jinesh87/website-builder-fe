@@ -1,5 +1,6 @@
-import { ClipboardList, Coins, Globe, Image, LayoutDashboard, ShoppingBag, UserCog } from "lucide-react";
+import { ClipboardList, Coins, Globe, Image, Inbox, LayoutDashboard, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
+import { useWebsiteEnquiryCounts } from "../hooks/use-website-enquiry-counts.ts";
 import AppShell, { type ShellNavChild, type ShellNavItem } from "./AppShell.tsx";
 
 /** Shortcuts under Shop for clients whose shop is turned on; Products is the Shop page's default view. */
@@ -16,12 +17,13 @@ const POS_LINKS: ShellNavChild[] = [
   { label: "POS sales", to: "/shop/pos/sales" },
 ];
 
-function clientNav(shopOn: boolean, posOn: boolean): ShellNavItem[] {
+function clientNav(shopOn: boolean, posOn: boolean, newEnquiries: number): ShellNavItem[] {
   const shopLinks = posOn ? [...SHOP_LINKS, ...POS_LINKS] : SHOP_LINKS;
   return [
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", end: true },
     { label: "My requirements", icon: ClipboardList, to: "/questionnaire" },
     { label: "My websites", icon: Globe, to: "/websites", activePrefixes: ["/websites"] },
+    { label: "Enquiries", icon: Inbox, to: "/enquiries", badge: newEnquiries },
     { label: "Shop", icon: ShoppingBag, to: "/shop", ...(shopOn ? { children: shopLinks, collapsible: true } : {}) },
     { label: "Media library", icon: Image, to: "/media" },
     { label: "Connects", icon: Coins, to: "/connects" },
@@ -31,5 +33,7 @@ function clientNav(shopOn: boolean, posOn: boolean): ShellNavItem[] {
 
 export default function ClientLayout() {
   const { user } = useAuth();
-  return <AppShell tone="light" nav={clientNav(Boolean(user?.client?.shopFeatureEnabled), Boolean(user?.client?.posEnabled))} roleLabel="Client" />;
+  const enquiries = useWebsiteEnquiryCounts();
+  const nav = clientNav(Boolean(user?.client?.shopFeatureEnabled), Boolean(user?.client?.posEnabled), enquiries.total);
+  return <AppShell tone="light" nav={nav} roleLabel="Client" />;
 }
