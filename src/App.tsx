@@ -56,6 +56,7 @@ const PartnerSetPasswordPage = lazy(() => import("./pages/partner/PartnerSetPass
 // Admin pages
 const ClientsPage = lazy(() => import("./pages/admin/ClientsPage.tsx"));
 const EnquiriesPage = lazy(() => import("./pages/admin/EnquiriesPage.tsx"));
+const WebsiteEnquiriesPage = lazy(() => import("./pages/client/WebsiteEnquiriesPage.tsx"));
 const QuestionnairesPage = lazy(() => import("./pages/admin/QuestionnairesPage.tsx"));
 const PartnersAdminPage = lazy(() => import("./pages/admin/PartnersPage.tsx"));
 const PartnerProfileAdminPage = lazy(() => import("./pages/admin/PartnerProfileAdminPage.tsx"));
@@ -132,6 +133,7 @@ export default function App() {
                 <Route path="questionnaire" element={<ClientQuestionnairePage />} />
                 <Route path="websites" element={<MyWebsitesPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
+                <Route path="enquiries" element={<WebsiteEnquiriesPage />} />
                 <Route path="shop" element={<ShopPage />} />
                 <Route path="shop/pos" element={<ShopPosPage />} />
                 <Route path="shop/pos/sales" element={<ShopPosSalesPage />} />

@@ -253,11 +253,18 @@
     };
   }
 
+  /** Adds the solved anti-bot challenge (contact-guard-runtime.js) when the page has it. */
+  async function withProof(url, payload) {
+    const guard = window.wbContactProof;
+    const proof = guard ? await guard.take(url) : null;
+    return proof ? { ...payload, _wb_pow: proof } : payload;
+  }
+
   async function postContact(url, payload) {
     const response = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(await withProof(url, payload)),
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -308,6 +315,16 @@
       if (button) button.disabled = false;
     }
   }
+
+  // Start the anti-bot check as soon as someone begins filling a contact form.
+  document.addEventListener("focusin", (event) => {
+    const form = event.target instanceof Element && event.target.closest("form");
+    const contactUrl = document.body.getAttribute("data-wb-contact");
+    if (!form || !contactUrl || !window.wbContactProof) return;
+    if (form.classList.contains("wb-contact-form") || form.hasAttribute("data-wb-imported-form") || form.hasAttribute("data-wb-clapper-contact")) {
+      window.wbContactProof.prime(contactUrl);
+    }
+  });
 
   document.addEventListener("click", (event) => {
     const reset = event.target instanceof Element && event.target.closest("[data-wb-clapper-reset]");

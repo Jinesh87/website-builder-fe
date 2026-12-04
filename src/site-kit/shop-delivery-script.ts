@@ -149,7 +149,11 @@ export const SHOP_DELIVERY_JS = `
     var checked=root.querySelector('input[name="checkoutAddress"]:checked');
     if(!checked) return null;
     var address={ postalCode:checked.getAttribute("data-wb-pin")||"", state:checked.getAttribute("data-wb-state")||"", lat:checked.getAttribute("data-wb-lat"), lng:checked.getAttribute("data-wb-lng") };
-    address.location=wbAddressLocation(wbDeliveryRule(root), address, function(){ wbRefreshCartDelivery(root); });
+    address.location=wbAddressLocation(wbDeliveryRule(root), address, function(){
+      wbRefreshCartDelivery(root);
+      // The PIN code's location arrived later, so the Pay button may need to turn off (too far) or on.
+      if(root.__wbSyncPay) root.__wbSyncPay();
+    });
     return address;
   }
   /** What the shopper is told when the shop can't deliver to the address. */

@@ -1,0 +1,96 @@
+import { useCallback, useEffect, useState } from "react";
+import { Label, Switch } from "@heroui/react";
+import { appointmentSlotsApi, type AppointmentSlot } from "../../api/appointments.ts";
+import { errorMessage } from "../../api/http.ts";
+import { websitesApi, type WebsiteDetail } from "../../api/websites.ts";
+import FormAlert from "../ui/FormAlert.tsx";
+import AppointmentSlotList from "./AppointmentSlotList.tsx";
+import AppointmentSlotPlanner from "./AppointmentSlotPlanner.tsx";
+
+/** Website → Appointments: turn booking on, add the slots visitors can book, and manage them. */
+export default function AppointmentsPanel({
+  website,
+  onChange,
+}: {
+  website: WebsiteDetail;
+  onChange: (website: WebsiteDetail) => void;
+}) {
+  const [turning, setTurning] = useState(false);
+  const [turnError, setTurnError] = useState<string | null>(null);
+  const [slots, setSlots] = useState<AppointmentSlot[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!website.appointmentsEnabled) return;
+    setLoading(true);
+    setLoadError(null);
+    try {
+      setSlots(await appointmentSlotsApi(website.id).list());
+    } catch (err) {
+      setLoadError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [website.id, website.appointmentsEnabled]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function setEnabled(appointmentsEnabled: boolean) {
+    setTurning(true);
+    setTurnError(null);
+    try {
+      onChange(await websitesApi.update(website.id, { appointmentsEnabled }));
+    } catch (err) {
+      setTurnError(errorMessage(err));
+    } finally {
+      setTurning(false);
+    }
+  }
+
+  const on = website.appointmentsEnabled;
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-line bg-surface p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <h2 className="text-base font-semibold text-ink">Appointments</h2>
+            <p className="mt-1 text-sm text-ink-body">
+              {on
+                ? "Slots stay saved if you turn appointments off."
+                : website.shopEnabled
+                  ? "This website has the shop on. A website can take shop orders or appointments, not both, so turn the shop off first."
+                  : "Turn appointments on for this website, then add the time slots visitors can book."}
+            </p>
+          </div>
+          <Switch isSelected={on} onChange={setEnabled} isDisabled={turning || (!on && website.shopEnabled)}>
+            <Switch.Content>
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <Label className="text-sm text-ink">{on ? "Appointments on" : "Appointments off"}</Label>
+            </Switch.Content>
+          </Switch>
+        </div>
+        {turnError && (
+          <div className="mt-4">
+            <FormAlert status="danger">{turnError}</FormAlert>
+          </div>
+        )}
+      </section>
+
+      {on && (
+        <>
+          <AppointmentSlotPlanner websiteId={website.id} onCreated={() => void load()} />
+          {loadError ? (
+            <FormAlert status="danger">{loadError}</FormAlert>
+          ) : (
+            <AppointmentSlotList websiteId={website.id} slots={slots} loading={loading} onChanged={() => void load()} />
+          )}
+        </>
+      )}
+    </div>
+  );
+}

@@ -32,14 +32,13 @@ import { useAuth } from "../../auth/auth-context.ts";
 import DeploymentList from "../../components/dashboard/DeploymentList.tsx";
 import DomainsPanel from "../../components/dashboard/DomainsPanel.tsx";
 import ProjectSettingsPanel from "../../components/dashboard/ProjectSettingsPanel.tsx";
-import WebsiteEnquiriesPanel from "../../components/enquiries/WebsiteEnquiriesPanel.tsx";
-import { useWebsiteNewEnquiries } from "../../hooks/use-website-new-enquiries.ts";
 import ProjectTabs, {
   parseProjectTab,
   type ProjectTab,
 } from "../../components/dashboard/ProjectTabs.tsx";
 import ShopPanel from "../../components/shop/ShopPanel.tsx";
 import SearchConsolePanel from "../../components/search-console/SearchConsolePanel.tsx";
+import AppointmentsPanel from "../../components/appointments/AppointmentsPanel.tsx";
 import SitePreviewCard from "../../components/dashboard/SitePreviewCard.tsx";
 import HostingAlert, { hostingAlertFromWebsite } from "../../components/hosting/HostingAlert.tsx";
 import HostingCheckoutModal from "../../components/hosting/HostingCheckoutModal.tsx";
@@ -127,8 +126,8 @@ export default function ProjectDashboardPage() {
   const [website, setWebsite] = useState<WebsiteDetail | null>(null);
   const editorState = useBackLinkState(website?.name ?? "Website");
   const showShop = Boolean(website?.shopFeatureEnabled);
-  const tab = parseProjectTab(searchParams.get("tab"), showShop);
-  const enquiries = useWebsiteNewEnquiries(id || null);
+  const showAppointments = Boolean(website?.appointmentsFeatureEnabled);
+  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments);
   const [hosting, setHosting] = useState<WebsiteHosting | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [success, setSuccess] = useState<{ title?: string } | null>(null);
@@ -423,7 +422,7 @@ export default function ProjectDashboardPage() {
           <HostingAlert source={hostingAlertFromWebsite(hosting)} onOpen={() => setTab("hosting")} />
         )}
 
-        <ProjectTabs value={tab} onChange={setTab} showShop={showShop} newEnquiries={enquiries.count} />
+        <ProjectTabs value={tab} onChange={setTab} showShop={showShop} showAppointments={showAppointments} />
 
         {tab === "overview" && (
           <div className="space-y-6">
@@ -590,10 +589,10 @@ export default function ProjectDashboardPage() {
             </div>
           ))}
 
-        {tab === "enquiries" && <WebsiteEnquiriesPanel websiteId={website.id} onChanged={enquiries.reload} />}
         {tab === "search" && <SearchConsolePanel websiteId={website.id} />}
 
         {tab === "shop" && <ShopPanel website={website} onChange={setWebsite} />}
+        {tab === "appointments" && <AppointmentsPanel website={website} onChange={setWebsite} />}
 
         {tab === "settings" && (
           <ProjectSettingsPanel

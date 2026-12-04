@@ -5,8 +5,9 @@ import { EXPORT_BASE_CSS, STATIC_STATE_CSS } from "../features/site-export/expor
 import { googleFontLinks, toGoogleFontNames, usedFonts } from "../features/site-export/export-fonts.ts";
 import siteRuntimeJs from "../features/site-export/static-runtime.js?raw";
 import importedMenuJs from "../features/site-export/imported-menu-runtime.js?raw";
+import contactGuardJs from "../features/site-export/contact-guard-runtime.js?raw";
 
-const runtimeJs = `${importedMenuJs}\n${siteRuntimeJs}`;
+const runtimeJs = `${importedMenuJs}\n${contactGuardJs}\n${siteRuntimeJs}`;
 import type { WebsitePage } from "../api/websites.ts";
 
 export type RenderedPage = {

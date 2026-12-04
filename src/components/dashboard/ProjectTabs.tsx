@@ -1,21 +1,22 @@
-import { Globe, Inbox, Layers, LayoutDashboard, Search, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
+import { CalendarClock, Globe, Layers, LayoutDashboard, Search, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
 
-export type ProjectTab = "overview" | "enquiries" | "search" | "deployments" | "domains" | "hosting" | "shop" | "settings";
+export type ProjectTab = "overview" | "search" | "deployments" | "domains" | "hosting" | "shop" | "appointments" | "settings";
 
 const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "enquiries", label: "Enquiries", icon: Inbox },
   { id: "search", label: "Google Search", icon: Search },
   { id: "deployments", label: "Deployments", icon: Layers },
   { id: "domains", label: "Domains", icon: Globe },
   { id: "hosting", label: "Hosting", icon: Server },
   { id: "shop", label: "Shop", icon: ShoppingBag },
+  { id: "appointments", label: "Appointments", icon: CalendarClock },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
-export function parseProjectTab(value: string | null, showShop = false): ProjectTab {
+export function parseProjectTab(value: string | null, showShop = false, showAppointments = false): ProjectTab {
   const tab = TABS.find((item) => item.id === value)?.id ?? "overview";
   if (tab === "shop" && !showShop) return "overview";
+  if (tab === "appointments" && !showAppointments) return "overview";
   return tab;
 }
 
@@ -23,15 +24,14 @@ export default function ProjectTabs({
   value,
   onChange,
   showShop,
-  newEnquiries = 0,
+  showAppointments,
 }: {
   value: ProjectTab;
   onChange: (tab: ProjectTab) => void;
   showShop: boolean;
-  /** Badge on the Enquiries tab. */
-  newEnquiries?: number;
+  showAppointments: boolean;
 }) {
-  const tabs = TABS.filter((tab) => tab.id !== "shop" || showShop);
+  const tabs = TABS.filter((tab) => (tab.id !== "shop" || showShop) && (tab.id !== "appointments" || showAppointments));
   return (
     <div role="tablist" aria-label="Website sections" className="flex gap-1 overflow-x-auto border-b border-line">
       {tabs.map(({ id, label, icon: Icon }) => {
@@ -49,12 +49,6 @@ export default function ProjectTabs({
           >
             <Icon className="size-4" aria-hidden />
             {label}
-            {id === "enquiries" && newEnquiries > 0 && (
-              <span className="min-w-5 rounded-full bg-brand px-1.5 text-center text-xs leading-5 font-medium text-white">
-                {newEnquiries > 99 ? "99+" : newEnquiries}
-                <span className="sr-only"> new</span>
-              </span>
-            )}
           </button>
         );
       })}

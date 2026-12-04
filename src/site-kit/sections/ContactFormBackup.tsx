@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { useContactEndpoint } from "../contact-endpoint.tsx";
+import { contactUrl, useContactEndpoint } from "../contact-endpoint.tsx";
+import { primeContactProof, withContactProof } from "../contact-proof.ts";
 import { fieldMaxLength, fieldOptions, isChoiceField } from "../contact-builder.ts";
 import type { ContactFormField } from "../types.ts";
 
@@ -232,8 +233,7 @@ export default function ContactForm({
       return;
     }
 
-    const url =
-      endpoint || (typeof document !== "undefined" ? document.body.getAttribute("data-wb-contact") : null);
+    const url = contactUrl(endpoint);
     if (!url) {
       setStatus({ ok: false, message: "Messages are sent from the published site." });
       return;
@@ -254,7 +254,7 @@ export default function ContactForm({
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(await withContactProof(url, payload)),
       });
       const result: unknown = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -280,6 +280,7 @@ export default function ContactForm({
     <form
       className="wb-contact-form"
       data-wb-section={customFields ? sectionId : undefined}
+      onFocus={() => primeContactProof(contactUrl(endpoint))}
       onSubmit={(event) => void handleSubmit(event)}
     >
       {formHeading && <h3 className="wb-contact-form-title">{formHeading}</h3>}

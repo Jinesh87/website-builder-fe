@@ -99,6 +99,11 @@ export function enquiriesApi(base: string) {
 
 export type EnquiriesApi = ReturnType<typeof enquiriesApi>;
 
+/** New enquiries across the user's websites: the total, and per website id. */
+export type WebsiteEnquiryCounts = { total: number; byWebsite: Record<string, number> };
+
+export const websiteEnquiryCountsApi = () => request<WebsiteEnquiryCounts>("/website-enquiries/summary");
+
 /** Messages from a client website's contact forms. */
 export function websiteEnquiriesApi(websiteId: string): EnquiriesApi {
   return enquiriesApi(`/websites/${websiteId}/enquiries`);
