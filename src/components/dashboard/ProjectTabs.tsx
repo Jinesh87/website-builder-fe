@@ -1,9 +1,10 @@
-import { Globe, Layers, LayoutDashboard, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
+import { Globe, Inbox, Layers, LayoutDashboard, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
 
-export type ProjectTab = "overview" | "deployments" | "domains" | "hosting" | "shop" | "settings";
+export type ProjectTab = "overview" | "enquiries" | "deployments" | "domains" | "hosting" | "shop" | "settings";
 
 const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "enquiries", label: "Enquiries", icon: Inbox },
   { id: "deployments", label: "Deployments", icon: Layers },
   { id: "domains", label: "Domains", icon: Globe },
   { id: "hosting", label: "Hosting", icon: Server },
@@ -21,10 +22,13 @@ export default function ProjectTabs({
   value,
   onChange,
   showShop,
+  newEnquiries = 0,
 }: {
   value: ProjectTab;
   onChange: (tab: ProjectTab) => void;
   showShop: boolean;
+  /** Badge on the Enquiries tab. */
+  newEnquiries?: number;
 }) {
   const tabs = TABS.filter((tab) => tab.id !== "shop" || showShop);
   return (
@@ -44,6 +48,12 @@ export default function ProjectTabs({
           >
             <Icon className="size-4" aria-hidden />
             {label}
+            {id === "enquiries" && newEnquiries > 0 && (
+              <span className="min-w-5 rounded-full bg-brand px-1.5 text-center text-xs leading-5 font-medium text-white">
+                {newEnquiries > 99 ? "99+" : newEnquiries}
+                <span className="sr-only"> new</span>
+              </span>
+            )}
           </button>
         );
       })}
