@@ -6,7 +6,6 @@ import { shopWhatsAppApi, type OfferTemplate, type OfferTemplateStatus, type Off
 import FormAlert from "../../ui/FormAlert.tsx";
 import ShopOfferPreview from "./ShopOfferPreview.tsx";
 import ShopOfferTemplateEditor from "./ShopOfferTemplateEditor.tsx";
-import { SHOW_CUSTOM_OFFER_TEMPLATES } from "./offer-template-features.ts";
 
 export const TEMPLATE_STATUS: Record<OfferTemplateStatus, { label: string; color?: "success" | "warning" | "danger" }> = {
   NOT_SUBMITTED: { label: "Not submitted", color: "warning" },
@@ -66,12 +65,9 @@ function TemplateRow({
           <Button size="sm" variant="ghost" isDisabled={locked || busy} onPress={onEdit} aria-label={`Edit ${template.label}`}>
             <Pencil className="size-3.5" aria-hidden /> Edit
           </Button>
-          {/* Without "Add template", removing the last one would leave the shop with none. */}
-          {SHOW_CUSTOM_OFFER_TEMPLATES && (
-            <Button size="sm" variant="ghost" isDisabled={busy} onPress={onRemove} aria-label={`Remove ${template.label}`}>
-              <Trash2 className="size-3.5" aria-hidden />
-            </Button>
-          )}
+          <Button size="sm" variant="ghost" isDisabled={busy} onPress={onRemove} aria-label={`Remove ${template.label}`}>
+            <Trash2 className="size-3.5" aria-hidden />
+          </Button>
         </div>
       </div>
       {latest.rejectedReason && (
@@ -152,9 +148,8 @@ export default function ShopOfferTemplatesCard({
         <div className="max-w-xl">
           <h3 className="text-sm font-semibold text-ink">Offer templates</h3>
           <p className="mt-1 text-xs text-ink-muted">
-            Meta reviews each template once (usually within a day).
-            {SHOW_CUSTOM_OFFER_TEMPLATES && " A carousel sends several products as swipeable cards in one message, for the price of one."}{" "}
-            Editing a text submits a new version; the approved one keeps sending meanwhile.
+            Meta reviews each template once (usually within a day). A carousel sends several products as swipeable cards in one
+            message, for the price of one. Editing a text submits a new version; the approved one keeps sending meanwhile.
           </p>
         </div>
         <div className="flex gap-2">
@@ -163,11 +158,9 @@ export default function ShopOfferTemplatesCard({
               Check status
             </Button>
           )}
-          {SHOW_CUSTOM_OFFER_TEMPLATES && (
-            <Button size="sm" isDisabled={locked} onPress={() => setEditing("new")}>
-              <Plus className="size-3.5" aria-hidden /> Add template
-            </Button>
-          )}
+          <Button size="sm" isDisabled={locked} onPress={() => setEditing("new")}>
+            <Plus className="size-3.5" aria-hidden /> Add template
+          </Button>
         </div>
       </div>
       {locked && <p className="mt-3 text-xs text-ink-muted">Connect your WhatsApp number above first, then submit templates for review.</p>}
