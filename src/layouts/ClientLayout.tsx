@@ -1,4 +1,4 @@
-import { ClipboardList, Coins, Globe, Image, Inbox, LayoutDashboard, ShoppingBag, UserCog } from "lucide-react";
+import { Coins, Globe, Image, Inbox, LayoutDashboard, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import { useWebsiteEnquiryCounts } from "../hooks/use-website-enquiry-counts.ts";
 import AppShell, { type ShellNavChild, type ShellNavItem } from "./AppShell.tsx";
@@ -21,7 +21,6 @@ function clientNav(shopOn: boolean, posOn: boolean, newEnquiries: number): Shell
   const shopLinks = posOn ? [...SHOP_LINKS, ...POS_LINKS] : SHOP_LINKS;
   return [
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", end: true },
-    { label: "My requirements", icon: ClipboardList, to: "/questionnaire" },
     { label: "My websites", icon: Globe, to: "/websites", activePrefixes: ["/websites"] },
     { label: "Enquiries", icon: Inbox, to: "/enquiries", badge: newEnquiries },
     { label: "Shop", icon: ShoppingBag, to: "/shop", ...(shopOn ? { children: shopLinks, collapsible: true } : {}) },
