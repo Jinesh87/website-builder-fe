@@ -5,8 +5,8 @@ import { searchConsoleApi, type SearchRange, type SearchSummaryRow } from "../..
 import SearchRangePicker from "./SearchRangePicker.tsx";
 import { formatCtr, formatNumber, formatPosition, presetRange } from "./search-range.ts";
 
-/** Client dashboard: Google search totals for each published website, with a date filter. */
-export default function SearchSummaryCard() {
+/** Google search totals for each published website, with a date filter (client dashboard and Analytics page). */
+export default function SearchSummaryCard({ detailsHref = (id: string) => `/websites/${id}?tab=search` }: { detailsHref?: (websiteId: string) => string }) {
   const [range, setRange] = useState<SearchRange>(() => presetRange(28));
   const [rows, setRows] = useState<SearchSummaryRow[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -73,7 +73,7 @@ export default function SearchSummaryCard() {
                     </td>
                   )}
                   <td className="px-5 py-2.5 text-right">
-                    <Link to={`/websites/${row.websiteId}?tab=search`} className="text-sm font-medium text-brand hover:underline">
+                    <Link to={detailsHref(row.websiteId)} className="text-sm font-medium text-brand hover:underline">
                       Details
                     </Link>
                   </td>

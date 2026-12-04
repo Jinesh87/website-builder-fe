@@ -46,3 +46,9 @@ describe("client sidebar shop links", () => {
     expect(html).toMatch(/class="[^"]*font-semibold[^"]*"[^>]*href="\/shop\?website=w1&amp;section=orders"|href="\/shop\?website=w1&amp;section=orders"[^>]*class="[^"]*font-semibold/);
   });
 });
+
+describe("client sidebar analytics", () => {
+  it("links to the Analytics page", () => {
+    expect(links(render(false, "/dashboard"))).toContain("/analytics");
+  });
+});
