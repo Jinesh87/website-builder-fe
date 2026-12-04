@@ -12,6 +12,10 @@ export type SearchReport = SearchRange & {
   daily: (SearchTotals & { date: string })[];
   queries: (SearchTotals & { query: string })[];
   pages: (SearchTotals & { page: string })[];
+  /** The website's own domain, if it has one. */
+  customDomain?: string | null;
+  /** Email to add as a user in the owner's own Search Console. */
+  connectEmail?: string | null;
 };
 
 export type SearchSummaryRow = { websiteId: string; name: string; host: string | null; status: SearchStatus; totals: SearchTotals };
@@ -22,6 +26,9 @@ const query = ({ from, to }: SearchRange) => `from=${encodeURIComponent(from)}&t
 export const searchConsoleApi = {
   report: (websiteId: string, range: SearchRange) =>
     request<{ report: SearchReport }>(`/websites/${websiteId}/search-console?${query(range)}`).then((data) => data.report),
+
+  /** After the owner connected their domain in Search Console: look again. */
+  recheck: (websiteId: string) => request<{ ok: boolean }>(`/websites/${websiteId}/search-console/recheck`, { method: "POST" }),
 
   summary: (range: SearchRange) =>
     request<{ websites: SearchSummaryRow[] }>(`/search-console/summary?${query(range)}`).then((data) => data.websites),

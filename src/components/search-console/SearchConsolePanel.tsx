@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import { searchConsoleApi, type SearchRange, type SearchReport } from "../../api/search-console.ts";
+import ConnectDomainCard from "./ConnectDomainCard.tsx";
 import SearchRangePicker from "./SearchRangePicker.tsx";
 import SearchTable from "./SearchTable.tsx";
 import SearchTrendChart from "./SearchTrendChart.tsx";
@@ -28,6 +29,7 @@ export default function SearchConsolePanel({ websiteId }: { websiteId: string })
   const [report, setReport] = useState<SearchReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"queries" | "pages">("queries");
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -40,7 +42,13 @@ export default function SearchConsolePanel({ websiteId }: { websiteId: string })
     return () => {
       active = false;
     };
-  }, [websiteId, range]);
+  }, [websiteId, range, reloads]);
+
+  /** Own domain not readable yet: show how to connect it (numbers below, if any, are for the Bytezora address). */
+  const connect =
+    report && report.status !== "not_configured" && report.customDomain && report.connectEmail && report.host !== report.customDomain
+      ? { domain: report.customDomain, email: report.connectEmail }
+      : null;
 
   return (
     <div className="mt-6 flex flex-col gap-5">
@@ -56,7 +64,10 @@ export default function SearchConsolePanel({ websiteId }: { websiteId: string })
 
       {error && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
       {!report && !error && <p className="py-12 text-center text-sm text-ink-muted">Loading Google search data…</p>}
-      {report && report.status !== "ok" && <StatusNote report={report} />}
+      {connect && (
+        <ConnectDomainCard websiteId={websiteId} domain={connect.domain} connectEmail={connect.email} onConnected={() => setReloads((n) => n + 1)} />
+      )}
+      {report && report.status !== "ok" && !connect && <StatusNote report={report} />}
 
       {report?.status === "ok" && (
         <>
