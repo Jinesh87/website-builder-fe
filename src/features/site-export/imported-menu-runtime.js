@@ -220,6 +220,33 @@
     else setOpen({ el: found.el, state: found.state, menu: found.menu, toggle: toggle }, true);
   });
 
+  // Current page: the menu link for this page gets aria-current="page" (and the class named by
+  // data-wb-nav-current-class, if any), so the design's own "selected" style shows. Links compare
+  // by path, ignoring the /live/<site> preview prefix, a trailing slash and index.html.
+  function pagePath(href) {
+    var a = document.createElement("a");
+    a.href = href;
+    if (a.host && a.host !== window.location.host) return null;
+    var path = (a.pathname || "/").replace(/^\/live\/[^/]+/, "").replace(/\/index\.html?$/i, "/").replace(/\.html?$/i, "");
+    return path.replace(/\/+$/, "") || "/";
+  }
+  function markCurrent() {
+    var here = pagePath(window.location.href);
+    document.querySelectorAll(".wb-imported-html [data-wb-nav]").forEach(function (menu) {
+      var extra = (menu.getAttribute("data-wb-nav-current-class") || "").trim();
+      menu.querySelectorAll("a[href]").forEach(function (link) {
+        var raw = link.getAttribute("href") || "";
+        var current = !/^(#|mailto:|tel:)/i.test(raw) && pagePath(raw) === here;
+        if (current) link.setAttribute("aria-current", "page");
+        else if (link.getAttribute("aria-current") === "page") link.removeAttribute("aria-current");
+        if (extra) link.classList.toggle(extra, current);
+      });
+    });
+  }
+  window.__wbMarkCurrentNav = markCurrent; // re-run after swapping the page HTML (tests, previews)
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", markCurrent);
+  else markCurrent();
+
   document.addEventListener("keydown", function (event) {
     if (event.key !== "Escape") return;
     opened.slice().forEach(function (entry) {

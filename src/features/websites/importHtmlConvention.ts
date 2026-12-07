@@ -36,6 +36,7 @@ export const IMPORT_MENU_RULES = [
   'We only add the class open to the menu and set aria-expanded="true" on the button (removed on the next tap, a link tap or Escape). Don\'t open the menu with inline styles, <body>/<header> classes or scripts.',
   'CSS: in a mobile media query hide the menu and show it with .menu.open; hide the button on desktop; switch ☰ to ✕ with [aria-expanded="true"] on the button.',
   "Sub-menus: <details><summary>Products</summary> …links… </details>.",
+  'Current page: we set aria-current="page" on the menu link of the page being viewed, so style it with a[aria-current="page"] (or add data-wb-nav-current-class="active" on the menu to also get that class).',
 ] as const;
 
 /** The header used by the template; follows IMPORT_MENU_RULES. */
