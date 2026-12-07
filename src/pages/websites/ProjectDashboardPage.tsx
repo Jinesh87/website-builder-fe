@@ -40,6 +40,7 @@ import ShopPanel from "../../components/shop/ShopPanel.tsx";
 import SearchConsolePanel from "../../components/search-console/SearchConsolePanel.tsx";
 import AppointmentsPanel from "../../components/appointments/AppointmentsPanel.tsx";
 import ChatbotPanel from "../../components/chatbot/ChatbotPanel.tsx";
+import TempleSchedulePanel from "../../components/temple/TempleSchedulePanel.tsx";
 import LanguagesPanel from "../../components/languages/LanguagesPanel.tsx";
 import SitePreviewCard from "../../components/dashboard/SitePreviewCard.tsx";
 import HostingAlert, { hostingAlertFromWebsite } from "../../components/hosting/HostingAlert.tsx";
@@ -131,7 +132,8 @@ export default function ProjectDashboardPage() {
   const showAppointments = Boolean(website?.appointmentsFeatureEnabled);
   const showChatbot = Boolean(website?.chatbotFeatureEnabled);
   const showLanguages = Boolean(website?.languagesFeatureEnabled);
-  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages);
+  const showTemple = Boolean(website?.hasTempleSchedule);
+  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages, showTemple);
   const [hosting, setHosting] = useState<WebsiteHosting | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [success, setSuccess] = useState<{ title?: string } | null>(null);
@@ -433,6 +435,7 @@ export default function ProjectDashboardPage() {
           showAppointments={showAppointments}
           showChatbot={showChatbot}
           showLanguages={showLanguages}
+          showTemple={showTemple}
         />
 
         {tab === "overview" && (
@@ -605,6 +608,7 @@ export default function ProjectDashboardPage() {
         {tab === "shop" && <ShopPanel website={website} onChange={setWebsite} />}
         {tab === "appointments" && <AppointmentsPanel website={website} onChange={setWebsite} />}
         {tab === "chatbot" && <ChatbotPanel website={website} />}
+        {tab === "temple" && <TempleSchedulePanel website={website} />}
         {tab === "languages" && <LanguagesPanel website={website} />}
 
         {tab === "settings" && (
