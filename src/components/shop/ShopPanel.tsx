@@ -643,6 +643,7 @@ function ShopCatalog({
   const [pageSize, setPageSize] = useState(20);
   const [total, setTotal] = useState(0);
   const [categoryName, setCategoryName] = useState("");
+  const [categoryGroup, setCategoryGroup] = useState("");
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const [savingCategory, setSavingCategory] = useState(false);
   const [draft, setDraft] = useState<ProductDraft | null>(null);
@@ -702,7 +703,8 @@ function ShopCatalog({
     setSavingCategory(true);
     setCategoryError(null);
     try {
-      const created = await shopApi.createCategory(websiteId, name);
+      let created = await shopApi.createCategory(websiteId, name);
+      if (categoryGroup) created = await shopApi.updateCategory(websiteId, created.id, { name: created.name, group: categoryGroup });
       setCategories((current) => [...(current ?? []), created].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name)));
       setCategoryName("");
     } catch (err) {
@@ -738,6 +740,10 @@ function ShopCatalog({
     );
   }
 
+  const categoryGroups = [...new Set(categories.map((item) => item.group?.trim()).filter((group): group is string => Boolean(group)))];
+  // Shops whose categories already use groups (Temple Connect: Poojas & Seva / Temple store / Donations) edit them too.
+  const showGroups = templateExtras || categoryGroups.length > 0;
+
   return (
     <div>
       {importing && (
@@ -754,7 +760,7 @@ function ShopCatalog({
           Optional — products can also be created without a category. Edit a category to set its group, photo and order;
           templates like ARA Shops build their category tiles and menu from these.
         </p>
-        <div className="mt-4 flex max-w-md gap-2">
+        <div className="mt-4 flex max-w-xl gap-2">
           <input
             value={categoryName}
             onChange={(event) => setCategoryName(event.target.value)}
@@ -768,12 +774,27 @@ function ShopCatalog({
             aria-label="New category"
             className="h-9 min-w-0 flex-1 rounded-lg border border-ed-border bg-surface px-3 text-sm text-ink"
           />
+          {categoryGroups.length > 0 && (
+            <select
+              value={categoryGroup}
+              onChange={(event) => setCategoryGroup(event.target.value)}
+              aria-label="Group of the new category"
+              className="h-9 rounded-lg border border-ed-border bg-surface px-2 text-sm text-ink"
+            >
+              <option value="">No group</option>
+              {categoryGroups.map((group) => (
+                <option key={group} value={group}>
+                  {group}
+                </option>
+              ))}
+            </select>
+          )}
           <Button size="sm" variant="outline" onPress={addCategory} isPending={savingCategory} aria-label="Add category">
             <Plus className="size-4" aria-hidden />
           </Button>
         </div>
         {categoryError && <p className="mt-2 text-xs text-ed-danger">{categoryError}</p>}
-        {templateExtras && <CategoryGroupsBar websiteId={websiteId} categories={categories} onChange={setCategories} />}
+        {showGroups && <CategoryGroupsBar websiteId={websiteId} categories={categories} onChange={setCategories} />}
         <ul className="mt-4 space-y-1">
           {categories.length === 0 && <li className="text-sm text-ink-muted">No categories yet.</li>}
           {categories.map((category) => (
@@ -782,8 +803,9 @@ function ShopCatalog({
               websiteId={websiteId}
               clientId={clientId}
               category={category}
-              groups={[...new Set(categories.map((item) => item.group).filter((group): group is string => Boolean(group)))]}
+              groups={categoryGroups}
               displayOptions={templateExtras}
+              showGroup={showGroups}
               onSaved={(saved) =>
                 setCategories((current) => (current ?? []).map((item) => (item.id === saved.id ? saved : item)).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name)))
               }

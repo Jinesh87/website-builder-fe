@@ -32,6 +32,7 @@ export default function CategoryRow({
   category,
   groups,
   displayOptions = true,
+  showGroup = displayOptions,
   onSaved,
   onDelete,
 }: {
@@ -42,6 +43,8 @@ export default function CategoryRow({
   groups: string[];
   /** Group, note and photo for category tiles (ARA-type shops); other shops edit name and order only. */
   displayOptions?: boolean;
+  /** The group field and badge; also on for shops whose categories already use groups (e.g. Temple Connect). */
+  showGroup?: boolean;
   onSaved: (category: ShopCategory) => void;
   onDelete: (category: ShopCategory) => void;
 }) {
@@ -134,7 +137,7 @@ export default function CategoryRow({
           <span className="min-w-0 truncate text-sm text-ink">
             {category.name}
             <span className="ml-1 text-ink-muted">({category.productCount})</span>
-            {displayOptions && category.group && (
+            {showGroup && category.group && (
               <span className="ml-2 rounded bg-canvas px-1.5 py-0.5 text-xs text-ink-muted">{category.group}</span>
             )}
             {displayOptions && category.note && <span className="ml-1 text-xs text-ink-muted">· {category.note}</span>}
@@ -178,9 +181,9 @@ export default function CategoryRow({
               Name
               <input value={draft.name} maxLength={80} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className={inputClass} />
             </label>
-            {displayOptions && (
+            {showGroup && (
             <label className="grid gap-1 text-xs font-medium text-ink">
-              Group on the site (e.g. Fresh meat)
+              {displayOptions ? "Group on the site (e.g. Fresh meat)" : "Group on the site"}
               <input
                 value={draft.group}
                 maxLength={60}
