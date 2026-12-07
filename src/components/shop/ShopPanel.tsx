@@ -29,6 +29,7 @@ import ProductForm from "./product-form/ProductForm.tsx";
 import ProductImportModal from "./ProductImportModal.tsx";
 import { blankProduct, draftFromProduct, type ProductDraft } from "./product-form/product-draft.ts";
 import FormAlert from "../ui/FormAlert.tsx";
+import TempleSchedulePanel from "../temple/TempleSchedulePanel.tsx";
 import { variantOptions, variantPhotos } from "./product-variants.ts";
 
 function coverUrl(product: ShopProduct): string | null {
@@ -58,11 +59,14 @@ type ShopSection =
   | "delivery"
   | "razorpay"
   | "razorpay-logs"
-  | "whatsapp";
+  | "whatsapp"
+  | "temple-schedule";
 
 const SHOP_SECTIONS: { id: ShopSection; label: string }[] = [
   { id: "category", label: "Category" },
   { id: "settings", label: "Shop settings" },
+  // Temple template sites only (see shopSectionsFor).
+  { id: "temple-schedule", label: "Temple schedule" },
   { id: "products", label: "Products" },
   { id: "customers", label: "Customers" },
   { id: "orders", label: "Orders" },
@@ -78,6 +82,11 @@ const SHOP_SECTIONS: { id: ShopSection; label: string }[] = [
   { id: "whatsapp", label: "WhatsApp offers" },
 ];
 
+/** The Shop tabs for this website: temple sites also get Temple schedule (darshan hours + daily poojas). */
+function shopSectionsFor(hasTempleSchedule: boolean) {
+  return SHOP_SECTIONS.filter((section) => section.id !== "temple-schedule" || hasTempleSchedule);
+}
+
 const SHOP_SECTION_IDS = new Set<string>(SHOP_SECTIONS.map((section) => section.id));
 
 function defaultShopSection(shopEnabled: boolean): ShopSection {
@@ -85,9 +94,10 @@ function defaultShopSection(shopEnabled: boolean): ShopSection {
 }
 
 /** Sections that work before the shop is switched on; the rest open Shop settings until then. */
-const SECTIONS_WITHOUT_SHOP = new Set<string>(["settings", "razorpay"]);
+const SECTIONS_WITHOUT_SHOP = new Set<string>(["settings", "razorpay", "temple-schedule"]);
 
-function parseShopSection(raw: string | null, shopEnabled: boolean): ShopSection {
+function parseShopSection(raw: string | null, shopEnabled: boolean, hasTempleSchedule = false): ShopSection {
+  if (raw === "temple-schedule" && !hasTempleSchedule) return defaultShopSection(shopEnabled);
   if (raw && SHOP_SECTION_IDS.has(raw) && (shopEnabled || SECTIONS_WITHOUT_SHOP.has(raw))) return raw as ShopSection;
   return defaultShopSection(shopEnabled);
 }
@@ -106,7 +116,7 @@ export default function ShopPanel({
   onChange: (website: WebsiteDetail) => void;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const section = parseShopSection(searchParams.get("section"), website.shopEnabled);
+  const section = parseShopSection(searchParams.get("section"), website.shopEnabled, website.hasTempleSchedule);
 
   function setSection(next: ShopSection) {
     setSearchParams(
@@ -253,7 +263,7 @@ export default function ShopPanel({
   return (
     <div className="space-y-4">
       <div role="tablist" aria-label="Shop" className="flex gap-1 overflow-x-auto border-b border-line">
-        {SHOP_SECTIONS.map(({ id, label }) => {
+        {shopSectionsFor(website.hasTempleSchedule).map(({ id, label }) => {
           const active = section === id;
           return (
             <button
@@ -540,6 +550,7 @@ export default function ShopPanel({
       )}
 
       {section === "razorpay" && <ShopRazorpayPanel websiteId={website.id} />}
+      {section === "temple-schedule" && website.hasTempleSchedule && <TempleSchedulePanel website={website} />}
       {section === "razorpay-logs" && website.shopEnabled && <ShopPaymentLogsPanel websiteId={website.id} />}
 
       {(section === "category" ||
