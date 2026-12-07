@@ -1974,6 +1974,8 @@ export type ShopCatalogDelivery = {
 export type ShopCatalog = {
   /** Present when the live shop (or editor bridge) can call shopper auth APIs. */
   websiteId?: string;
+  /** The website takes appointments (no shop): the account shows booking and My appointments. */
+  appointments?: boolean;
   /** Page that holds the auth section, such as "/login". */
   authHref?: string;
   /** Page that holds the account section, such as "/account". */

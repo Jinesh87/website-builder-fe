@@ -6,6 +6,15 @@ import { websitesApi, type WebsiteDetail } from "../../api/websites.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import AppointmentSlotList from "./AppointmentSlotList.tsx";
 import AppointmentSlotPlanner from "./AppointmentSlotPlanner.tsx";
+import AppointmentBookings from "./AppointmentBookings.tsx";
+import AppointmentRules from "./AppointmentRules.tsx";
+
+type View = "bookings" | "slots" | "settings";
+const VIEWS: { id: View; label: string }[] = [
+  { id: "bookings", label: "Bookings" },
+  { id: "slots", label: "Time slots" },
+  { id: "settings", label: "Settings" },
+];
 
 /** Website → Appointments: turn booking on, add the slots visitors can book, and manage them. */
 export default function AppointmentsPanel({
@@ -20,6 +29,7 @@ export default function AppointmentsPanel({
   const [slots, setSlots] = useState<AppointmentSlot[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [view, setView] = useState<View>("bookings");
 
   const load = useCallback(async () => {
     if (!website.appointmentsEnabled) return;
@@ -82,6 +92,18 @@ export default function AppointmentsPanel({
       </section>
 
       {on && (
+        <div role="tablist" aria-label="Appointments" className="flex gap-1 rounded-lg border border-line bg-surface p-1">
+          {VIEWS.map((item) => (
+            <button key={item.id} type="button" role="tab" aria-selected={view === item.id} onClick={() => setView(item.id)}
+              className={`flex-1 rounded-md px-3 py-2 text-sm ${view === item.id ? "bg-brand/10 font-medium text-brand" : "text-ink-body hover:bg-canvas"}`}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {on && view === "bookings" && <AppointmentBookings websiteId={website.id} />}
+      {on && view === "settings" && <AppointmentRules websiteId={website.id} />}
+      {on && view === "slots" && (
         <>
           <AppointmentSlotPlanner websiteId={website.id} onCreated={() => void load()} />
           {loadError ? (

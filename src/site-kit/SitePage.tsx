@@ -129,6 +129,8 @@ type SiteFrameProps = {
 /** Themed page wrapper shared by the published page and the visual editor canvas. */
 export function SiteFrame({ theme, header, footer, children, shopWebsiteId, allowGuestCheckout, navAuthScript }: SiteFrameProps) {
   const classes = ["wb-site", `wb-buttons-${theme.buttonStyle}`, `wb-cards-${theme.cardStyle}`].join(" ");
+  // Appointment websites have no shop: no order tracking or delivery banner.
+  const appointmentsSite = Boolean(useShopCatalog()?.appointments);
   return (
     <VideoModalProvider>
       <div
@@ -145,8 +147,8 @@ export function SiteFrame({ theme, header, footer, children, shopWebsiteId, allo
         <main>{children}</main>
         {footer}
         {navAuthScript && shopWebsiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_NAV_AUTH_SCRIPT }} />}
-        {shopWebsiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_TRACK_SCRIPT }} />}
-        {shopWebsiteId && <script dangerouslySetInnerHTML={{ __html: SHOP_DELIVERY_BANNER_SCRIPT }} />}
+        {shopWebsiteId && !appointmentsSite && <script dangerouslySetInnerHTML={{ __html: SHOP_TRACK_SCRIPT }} />}
+        {shopWebsiteId && !appointmentsSite && <script dangerouslySetInnerHTML={{ __html: SHOP_DELIVERY_BANNER_SCRIPT }} />}
       </div>
     </VideoModalProvider>
   );
