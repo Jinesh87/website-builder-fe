@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Info } from "lucide-react";
+import { FlaskConical, Info } from "lucide-react";
 import { searchConsoleApi, type SearchRange, type SearchReport } from "../../api/search-console.ts";
 import ConnectDomainCard from "./ConnectDomainCard.tsx";
 import SearchRangePicker from "./SearchRangePicker.tsx";
@@ -68,6 +68,15 @@ export default function SearchConsolePanel({ websiteId }: { websiteId: string })
         <ConnectDomainCard websiteId={websiteId} domain={connect.domain} connectEmail={connect.email} onConnected={() => setReloads((n) => n + 1)} />
       )}
       {report && report.status !== "ok" && !connect && <StatusNote report={report} />}
+
+      {report?.sample && (
+        <div className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p>
+            <b>Sample data.</b> These numbers only show how your report will look. Your real Google numbers replace them automatically once Google has data for this website, usually 2–3 days after it is connected.
+          </p>
+        </div>
+      )}
 
       {report?.status === "ok" && (
         <>

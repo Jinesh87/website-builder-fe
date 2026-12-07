@@ -16,9 +16,11 @@ export type SearchReport = SearchRange & {
   customDomain?: string | null;
   /** Email to add as a user in the owner's own Search Console. */
   connectEmail?: string | null;
+  /** Sample numbers (Super Admin switch), shown until Google has real data. */
+  sample?: boolean;
 };
 
-export type SearchSummaryRow = { websiteId: string; name: string; host: string | null; status: SearchStatus; totals: SearchTotals };
+export type SearchSummaryRow = { websiteId: string; name: string; host: string | null; status: SearchStatus; totals: SearchTotals; sample?: boolean };
 
 const query = ({ from, to }: SearchRange) => `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
 
