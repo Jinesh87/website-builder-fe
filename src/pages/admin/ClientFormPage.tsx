@@ -15,6 +15,7 @@ import { ClientStatusChip, formatDate, SOURCE_LABELS } from "../../components/ad
 import { joinEmails, toEmailFields, validateEmails } from "../../components/admin/client-emails.ts";
 import AiModelPricingPanel from "../../components/admin/AiModelPricingPanel.tsx";
 import AppointmentsFeaturePanel from "../../components/admin/AppointmentsFeaturePanel.tsx";
+import ChatbotFeaturePanel from "../../components/admin/ChatbotFeaturePanel.tsx";
 import ClientHostingPanel from "../../components/hosting/ClientHostingPanel.tsx";
 import CommonModal from "../../components/ui/CommonModal.tsx";
 import FormAlert from "../../components/ui/FormAlert.tsx";
@@ -357,6 +358,7 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
     {client && (
       <div className="mt-6">
         <AppointmentsFeaturePanel client={client} onChange={setClient} />
+        <ChatbotFeaturePanel client={client} onChange={setClient} />
       </div>
     )}
 
