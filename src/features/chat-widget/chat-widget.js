@@ -81,7 +81,6 @@
     ".send{border:0;width:40px;height:40px;border-radius:12px;background:var(--p);color:var(--pt);display:flex;align-items:center;justify-content:center;padding:0;flex:none}",
     ".send:disabled{opacity:.45;cursor:default}",
     ".send svg{width:20px;height:20px}",
-    ".foot{font-size:11px;color:#6b7280;text-align:center;padding:0 12px 8px;background:#fff}",
     "@media (max-width:480px){.wbc:not(.inline).open{inset:0;align-items:stretch}.wbc:not(.inline) .panel{width:100%;max-width:none;height:100%;max-height:none;border-radius:0}}",
     "@media (max-width:640px){.wbc.hide-mobile:not(.inline){display:none}}",
     "@media (prefers-reduced-motion:reduce){.launcher,.open .panel,.dots i{animation:none;transition:none}}",
@@ -208,6 +207,9 @@
     return node;
   }
 
+  /** Temporary: remove with the hide switch on release. */
+  var RESTORE_HISTORY = false;
+
   function avatarHtml(url) {
     return url ? '<img alt="" src="' + escapeHtml(url) + '">' : ICONS.chat;
   }
@@ -249,8 +251,7 @@
     sendButton.type = "submit";
     sendButton.setAttribute("aria-label", "Send");
     form.append(input, sendButton);
-    var foot = el("div", "foot", "AI assistant · answers can be wrong");
-    panel.append(header, log, chips, form, foot);
+    panel.append(header, log, chips, form);
     var launcher = el("button", "launcher");
     launcher.type = "button";
     wrap.append(panel, launcher);
@@ -267,6 +268,8 @@
       wrap.setAttribute("data-pos", look.position === "left" ? "left" : "right");
       wrap.classList.toggle("inline", Boolean(options.container));
       wrap.classList.toggle("hide-mobile", Boolean(look.hideOnMobile));
+      // No message URL (a look-only preview): nothing to send to, so no message box.
+      form.style.display = config.messageUrl ? "" : "none";
       panel.setAttribute("aria-label", "Chat with " + (config.botName || "Assistant"));
       avatar.innerHTML = avatarHtml(look.avatarUrl);
       who.innerHTML = "<b>" + escapeHtml(config.botName || "Assistant") + "</b>" + (look.subtitle ? "<small>" + escapeHtml(look.subtitle) + "</small>" : "");
@@ -324,7 +327,8 @@
 
     function restore() {
       start();
-      if (!state.token || !config.historyUrl) return;
+      // Temporary: restoring the conversation after a refresh is hidden until its release.
+      if (!RESTORE_HISTORY || !state.token || !config.historyUrl) return;
       fetch(config.historyUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

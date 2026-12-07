@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@heroui/react";
 import { RotateCcw } from "lucide-react";
 import { chatbotApi, type ChatbotSettings } from "../../api/chatbot.ts";
+import { CHATBOT_EXTRAS_ENABLED } from "../../config/features.ts";
 import "../../features/chat-widget/chat-widget.js";
 import type { ChatWidgetConfig, ChatWidgetHandle } from "../../features/chat-widget/chat-widget.js";
 
@@ -24,9 +25,10 @@ export default function ChatbotPreview({
   const config: ChatWidgetConfig = {
     botName: settings.botName || "Assistant",
     welcomeMessage: settings.welcomeMessage || "Hi! How can I help you today?",
-    appearance: settings.appearance,
+    appearance: CHATBOT_EXTRAS_ENABLED ? settings.appearance : { ...settings.appearance, avatarUrl: "", suggestions: [] },
     basePath: siteUrl,
-    ...chatbotApi(websiteId).testUrls(),
+    // Without the test chat the preview only shows the look: no URLs, so the widget has no message box.
+    ...(CHATBOT_EXTRAS_ENABLED ? chatbotApi(websiteId).testUrls() : { messageUrl: "", historyUrl: "" }),
     storageKey: `wb-chat-test:${websiteId}`,
   };
   const configKey = JSON.stringify(config);
@@ -54,10 +56,12 @@ export default function ChatbotPreview({
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium text-ink">Live preview</p>
-        <Button size="sm" variant="ghost" onPress={() => widget.current?.reset()}>
-          <RotateCcw className="size-3.5" aria-hidden />
-          Restart chat
-        </Button>
+        {CHATBOT_EXTRAS_ENABLED && (
+          <Button size="sm" variant="ghost" onPress={() => widget.current?.reset()}>
+            <RotateCcw className="size-3.5" aria-hidden />
+            Restart chat
+          </Button>
+        )}
       </div>
       <div
         ref={box}
@@ -70,10 +74,12 @@ export default function ChatbotPreview({
           <div className="h-3 w-1/2 rounded bg-white/70" />
         </div>
       </div>
-      <p className="text-xs text-ink-muted">
-        Test messages use your saved settings and knowledge, and cost connects like visitor chats. Save to try new
-        instructions.
-      </p>
+      {CHATBOT_EXTRAS_ENABLED && (
+        <p className="text-xs text-ink-muted">
+          Test messages use your saved settings and knowledge, and cost connects like visitor chats. Save to try new
+          instructions.
+        </p>
+      )}
     </div>
   );
 }
