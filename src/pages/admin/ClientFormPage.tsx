@@ -16,6 +16,7 @@ import { joinEmails, toEmailFields, validateEmails } from "../../components/admi
 import AiModelPricingPanel from "../../components/admin/AiModelPricingPanel.tsx";
 import AppointmentsFeaturePanel from "../../components/admin/AppointmentsFeaturePanel.tsx";
 import ChatbotFeaturePanel from "../../components/admin/ChatbotFeaturePanel.tsx";
+import LanguagesFeaturePanel from "../../components/admin/LanguagesFeaturePanel.tsx";
 import ClientHostingPanel from "../../components/hosting/ClientHostingPanel.tsx";
 import CommonModal from "../../components/ui/CommonModal.tsx";
 import FormAlert from "../../components/ui/FormAlert.tsx";
@@ -359,6 +360,7 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
       <div className="mt-6">
         <AppointmentsFeaturePanel client={client} onChange={setClient} />
         <ChatbotFeaturePanel client={client} onChange={setClient} />
+        <LanguagesFeaturePanel client={client} onChange={setClient} />
       </div>
     )}
 

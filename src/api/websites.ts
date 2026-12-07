@@ -74,6 +74,8 @@ export type WebsiteSummary = {
   appointmentsEnabled: boolean;
   /** Super Admin has allowed this company to use the AI chatbot. */
   chatbotFeatureEnabled: boolean;
+  /** Super Admin has allowed this company to show websites in extra languages. */
+  languagesFeatureEnabled: boolean;
   /** Guests can cart and checkout without creating an account. */
   shopAllowGuestCheckout: boolean;
   /** In-store POS till turned on for this shop. */

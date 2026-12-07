@@ -40,6 +40,7 @@ import ShopPanel from "../../components/shop/ShopPanel.tsx";
 import SearchConsolePanel from "../../components/search-console/SearchConsolePanel.tsx";
 import AppointmentsPanel from "../../components/appointments/AppointmentsPanel.tsx";
 import ChatbotPanel from "../../components/chatbot/ChatbotPanel.tsx";
+import LanguagesPanel from "../../components/languages/LanguagesPanel.tsx";
 import SitePreviewCard from "../../components/dashboard/SitePreviewCard.tsx";
 import HostingAlert, { hostingAlertFromWebsite } from "../../components/hosting/HostingAlert.tsx";
 import HostingCheckoutModal from "../../components/hosting/HostingCheckoutModal.tsx";
@@ -129,7 +130,8 @@ export default function ProjectDashboardPage() {
   const showShop = Boolean(website?.shopFeatureEnabled);
   const showAppointments = Boolean(website?.appointmentsFeatureEnabled);
   const showChatbot = Boolean(website?.chatbotFeatureEnabled);
-  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot);
+  const showLanguages = Boolean(website?.languagesFeatureEnabled);
+  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages);
   const [hosting, setHosting] = useState<WebsiteHosting | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [success, setSuccess] = useState<{ title?: string } | null>(null);
@@ -430,6 +432,7 @@ export default function ProjectDashboardPage() {
           showShop={showShop}
           showAppointments={showAppointments}
           showChatbot={showChatbot}
+          showLanguages={showLanguages}
         />
 
         {tab === "overview" && (
@@ -602,6 +605,7 @@ export default function ProjectDashboardPage() {
         {tab === "shop" && <ShopPanel website={website} onChange={setWebsite} />}
         {tab === "appointments" && <AppointmentsPanel website={website} onChange={setWebsite} />}
         {tab === "chatbot" && <ChatbotPanel website={website} />}
+        {tab === "languages" && <LanguagesPanel website={website} />}
 
         {tab === "settings" && (
           <ProjectSettingsPanel
