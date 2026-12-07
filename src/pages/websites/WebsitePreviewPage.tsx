@@ -5,6 +5,7 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { errorMessage } from "../../api/http.ts";
 import { websitesApi, type WebsiteDetail } from "../../api/websites.ts";
 import { useAuth } from "../../auth/auth-context.ts";
+import ChatbotSitePreview from "../../components/chatbot/ChatbotSitePreview.tsx";
 import { DeviceToggle, PreviewFrame, type Device } from "../../components/websites/DevicePreview.tsx";
 import { WebsiteShopCatalogProvider } from "../../features/builder/ShopCatalogBridge.tsx";
 import { contactEndpointFor, ContactEndpointProvider } from "../../site-kit/contact-endpoint.tsx";
@@ -228,36 +229,45 @@ export default function WebsitePreviewPage() {
         const scrollThumbColor = isSiteLight ? "rgba(24, 24, 27, 0.45)" : "rgba(255, 255, 255, 0.45)";
         const scrollThumbHoverColor = isSiteLight ? "rgba(24, 24, 27, 0.75)" : "rgba(255, 255, 255, 0.75)";
         return (
-          <main
-            className={`flex-1 w-full relative ${
-              device === "desktop" ? "overflow-y-auto overflow-x-hidden bg-transparent" : "overflow-hidden bg-[#f4f5f8]"
-            }`}
-            style={
-              device === "desktop"
-                ? {
-                    backgroundColor: site.theme?.colors?.background || "transparent",
-                    scrollbarWidth: "thin",
-                    scrollbarColor: `${scrollThumbColor} transparent`,
-                    ["--scrollbar-thumb" as any]: scrollThumbColor,
-                    ["--scrollbar-thumb-hover" as any]: scrollThumbHoverColor,
-                  }
-                : undefined
-            }
-          >
-            <PreviewFrame
-              device={device}
-              onLinkClick={openLink}
-              allowOffsiteLinks
-              scrollResetKey={`${page.id}:${productSlug ?? ""}`}
-              theme={site?.theme}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <main
+              className={`flex-1 w-full relative ${
+                device === "desktop" ? "overflow-y-auto overflow-x-hidden bg-transparent" : "overflow-hidden bg-[#f4f5f8]"
+              }`}
+              style={
+                device === "desktop"
+                  ? {
+                      backgroundColor: site.theme?.colors?.background || "transparent",
+                      scrollbarWidth: "thin",
+                      scrollbarColor: `${scrollThumbColor} transparent`,
+                      ["--scrollbar-thumb" as any]: scrollThumbColor,
+                      ["--scrollbar-thumb-hover" as any]: scrollThumbHoverColor,
+                    }
+                  : undefined
+              }
             >
-              <ContactEndpointProvider endpoint={contactEndpointFor(website?.subdomain)}>
-                <WebsiteShopCatalogProvider website={website} productSlug={productSlug} selection={productSelection}>
-                  <SitePage site={site} page={page} />
-                </WebsiteShopCatalogProvider>
-              </ContactEndpointProvider>
-            </PreviewFrame>
-          </main>
+              <PreviewFrame
+                device={device}
+                onLinkClick={openLink}
+                allowOffsiteLinks
+                scrollResetKey={`${page.id}:${productSlug ?? ""}`}
+                theme={site?.theme}
+              >
+                <ContactEndpointProvider endpoint={contactEndpointFor(website?.subdomain)}>
+                  <WebsiteShopCatalogProvider website={website} productSlug={productSlug} selection={productSelection}>
+                    <SitePage site={site} page={page} />
+                  </WebsiteShopCatalogProvider>
+                </ContactEndpointProvider>
+              </PreviewFrame>
+            </main>
+            {website?.chatbotFeatureEnabled && (
+              <ChatbotSitePreview
+                websiteId={website.id}
+                pageSlug={page.slug}
+                siteUrl={getLiveSiteUrl(website.subdomain, website.customDomain)}
+              />
+            )}
+          </div>
         );
       })()}
     </div>

@@ -29,6 +29,8 @@ export type Client = {
   source: ClientSource;
   shopFeatureEnabled: boolean;
   appointmentsFeatureEnabled: boolean;
+  chatbotFeatureEnabled: boolean;
+  languagesFeatureEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   owner: ClientOwner | null;
@@ -98,6 +100,14 @@ export const adminClientsApi = {
 
   setAppointmentsFeature: (id: string, appointmentsFeatureEnabled: boolean) =>
     request<ClientResponse>(`${BASE}/${id}/appointments`, { method: "PATCH", body: { appointmentsFeatureEnabled } }).then(
+      (data) => data.client,
+    ),
+
+  setChatbotFeature: (id: string, chatbotFeatureEnabled: boolean) =>
+    request<ClientResponse>(`${BASE}/${id}/chatbot`, { method: "PATCH", body: { chatbotFeatureEnabled } }).then((data) => data.client),
+
+  setLanguagesFeature: (id: string, languagesFeatureEnabled: boolean) =>
+    request<ClientResponse>(`${BASE}/${id}/languages`, { method: "PATCH", body: { languagesFeatureEnabled } }).then(
       (data) => data.client,
     ),
 

@@ -6,6 +6,7 @@ import { googleFontLinks, toGoogleFontNames, usedFonts } from "../features/site-
 import siteRuntimeJs from "../features/site-export/static-runtime.js?raw";
 import importedMenuJs from "../features/site-export/imported-menu-runtime.js?raw";
 import contactGuardJs from "../features/site-export/contact-guard-runtime.js?raw";
+import chatWidgetJs from "../features/chat-widget/chat-widget.js?raw";
 
 const runtimeJs = `${importedMenuJs}\n${contactGuardJs}\n${siteRuntimeJs}`;
 import type { WebsitePage } from "../api/websites.ts";
@@ -22,7 +23,9 @@ const CSS = `${EXPORT_BASE_CSS}\n${STATIC_STATE_CSS}\n${SITE_CSS.trim()}\n`;
 export const ASSETS = {
   css: CSS,
   js: runtimeJs,
-  version: createHash("sha256").update(CSS).update(runtimeJs).digest("hex").slice(0, 12),
+  /** Website chatbot widget, served as /_wb/chat.js only on sites that have the chatbot on. */
+  chat: chatWidgetJs,
+  version: createHash("sha256").update(CSS).update(runtimeJs).update(chatWidgetJs).digest("hex").slice(0, 12),
 };
 
 /** React emits image preload hints ahead of the markup; they belong in <head>. */
