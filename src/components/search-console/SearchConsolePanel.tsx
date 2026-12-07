@@ -30,6 +30,17 @@ export default function SearchConsolePanel({ websiteId }: { websiteId: string })
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"queries" | "pages">("queries");
   const [reloads, setReloads] = useState(0);
+  const [switching, setSwitching] = useState(false);
+
+  /** Clear (false) or bring back (true) the sample numbers, then reload. */
+  const setSample = (show: boolean) => {
+    setSwitching(true);
+    searchConsoleApi
+      .setSample(websiteId, show)
+      .then(() => setReloads((n) => n + 1))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Couldn't change sample data."))
+      .finally(() => setSwitching(false));
+  };
 
   useEffect(() => {
     let active = true;
@@ -70,12 +81,23 @@ export default function SearchConsolePanel({ websiteId }: { websiteId: string })
       {report && report.status !== "ok" && !connect && <StatusNote report={report} />}
 
       {report?.sample && (
-        <div className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="flex flex-wrap items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
           <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <p>
+          <p className="min-w-0 flex-1">
             <b>Sample data.</b> These numbers only show how your report will look. Your real Google numbers replace them automatically once Google has data for this website, usually 2–3 days after it is connected.
           </p>
+          <button type="button" disabled={switching} onClick={() => setSample(false)} className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-60">
+            {switching ? "Clearing…" : "Clear sample data"}
+          </button>
         </div>
+      )}
+      {report?.sampleHidden && (
+        <p className="text-xs text-ink-muted">
+          Sample data is cleared for this website.{" "}
+          <button type="button" disabled={switching} onClick={() => setSample(true)} className="font-medium text-brand hover:underline">
+            Show sample data
+          </button>
+        </p>
       )}
 
       {report?.status === "ok" && (

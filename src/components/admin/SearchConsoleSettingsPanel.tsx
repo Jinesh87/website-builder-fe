@@ -117,7 +117,7 @@ export default function SearchConsoleSettingsPanel({ onLoaded }: { onLoaded?: (d
           </Switch.Content>
         </Switch>
         <p className="mt-1 text-xs text-ink-muted">
-          For demos: a website with no Google numbers yet shows sample numbers, clearly marked &quot;Sample data&quot;. As soon as Google has real numbers for it, those replace the sample automatically.
+          On by default. A website with no Google numbers yet shows sample numbers, clearly marked &quot;Sample data&quot;. Customers can press &quot;Clear sample data&quot; on Analytics. As soon as Google has real numbers, those replace the sample automatically.
         </p>
       </div>
 
