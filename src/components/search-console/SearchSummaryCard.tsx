@@ -10,6 +10,17 @@ export default function SearchSummaryCard({ detailsHref = (id: string) => `/webs
   const [range, setRange] = useState<SearchRange>(() => presetRange(28));
   const [rows, setRows] = useState<SearchSummaryRow[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [reloads, setReloads] = useState(0);
+  const [switching, setSwitching] = useState(false);
+
+  const setAll = (show: boolean) => {
+    setSwitching(true);
+    searchConsoleApi
+      .setAllSamples(show)
+      .then(() => setReloads((n) => n + 1))
+      .catch(() => setFailed(true))
+      .finally(() => setSwitching(false));
+  };
 
   useEffect(() => {
     let active = true;
@@ -22,10 +33,12 @@ export default function SearchSummaryCard({ detailsHref = (id: string) => `/webs
     return () => {
       active = false;
     };
-  }, [range]);
+  }, [range, reloads]);
 
   if (rows && rows.length === 0) return null;
   const notConnected = rows !== null && rows.every((row) => row.status === "not_configured");
+  const anySample = rows?.some((row) => row.sample) ?? false;
+  const anyHidden = rows?.some((row) => row.sampleHidden) ?? false;
 
   return (
     <section aria-labelledby="search-summary" className="mt-8 rounded-xl border border-line bg-surface shadow-xs">
@@ -39,6 +52,24 @@ export default function SearchSummaryCard({ detailsHref = (id: string) => `/webs
       {!rows && !failed && <p className="px-5 py-6 text-sm text-ink-muted">Loading…</p>}
       {notConnected && (
         <p className="px-5 py-6 text-sm text-ink-body">Google Search Console isn't connected yet. Your numbers will show here once it is.</p>
+      )}
+      {anySample && !notConnected && (
+        <div className="flex flex-wrap items-center gap-3 border-b border-line bg-amber-50 px-5 py-2.5 text-xs text-amber-900">
+          <p className="min-w-0 flex-1">
+            Rows marked <b>Sample data</b> show how the report will look. Real Google numbers replace them automatically once Google has data (usually 2–3 days after connecting).
+          </p>
+          <button type="button" disabled={switching} onClick={() => setAll(false)} className="rounded-lg border border-amber-400 bg-white px-3 py-1 font-medium hover:bg-amber-100 disabled:opacity-60">
+            {switching ? "Clearing…" : "Clear sample data"}
+          </button>
+        </div>
+      )}
+      {!anySample && anyHidden && !notConnected && (
+        <p className="border-b border-line px-5 py-2.5 text-xs text-ink-muted">
+          Sample data is cleared.{" "}
+          <button type="button" disabled={switching} onClick={() => setAll(true)} className="font-medium text-brand hover:underline">
+            Show sample data
+          </button>
+        </p>
       )}
       {rows && !notConnected && (
         <div className="overflow-x-auto">
@@ -57,7 +88,10 @@ export default function SearchSummaryCard({ detailsHref = (id: string) => `/webs
               {rows.map((row) => (
                 <tr key={row.websiteId} className="border-b border-line last:border-0">
                   <td className="px-5 py-2.5">
-                    <span className="block font-medium text-ink">{row.name}</span>
+                    <span className="flex items-center gap-2 font-medium text-ink">
+                      {row.name}
+                      {row.sample && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">Sample data</span>}
+                    </span>
                     <span className="block text-xs text-ink-muted">{row.host}</span>
                   </td>
                   {row.status === "ok" ? (

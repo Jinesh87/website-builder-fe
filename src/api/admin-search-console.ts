@@ -7,11 +7,13 @@ export type SearchConsoleSettings = {
   /** The robot email to add as a user in Search Console. */
   clientEmail: string | null;
   platformProperty: string | null;
+  /** Show labelled sample numbers on Analytics until a website has real Google data. */
+  sampleDataEnabled: boolean;
   updatedAt: string | null;
 };
 
 export type SearchConsoleSettingsResponse = { settings: SearchConsoleSettings; properties: string[] };
-export type SearchConsoleSettingsInput = { serviceAccountJson?: string; platformProperty?: string };
+export type SearchConsoleSettingsInput = { serviceAccountJson?: string; platformProperty?: string; sampleDataEnabled?: boolean };
 
 const BASE = "/admin/settings/search-console";
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy, ExternalLink, Link2 } from "lucide-react";
+import { Check, Clock, Copy, ExternalLink, Link2 } from "lucide-react";
 import { searchConsoleApi } from "../../api/search-console.ts";
 
 const CONSOLE_URL = "https://search.google.com/search-console";
@@ -64,6 +64,13 @@ export default function ConnectDomainCard({ websiteId, domain, connectEmail, onC
           </li>
         ))}
       </ol>
+      <p className="mt-4 flex gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          <b>Please note:</b> even after you connect, Google takes <b>2–3 days</b> to send the first numbers, and they are always 2–3 days
+          behind. A new website may show 0 for a while until people start finding it on Google.
+        </span>
+      </p>
       <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2">
         <code className="min-w-0 flex-1 break-all text-xs text-ink">{connectEmail}</code>
         <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-canvas">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Button, Chip, Spinner } from "@heroui/react";
+import { Button, Chip, Label, Spinner, Switch } from "@heroui/react";
 import { Check, Copy, FileKey, Search } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
 import { adminSearchConsoleApi, type SearchConsoleSettingsResponse } from "../../api/admin-search-console.ts";
@@ -97,6 +97,29 @@ export default function SearchConsoleSettingsPanel({ onLoaded }: { onLoaded?: (d
         <dt className="text-ink-muted">Can read</dt>
         <dd className="text-ink">{properties.length ? properties.join(", ") : <span className="text-ink-muted">No Search Console properties yet: add the robot email as a user there.</span>}</dd>
       </dl>
+
+      <div className="mt-6 border-t border-line pt-5">
+        <Switch
+          isSelected={settings.sampleDataEnabled}
+          isDisabled={busy}
+          onChange={(on: boolean) =>
+            void run(
+              () => adminSearchConsoleApi.save({ sampleDataEnabled: on, platformProperty: settings.platformProperty ?? "" }),
+              on ? "Sample data is on. Websites without Google data show sample numbers, marked as sample." : "Sample data is off. Only real Google numbers are shown.",
+            )
+          }
+        >
+          <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <Label className="text-sm font-medium text-ink">Show sample data until real data arrives</Label>
+          </Switch.Content>
+        </Switch>
+        <p className="mt-1 text-xs text-ink-muted">
+          On by default. A website with no Google numbers yet shows sample numbers, clearly marked &quot;Sample data&quot;. Customers can press &quot;Clear sample data&quot; on Analytics. As soon as Google has real numbers, those replace the sample automatically.
+        </p>
+      </div>
 
       <div className="mt-6 flex flex-col gap-4 border-t border-line pt-5">
         <div>
