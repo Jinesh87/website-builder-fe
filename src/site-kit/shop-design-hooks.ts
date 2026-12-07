@@ -4,7 +4,8 @@
  *
  * Product lists — `data-wb-products="<name>"` on the grid, with `data-wb-products-group` (shelf group) or
  * `data-wb-products-categories` ("A,B"), optional `data-wb-products-limit`, `data-wb-products-detail` (product
- * page, default /product) and `data-wb-products-book` (page with the booking form, e.g. /poojas). The first child
+ * page, default /product) and `data-wb-products-book` (page with the booking form, e.g. /poojas). Sample cards in the
+ * design stay until the products arrive (template previews and the editor show them). The first child
  * marked `data-wb-product-card` is the card design; it is copied for every product, filling inside it:
  * `data-wb-product-name`, `-desc`, `-price`, `-category`, `-image` (gets an <img>), `-link` (href to the product),
  * `-add` (adds a single-choice product to the cart, otherwise opens the product page) and `-book` (picks the product
@@ -166,7 +167,6 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
     }
     if(search) search.addEventListener("input",draw);
     if(sort) sort.addEventListener("change",draw);
-    list.innerHTML="";
     load(list.getAttribute("data-wb-products-group"),list.getAttribute("data-wb-products-categories"),list.getAttribute("data-wb-products-limit")).then(function(products){
       state.products=products;
       draw();
