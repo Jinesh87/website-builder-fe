@@ -215,6 +215,19 @@ export const FONTS = {
     stack: family("Cormorant Variable", SERIF),
     googleAxes: "wght@300..700",
   },
+  // Static Google families (no self-hosted variable build): the editor loads them from fonts.css.
+  marcellus: {
+    label: "Marcellus",
+    category: "serif",
+    stack: family("Marcellus", SERIF),
+    googleAxes: "wght@400",
+  },
+  mukta: {
+    label: "Mukta",
+    category: "sans",
+    stack: family("Mukta", SANS),
+    googleAxes: "wght@400;500;600;700",
+  },
   "source-serif-4": {
     label: "Source Serif 4",
     category: "serif",
