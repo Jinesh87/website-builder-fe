@@ -16,9 +16,13 @@ export type SearchReport = SearchRange & {
   customDomain?: string | null;
   /** Email to add as a user in the owner's own Search Console. */
   connectEmail?: string | null;
+  /** Sample numbers (Super Admin switch), shown until Google has real data. */
+  sample?: boolean;
+  /** Sample data was cleared for this website. */
+  sampleHidden?: boolean;
 };
 
-export type SearchSummaryRow = { websiteId: string; name: string; host: string | null; status: SearchStatus; totals: SearchTotals };
+export type SearchSummaryRow = { websiteId: string; name: string; host: string | null; status: SearchStatus; totals: SearchTotals; sample?: boolean; sampleHidden?: boolean };
 
 const query = ({ from, to }: SearchRange) => `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
 
@@ -29,6 +33,12 @@ export const searchConsoleApi = {
 
   /** After the owner connected their domain in Search Console: look again. */
   recheck: (websiteId: string) => request<{ ok: boolean }>(`/websites/${websiteId}/search-console/recheck`, { method: "POST" }),
+
+  /** show=false: "Clear sample data"; show=true: bring it back. */
+  setSample: (websiteId: string, show: boolean) =>
+    request<{ ok: boolean }>(`/websites/${websiteId}/search-console/sample`, { method: "POST", body: { show } }),
+
+  setAllSamples: (show: boolean) => request<{ ok: boolean }>("/search-console/sample", { method: "POST", body: { show } }),
 
   summary: (range: SearchRange) =>
     request<{ websites: SearchSummaryRow[] }>(`/search-console/summary?${query(range)}`).then((data) => data.websites),
