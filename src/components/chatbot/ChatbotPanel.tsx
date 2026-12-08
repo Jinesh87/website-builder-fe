@@ -3,7 +3,6 @@ import { Button, Label, Spinner, Switch } from "@heroui/react";
 import { chatbotApi, type ChatbotOverview, type ChatbotSettings } from "../../api/chatbot.ts";
 import { ApiError, errorMessage } from "../../api/http.ts";
 import type { WebsiteDetail } from "../../api/websites.ts";
-import { CHATBOT_EXTRAS_ENABLED } from "../../config/features.ts";
 import { getLiveSiteUrl } from "../../utils/live-url.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import ChatbotConnectsNotice from "./ChatbotConnectsNotice.tsx";
@@ -15,13 +14,12 @@ import ChatbotSetupForm from "./ChatbotSetupForm.tsx";
 
 type Section = "setup" | "look" | "knowledge" | "conversations";
 
-const ALL_SECTIONS: { id: Section; label: string }[] = [
+const SECTIONS: { id: Section; label: string }[] = [
   { id: "setup", label: "Setup" },
   { id: "look", label: "Look" },
   { id: "knowledge", label: "Knowledge" },
   { id: "conversations", label: "Conversations" },
 ];
-const SECTIONS = ALL_SECTIONS.filter((item) => CHATBOT_EXTRAS_ENABLED || item.id !== "conversations");
 
 /** Website → AI Chatbot: turn the assistant on, set it up, style it, teach it, read its chats. */
 export default function ChatbotPanel({ website }: { website: WebsiteDetail }) {
@@ -138,11 +136,9 @@ export default function ChatbotPanel({ website }: { website: WebsiteDetail }) {
             </Switch.Content>
           </Switch>
         </div>
-        {CHATBOT_EXTRAS_ENABLED && (
-          <div className="mt-4">
-            <ChatbotConnectsNotice connects={overview.connects} />
-          </div>
-        )}
+        <div className="mt-4">
+          <ChatbotConnectsNotice connects={overview.connects} />
+        </div>
         {error && (
           <div className="mt-4">
             <FormAlert status="danger">{error}</FormAlert>

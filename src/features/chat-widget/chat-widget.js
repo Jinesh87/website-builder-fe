@@ -22,7 +22,9 @@
   var CSS = [
     ":host{all:initial}",
     ".wbc{--p:#2563eb;--pt:#fff;position:fixed;bottom:20px;right:20px;z-index:2147483000;font:14px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#111827;display:flex;flex-direction:column;align-items:flex-end;gap:12px}",
-    ".wbc[data-pos=left]{right:auto;left:20px;align-items:flex-start}",
+    ".wbc[data-pos=left],.wbc[data-pos=middle-left]{right:auto;left:20px;align-items:flex-start}",
+    /* middle: halfway down the edge; the open panel is centred on the same spot */
+    ".wbc[data-pos^=middle]{bottom:auto;top:50%;transform:translateY(-50%)}",
     ".wbc.inline{position:absolute}",
     ".wbc *{box-sizing:border-box}",
     "button{font:inherit;cursor:pointer}",
@@ -81,7 +83,7 @@
     ".send{border:0;width:40px;height:40px;border-radius:12px;background:var(--p);color:var(--pt);display:flex;align-items:center;justify-content:center;padding:0;flex:none}",
     ".send:disabled{opacity:.45;cursor:default}",
     ".send svg{width:20px;height:20px}",
-    "@media (max-width:480px){.wbc:not(.inline).open{inset:0;align-items:stretch}.wbc:not(.inline) .panel{width:100%;max-width:none;height:100%;max-height:none;border-radius:0}}",
+    "@media (max-width:480px){.wbc:not(.inline).open{inset:0;align-items:stretch;transform:none}.wbc:not(.inline) .panel{width:100%;max-width:none;height:100%;max-height:none;border-radius:0}}",
     "@media (max-width:640px){.wbc.hide-mobile:not(.inline){display:none}}",
     "@media (prefers-reduced-motion:reduce){.launcher,.open .panel,.dots i{animation:none;transition:none}}",
   ].join("\n");
@@ -207,9 +209,6 @@
     return node;
   }
 
-  /** Temporary: remove with the hide switch on release. */
-  var RESTORE_HISTORY = false;
-
   function avatarHtml(url) {
     return url ? '<img alt="" src="' + escapeHtml(url) + '">' : ICONS.chat;
   }
@@ -265,7 +264,8 @@
       var look = config.appearance || {};
       wrap.style.setProperty("--p", look.primaryColor || "#2563eb");
       wrap.style.setProperty("--pt", contrastText(look.primaryColor));
-      wrap.setAttribute("data-pos", look.position === "left" ? "left" : "right");
+      var positions = ["right", "left", "middle-right", "middle-left"];
+      wrap.setAttribute("data-pos", positions.indexOf(look.position) >= 0 ? look.position : "right");
       wrap.classList.toggle("inline", Boolean(options.container));
       wrap.classList.toggle("hide-mobile", Boolean(look.hideOnMobile));
       // No message URL (a look-only preview): nothing to send to, so no message box.
@@ -327,8 +327,7 @@
 
     function restore() {
       start();
-      // Temporary: restoring the conversation after a refresh is hidden until its release.
-      if (!RESTORE_HISTORY || !state.token || !config.historyUrl) return;
+      if (!state.token || !config.historyUrl) return;
       fetch(config.historyUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

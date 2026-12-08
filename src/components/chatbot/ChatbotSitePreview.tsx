@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { chatbotApi, type ChatbotSettings } from "../../api/chatbot.ts";
-import { CHATBOT_EXTRAS_ENABLED } from "../../config/features.ts";
 import "../../features/chat-widget/chat-widget.js";
 import type { ChatWidgetConfig } from "../../features/chat-widget/chat-widget.js";
 
@@ -34,10 +33,10 @@ export default function ChatbotSitePreview({ websiteId, pageSlug, siteUrl }: Pro
     const config: ChatWidgetConfig = {
       botName: settings.botName,
       welcomeMessage: settings.welcomeMessage,
-      appearance: CHATBOT_EXTRAS_ENABLED ? settings.appearance : { ...settings.appearance, avatarUrl: "", suggestions: [] },
+      appearance: settings.appearance,
       basePath: siteUrl,
-      // Messages go to the owner's test chat; until it's released the preview chat only shows the look.
-      ...(CHATBOT_EXTRAS_ENABLED ? chatbotApi(websiteId).testUrls() : { messageUrl: "", historyUrl: "" }),
+      // Messages go to the owner's test chat.
+      ...chatbotApi(websiteId).testUrls(),
       storageKey: `wb-chat-test:${websiteId}`,
     };
     const widget = window.WbChat.mount(config, { container: box.current, credentials: "include" });

@@ -81,6 +81,17 @@ describe("widget", () => {
     expect(wrap.style.getPropertyValue("--pt")).toBe("#111827");
   });
 
+  it("puts the chat halfway down the edge for the middle positions, and falls back to bottom right", () => {
+    for (const position of ["middle-left", "middle-right"] as const) {
+      const widget = window.WbChat!.mount({ ...config, appearance: { ...config.appearance, position } });
+      expect(shadow().querySelector<HTMLElement>(".wbc")!.dataset.pos).toBe(position);
+      widget.destroy();
+    }
+    const bad = { ...config.appearance, position: "top" as never };
+    window.WbChat!.mount({ ...config, appearance: bad });
+    expect(shadow().querySelector<HTMLElement>(".wbc")!.dataset.pos).toBe("right");
+  });
+
   it("shows the welcome and suggestions on open without calling the server", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     const widget = window.WbChat!.mount(config);
