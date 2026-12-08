@@ -139,7 +139,7 @@ export const MAX_UPLOAD_BYTES: Record<MediaKind, number> = {
 };
 
 export const ACCEPT_BY_KIND: Record<MediaKind, string> = {
-  IMAGE: "image/jpeg,image/png,image/webp,image/gif,image/avif",
+  IMAGE: "image/jpeg,image/png,image/webp,image/gif,image/avif,image/svg+xml",
   VIDEO: "video/mp4,video/webm",
   DOCUMENT: "application/pdf",
 };
@@ -175,7 +175,7 @@ export function formatBytes(bytes: number): string {
 export function uploadProblem(file: File, onlyKind?: MediaKind): string | null {
   const kind = kindOfFile(file);
   if (!kind || !ACCEPT_BY_KIND[kind].split(",").includes(file.type)) {
-    return `“${file.name}” isn't a supported file. Use JPG, PNG, WebP, GIF, AVIF, MP4, WebM or PDF.`;
+    return `“${file.name}” isn't a supported file. Use JPG, PNG, WebP, GIF, AVIF, SVG, MP4, WebM or PDF.`;
   }
   if (onlyKind && kind !== onlyKind) return `“${file.name}” isn't ${onlyKind === "IMAGE" ? "an image" : `a ${onlyKind.toLowerCase()}`}.`;
   if (file.size > MAX_UPLOAD_BYTES[kind]) {
