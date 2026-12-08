@@ -14,7 +14,12 @@ export type Wallet = {
   minAiBalance: number;
   /** The monthly auto top-up, while it can still charge. */
   autoTopup: AutoTopup | null;
+  /** Free connects from the platform that can still be spent (part of `balance`), soonest expiry first. */
+  freeConnects: FreeConnects[];
 };
+
+/** Free connects are spent before bought ones; what's left is removed after `expiresAt`. */
+export type FreeConnects = { id: string; connects: number; remaining: number; expiresAt: string; note: string | null };
 
 /** A Razorpay subscription's state. AUTHENTICATED / ACTIVE charge on schedule; PENDING is retrying a failed charge. */
 export type AutopayStatus =
@@ -58,7 +63,7 @@ export type SubscriptionConfirmation = { razorpaySubscriptionId: string; razorpa
 export type WalletTransaction = {
   id: string;
   type: "CREDIT" | "DEBIT";
-  source: "TOPUP" | "AI_USAGE" | "ADJUSTMENT" | "HOSTING";
+  source: "TOPUP" | "AI_USAGE" | "ADJUSTMENT" | "HOSTING" | "FREE_CONNECTS";
   amount: number;
   balanceAfter: number;
   description: string;

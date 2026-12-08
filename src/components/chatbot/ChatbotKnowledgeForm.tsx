@@ -1,7 +1,6 @@
 import { Button, Spinner } from "@heroui/react";
 import { BookOpen, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { CHATBOT_LIMITS, type ChatbotOverview, type ChatbotSettings } from "../../api/chatbot.ts";
-import { CHATBOT_EXTRAS_ENABLED } from "../../config/features.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 
@@ -59,52 +58,50 @@ export default function ChatbotKnowledgeForm({ value, onChange, knowledge, publi
         description={`${value.extraKnowledge.length.toLocaleString()} / ${CHATBOT_LIMITS.extraKnowledgeChars.toLocaleString()} characters`}
       />
 
-      {CHATBOT_EXTRAS_ENABLED && (
-        <fieldset>
-          <legend className="mb-1 text-sm font-medium text-ink">Frequently asked questions</legend>
-          <p className="mb-3 text-xs text-ink-muted">The assistant answers these the way you write them.</p>
-          <div className="space-y-3">
-            {value.faqs.map((faq, index) => (
-              <div key={index} className="space-y-2 rounded-lg border border-line p-3">
-                <div className="flex items-center gap-2">
-                  <input
-                    value={faq.question}
-                    maxLength={300}
-                    onChange={(event) => setFaq(index, { question: event.target.value })}
-                    placeholder="Question, e.g. Do you offer refunds?"
-                    aria-label={`Question ${index + 1}`}
-                    className="h-9 flex-1 rounded-lg border border-ed-border bg-surface px-3 text-sm text-ink focus:border-ed-accent focus:outline-none focus:ring-2 focus:ring-ed-accent/15"
-                  />
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    isIconOnly
-                    aria-label="Remove question"
-                    onPress={() => onChange({ faqs: value.faqs.filter((_, at) => at !== index) })}
-                  >
-                    <Trash2 className="size-4" aria-hidden />
-                  </Button>
-                </div>
-                <textarea
-                  value={faq.answer}
-                  maxLength={2000}
-                  rows={2}
-                  onChange={(event) => setFaq(index, { answer: event.target.value })}
-                  placeholder="Answer, e.g. Yes, within 7 days of delivery."
-                  aria-label={`Answer ${index + 1}`}
-                  className="w-full resize-y rounded-lg border border-ed-border bg-surface p-3 text-sm text-ink focus:border-ed-accent focus:outline-none focus:ring-2 focus:ring-ed-accent/15"
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium text-ink">Frequently asked questions</legend>
+        <p className="mb-3 text-xs text-ink-muted">The assistant answers these the way you write them.</p>
+        <div className="space-y-3">
+          {value.faqs.map((faq, index) => (
+            <div key={index} className="space-y-2 rounded-lg border border-line p-3">
+              <div className="flex items-center gap-2">
+                <input
+                  value={faq.question}
+                  maxLength={300}
+                  onChange={(event) => setFaq(index, { question: event.target.value })}
+                  placeholder="Question, e.g. Do you offer refunds?"
+                  aria-label={`Question ${index + 1}`}
+                  className="h-9 flex-1 rounded-lg border border-ed-border bg-surface px-3 text-sm text-ink focus:border-ed-accent focus:outline-none focus:ring-2 focus:ring-ed-accent/15"
                 />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  isIconOnly
+                  aria-label="Remove question"
+                  onPress={() => onChange({ faqs: value.faqs.filter((_, at) => at !== index) })}
+                >
+                  <Trash2 className="size-4" aria-hidden />
+                </Button>
               </div>
-            ))}
-            {value.faqs.length < CHATBOT_LIMITS.faqs && (
-              <Button size="sm" variant="outline" onPress={() => onChange({ faqs: [...value.faqs, { question: "", answer: "" }] })}>
-                <Plus className="size-4" aria-hidden />
-                Add question
-              </Button>
-            )}
-          </div>
-        </fieldset>
-      )}
+              <textarea
+                value={faq.answer}
+                maxLength={2000}
+                rows={2}
+                onChange={(event) => setFaq(index, { answer: event.target.value })}
+                placeholder="Answer, e.g. Yes, within 7 days of delivery."
+                aria-label={`Answer ${index + 1}`}
+                className="w-full resize-y rounded-lg border border-ed-border bg-surface p-3 text-sm text-ink focus:border-ed-accent focus:outline-none focus:ring-2 focus:ring-ed-accent/15"
+              />
+            </div>
+          ))}
+          {value.faqs.length < CHATBOT_LIMITS.faqs && (
+            <Button size="sm" variant="outline" onPress={() => onChange({ faqs: [...value.faqs, { question: "", answer: "" }] })}>
+              <Plus className="size-4" aria-hidden />
+              Add question
+            </Button>
+          )}
+        </div>
+      </fieldset>
     </div>
   );
 }

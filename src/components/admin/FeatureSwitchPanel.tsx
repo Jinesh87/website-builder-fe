@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Label, Switch } from "@heroui/react";
 import { errorMessage } from "../../api/http.ts";
 import FormAlert from "../ui/FormAlert.tsx";
@@ -10,10 +10,12 @@ type Props = {
   isSelected: boolean;
   /** Saves the new value; errors are shown under the switch. */
   onToggle: (value: boolean) => Promise<void>;
+  /** Extra settings shown under the switch. */
+  children?: ReactNode;
 };
 
 /** Super Admin: a card with one on/off switch for a company feature. */
-export default function FeatureSwitchPanel({ title, description, label, isSelected, onToggle }: Props) {
+export default function FeatureSwitchPanel({ title, description, label, isSelected, onToggle, children }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,6 +50,7 @@ export default function FeatureSwitchPanel({ title, description, label, isSelect
           <FormAlert status="danger">{error}</FormAlert>
         </div>
       )}
+      {children}
     </section>
   );
 }

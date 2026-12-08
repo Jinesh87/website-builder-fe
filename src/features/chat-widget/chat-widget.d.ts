@@ -2,7 +2,8 @@
 
 export type ChatWidgetAppearance = {
   launcherStyle: "bubble" | "pill" | "bar" | "minimal";
-  position: "right" | "left";
+  /** Bottom corner ("right"/"left") or halfway down that edge ("middle-right"/"middle-left"). */
+  position: "right" | "left" | "middle-right" | "middle-left";
   primaryColor: string;
   buttonLabel: string;
   subtitle: string;

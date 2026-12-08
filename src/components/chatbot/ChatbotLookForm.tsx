@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Button, Label, Switch } from "@heroui/react";
 import { ImagePlus, MessageCircle, Plus, X } from "lucide-react";
 import { CHATBOT_LIMITS, type ChatbotSettings } from "../../api/chatbot.ts";
-import { CHATBOT_EXTRAS_ENABLED } from "../../config/features.ts";
 import type { ChatWidgetAppearance } from "../../features/chat-widget/chat-widget.js";
 import MediaPickerDialog from "../media/MediaPickerDialog.tsx";
 import TextInput from "../ui/TextInput.tsx";
@@ -23,7 +22,14 @@ type Props = {
   websiteId: string;
 };
 
-/** Launcher style, colour, corner, avatar, labels and suggested questions. */
+const POSITIONS: { id: ChatWidgetAppearance["position"]; label: string }[] = [
+  { id: "left", label: "Bottom left" },
+  { id: "right", label: "Bottom right" },
+  { id: "middle-left", label: "Middle left" },
+  { id: "middle-right", label: "Middle right" },
+];
+
+/** Launcher style, colour, position, avatar, labels and suggested questions. */
 export default function ChatbotLookForm({ value, onChange, clientId, websiteId }: Props) {
   const look = value.appearance;
   const [picking, setPicking] = useState(false);
@@ -83,16 +89,16 @@ export default function ChatbotLookForm({ value, onChange, clientId, websiteId }
           </div>
         </div>
         <div>
-          <span className="mb-1 block text-sm font-medium text-ink">Corner</span>
-          <div className="flex gap-2">
-            {(["left", "right"] as const).map((position) => (
+          <span className="mb-1 block text-sm font-medium text-ink">Position</span>
+          <div className="flex flex-wrap gap-2">
+            {POSITIONS.map(({ id, label }) => (
               <Button
-                key={position}
+                key={id}
                 size="sm"
-                variant={look.position === position ? "primary" : "outline"}
-                onPress={() => set({ position })}
+                variant={look.position === id ? "primary" : "outline"}
+                onPress={() => set({ position: id })}
               >
-                Bottom {position}
+                {label}
               </Button>
             ))}
           </div>
@@ -104,74 +110,70 @@ export default function ChatbotLookForm({ value, onChange, clientId, websiteId }
         <TextInput label="Subtitle" name="subtitle" value={look.subtitle} onChange={(subtitle) => set({ subtitle })} />
       </div>
 
-      {CHATBOT_EXTRAS_ENABLED && (
-        <>
-          <div>
-            <span className="mb-1 block text-sm font-medium text-ink">Assistant photo</span>
-            <div className="flex items-center gap-3">
-              <span className="flex size-12 items-center justify-center overflow-hidden rounded-full border border-line bg-canvas">
-                {look.avatarUrl ? (
-                  <img src={look.avatarUrl} alt="" className="size-full object-cover" />
-                ) : (
-                  <MessageCircle className="size-5 text-ink-muted" aria-hidden />
-                )}
-              </span>
-              <Button size="sm" variant="outline" onPress={() => setPicking(true)}>
-                <ImagePlus className="size-4" aria-hidden />
-                {look.avatarUrl ? "Change" : "Choose photo"}
+      <div>
+        <span className="mb-1 block text-sm font-medium text-ink">Assistant photo</span>
+        <div className="flex items-center gap-3">
+          <span className="flex size-12 items-center justify-center overflow-hidden rounded-full border border-line bg-canvas">
+            {look.avatarUrl ? (
+              <img src={look.avatarUrl} alt="" className="size-full object-cover" />
+            ) : (
+              <MessageCircle className="size-5 text-ink-muted" aria-hidden />
+            )}
+          </span>
+          <Button size="sm" variant="outline" onPress={() => setPicking(true)}>
+            <ImagePlus className="size-4" aria-hidden />
+            {look.avatarUrl ? "Change" : "Choose photo"}
+          </Button>
+          {look.avatarUrl && (
+            <Button size="sm" variant="ghost" onPress={() => set({ avatarUrl: "" })}>
+              Remove
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <fieldset>
+        <legend className="mb-1 text-sm font-medium text-ink">Suggested questions</legend>
+        <p className="mb-2 text-xs text-ink-muted">Shown as buttons before the visitor types. Up to {CHATBOT_LIMITS.suggestions}.</p>
+        <div className="space-y-2">
+          {look.suggestions.map((text, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <input
+                value={text}
+                maxLength={80}
+                onChange={(event) => setSuggestion(index, event.target.value)}
+                placeholder="e.g. What are your opening hours?"
+                aria-label={`Suggested question ${index + 1}`}
+                className="h-9 flex-1 rounded-lg border border-ed-border bg-surface px-3 text-sm text-ink focus:border-ed-accent focus:outline-none focus:ring-2 focus:ring-ed-accent/15"
+              />
+              <Button
+                size="sm"
+                variant="ghost"
+                isIconOnly
+                aria-label="Remove question"
+                onPress={() => set({ suggestions: look.suggestions.filter((_, at) => at !== index) })}
+              >
+                <X className="size-4" aria-hidden />
               </Button>
-              {look.avatarUrl && (
-                <Button size="sm" variant="ghost" onPress={() => set({ avatarUrl: "" })}>
-                  Remove
-                </Button>
-              )}
             </div>
-          </div>
+          ))}
+          {look.suggestions.length < CHATBOT_LIMITS.suggestions && (
+            <Button size="sm" variant="outline" onPress={() => set({ suggestions: [...look.suggestions, ""] })}>
+              <Plus className="size-4" aria-hidden />
+              Add question
+            </Button>
+          )}
+        </div>
+      </fieldset>
 
-          <fieldset>
-            <legend className="mb-1 text-sm font-medium text-ink">Suggested questions</legend>
-            <p className="mb-2 text-xs text-ink-muted">Shown as buttons before the visitor types. Up to {CHATBOT_LIMITS.suggestions}.</p>
-            <div className="space-y-2">
-              {look.suggestions.map((text, index) => (
-                <div key={index} className="flex items-center gap-2">
-                  <input
-                    value={text}
-                    maxLength={80}
-                    onChange={(event) => setSuggestion(index, event.target.value)}
-                    placeholder="e.g. What are your opening hours?"
-                    aria-label={`Suggested question ${index + 1}`}
-                    className="h-9 flex-1 rounded-lg border border-ed-border bg-surface px-3 text-sm text-ink focus:border-ed-accent focus:outline-none focus:ring-2 focus:ring-ed-accent/15"
-                  />
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    isIconOnly
-                    aria-label="Remove question"
-                    onPress={() => set({ suggestions: look.suggestions.filter((_, at) => at !== index) })}
-                  >
-                    <X className="size-4" aria-hidden />
-                  </Button>
-                </div>
-              ))}
-              {look.suggestions.length < CHATBOT_LIMITS.suggestions && (
-                <Button size="sm" variant="outline" onPress={() => set({ suggestions: [...look.suggestions, ""] })}>
-                  <Plus className="size-4" aria-hidden />
-                  Add question
-                </Button>
-              )}
-            </div>
-          </fieldset>
-
-          <Switch isSelected={look.hideOnMobile} onChange={(hideOnMobile) => set({ hideOnMobile })}>
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-              <Label className="text-sm text-ink">Hide on phones</Label>
-            </Switch.Content>
-          </Switch>
-        </>
-      )}
+      <Switch isSelected={look.hideOnMobile} onChange={(hideOnMobile) => set({ hideOnMobile })}>
+        <Switch.Content>
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          <Label className="text-sm text-ink">Hide on phones</Label>
+        </Switch.Content>
+      </Switch>
 
       {picking && (
         <MediaPickerDialog
