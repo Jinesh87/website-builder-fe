@@ -37,6 +37,7 @@ import { ShopCatalogProvider } from "./shop-catalog.tsx";
 import { SHOP_NAV_AUTH_SCRIPT, SHOP_TRACK_SCRIPT } from "./shop-auth.ts";
 import { SHOP_DELIVERY_BANNER_SCRIPT } from "./shop-delivery-banner.ts";
 import { SHOP_DESIGN_HOOKS_SCRIPT } from "./shop-design-hooks.ts";
+import { APPOINTMENT_BOOKINGS_ENABLED } from "../config/features.ts";
 import { useStaticRender } from "./render-mode.tsx";
 import { SITE_CSS } from "./styles.ts";
 import { themeToCssVars } from "./theme.ts";
@@ -131,7 +132,7 @@ type SiteFrameProps = {
 export function SiteFrame({ theme, header, footer, children, shopWebsiteId, allowGuestCheckout, navAuthScript }: SiteFrameProps) {
   const classes = ["wb-site", `wb-buttons-${theme.buttonStyle}`, `wb-cards-${theme.cardStyle}`].join(" ");
   // Appointment websites have no shop: no order tracking or delivery banner.
-  const appointmentsSite = Boolean(useShopCatalog()?.appointments);
+  const appointmentsSite = APPOINTMENT_BOOKINGS_ENABLED && Boolean(useShopCatalog()?.appointments);
   return (
     <VideoModalProvider>
       <div

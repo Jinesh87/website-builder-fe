@@ -21,6 +21,7 @@ import {
 } from "../shop-auth.ts";
 import { SHOP_WA_OFFERS_SCRIPT, WhatsAppOffersOptIn } from "../shop-whatsapp-offers.tsx";
 import { APPOINTMENTS_SCRIPT, AppointmentsBox } from "../appointments-widget.tsx";
+import { APPOINTMENT_BOOKINGS_ENABLED } from "../../config/features.ts";
 import { formatInr, useShopCatalog } from "../shop-catalog.tsx";
 import type { AccountData, AccountOrderDetailVariant, AccountSuccessPopupVariant, AccountVariant, SectionOf } from "../types.ts";
 import { CheckoutDismissedError, openRazorpayCheckout } from "../../utils/razorpay-checkout.ts";
@@ -2207,7 +2208,7 @@ function GuestView({ data, loginHref }: { data: AccountData; loginHref: string }
 export default function AccountSection({ section }: { section: SectionOf<"account"> }) {
   const catalog = useShopCatalog();
   // Appointment websites have no shop: keep the profile and password panels only.
-  const appointments = Boolean(catalog?.live && catalog.appointments);
+  const appointments = APPOINTMENT_BOOKINGS_ENABLED && Boolean(catalog?.live && catalog.appointments);
   const data = appointments
     ? { ...section.data, showOrders: false, showCart: false, showWishlist: false, showAddresses: false }
     : section.data;

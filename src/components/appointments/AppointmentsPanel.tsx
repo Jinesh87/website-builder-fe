@@ -8,6 +8,7 @@ import AppointmentSlotList from "./AppointmentSlotList.tsx";
 import AppointmentSlotPlanner from "./AppointmentSlotPlanner.tsx";
 import AppointmentBookings from "./AppointmentBookings.tsx";
 import AppointmentRules from "./AppointmentRules.tsx";
+import { APPOINTMENT_BOOKINGS_ENABLED } from "../../config/features.ts";
 
 type View = "bookings" | "slots" | "settings";
 const VIEWS: { id: View; label: string }[] = [
@@ -29,7 +30,9 @@ export default function AppointmentsPanel({
   const [slots, setSlots] = useState<AppointmentSlot[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [view, setView] = useState<View>("bookings");
+  const [chosen, setView] = useState<View>("bookings");
+  // Bookings are hidden until release (APPOINTMENT_BOOKINGS_ENABLED): only Time slots show.
+  const view: View = APPOINTMENT_BOOKINGS_ENABLED ? chosen : "slots";
 
   const load = useCallback(async () => {
     if (!website.appointmentsEnabled) return;
@@ -91,7 +94,7 @@ export default function AppointmentsPanel({
         )}
       </section>
 
-      {on && (
+      {on && APPOINTMENT_BOOKINGS_ENABLED && (
         <div role="tablist" aria-label="Appointments" className="flex gap-1 rounded-lg border border-line bg-surface p-1">
           {VIEWS.map((item) => (
             <button key={item.id} type="button" role="tab" aria-selected={view === item.id} onClick={() => setView(item.id)}
