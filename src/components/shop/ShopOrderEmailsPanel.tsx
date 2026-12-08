@@ -261,7 +261,8 @@ export default function ShopOrderEmailsPanel({
   async function uploadLogo(files: FileList | null) {
     if (!files?.[0] || !designDraft) return;
     const raw = files[0];
-    const problem = uploadProblem(raw, "IMAGE");
+    // Gmail and Outlook don't show SVG images, so the email logo must be a photo format.
+    const problem = raw.type === "image/svg+xml" ? "Emails can't show SVG logos. Upload the logo as PNG or JPG." : uploadProblem(raw, "IMAGE");
     if (problem) {
       setError(problem);
       return;
@@ -442,7 +443,7 @@ export default function ShopOrderEmailsPanel({
                 <input
                   ref={fileRef}
                   type="file"
-                  accept={ACCEPT_BY_KIND.IMAGE}
+                  accept={ACCEPT_BY_KIND.IMAGE.replace(",image/svg+xml", "")}
                   className="hidden"
                   onChange={(event) => void uploadLogo(event.target.files)}
                 />

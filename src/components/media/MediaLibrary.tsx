@@ -187,8 +187,8 @@ export default function MediaLibrary({ clientId, requiresClient = false, website
     if (!canManage) return;
     const chosen = [...list];
     const [single] = chosen;
-    // Animated GIFs can't be used as a source for AI variations, so they upload directly.
-    if (chosen.length === 1 && kindOfFile(single) === "IMAGE" && single.type !== "image/gif" && !uploadProblem(single, onlyKind)) {
+    // Animated GIFs and SVGs can't be used as a source for AI variations, so they upload directly.
+    if (chosen.length === 1 && kindOfFile(single) === "IMAGE" && single.type !== "image/gif" && single.type !== "image/svg+xml" &&!uploadProblem(single, onlyKind)) {
       setPendingImage(single);
       return;
     }
