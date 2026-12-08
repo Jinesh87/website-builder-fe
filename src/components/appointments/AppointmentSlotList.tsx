@@ -47,9 +47,19 @@ export default function AppointmentSlotList({
     void run(() => api.setCapacity(slot.id, capacity));
   }
 
+  /** Deletes slots; ones people have booked are kept (cancel those bookings first). */
+  function removeSlots(ids: string[]) {
+    void run(async () => {
+      const result = await api.remove(ids);
+      if (result.skippedBooked) {
+        window.alert(`${result.skippedBooked} booked ${result.skippedBooked === 1 ? "slot was" : "slots were"} kept. Cancel those bookings in Bookings first.`);
+      }
+    });
+  }
+
   function removeDay(date: string, daySlots: AppointmentSlot[]) {
     if (!window.confirm(`Delete all ${daySlots.length} slots on ${formatDay(date)}?`)) return;
-    void run(() => api.remove(daySlots.map((slot) => slot.id)));
+    removeSlots(daySlots.map((slot) => slot.id));
   }
 
   return (
@@ -84,10 +94,13 @@ export default function AppointmentSlotList({
                   <li key={slot.id} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm">
                     <span className="flex-1 text-ink">
                       {formatTime(slot.startTime)} – {formatTime(slot.endTime)}
+                      {slot.booked > 0 && (
+                        <span className="ml-2 rounded-full bg-brand/10 px-2 py-0.5 text-xs font-medium text-brand">{slot.booked} booked</span>
+                      )}
                     </span>
                     <input
                       type="number"
-                      min={1}
+                      min={Math.max(1, slot.booked)}
                       max={500}
                       aria-label={`People for ${formatTime(slot.startTime)}`}
                       title="People per slot"
@@ -101,7 +114,7 @@ export default function AppointmentSlotList({
                       type="button"
                       aria-label={`Delete ${formatTime(slot.startTime)} slot`}
                       disabled={busy}
-                      onClick={() => void run(() => api.remove([slot.id]))}
+                      onClick={() => removeSlots([slot.id])}
                       className="rounded-md p-1 text-ink-muted hover:bg-danger/10 hover:text-danger"
                     >
                       <X className="size-4" aria-hidden />

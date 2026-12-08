@@ -11,6 +11,8 @@ export type AppointmentSlot = {
   startTime: string;
   endTime: string;
   capacity: number;
+  /** Pending or confirmed bookings in this slot. */
+  booked: number;
 };
 
 export type AppointmentSlotPlan = {
@@ -38,6 +40,6 @@ export function appointmentSlotsApi(websiteId: string) {
     create: (plan: AppointmentSlotPlan) => request<CreateSlotsResult>(base, { method: "POST", body: plan }),
     setCapacity: (slotId: string, capacity: number) =>
       request<{ slot: AppointmentSlot }>(`${base}/${slotId}`, { method: "PATCH", body: { capacity } }).then((data) => data.slot),
-    remove: (ids: string[]) => request<{ deleted: number }>(`${base}/delete`, { method: "POST", body: { ids } }),
+    remove: (ids: string[]) => request<{ deleted: number; skippedBooked: number }>(`${base}/delete`, { method: "POST", body: { ids } }),
   };
 }

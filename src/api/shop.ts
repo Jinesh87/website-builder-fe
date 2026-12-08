@@ -325,6 +325,8 @@ export type ShopOrderItem = {
   unitPricePaise: number;
   quantity: number;
   lineTotalPaise: number;
+  /** Buyer's note on the line, e.g. pooja booking details (devotee name, star, date). */
+  note?: string;
 };
 
 export type ShopOrderTimelineEvent = {

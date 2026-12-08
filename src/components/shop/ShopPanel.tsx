@@ -29,6 +29,10 @@ import ProductForm from "./product-form/ProductForm.tsx";
 import ProductImportModal from "./ProductImportModal.tsx";
 import { blankProduct, draftFromProduct, type ProductDraft } from "./product-form/product-draft.ts";
 import FormAlert from "../ui/FormAlert.tsx";
+import TempleSchedulePanel from "../temple/TempleSchedulePanel.tsx";
+import TempleFestivalsPanel from "../temple/TempleFestivalsPanel.tsx";
+import TempleProgrammesPanel from "../temple/TempleProgrammesPanel.tsx";
+import { TEMPLE_GROUPS } from "../../api/temple-content.ts";
 import { variantOptions, variantPhotos } from "./product-variants.ts";
 
 function coverUrl(product: ShopProduct): string | null {
@@ -58,11 +62,18 @@ type ShopSection =
   | "delivery"
   | "razorpay"
   | "razorpay-logs"
-  | "whatsapp";
+  | "whatsapp"
+  | "temple-schedule"
+  | "temple-festivals"
+  | "temple-programmes";
 
 const SHOP_SECTIONS: { id: ShopSection; label: string }[] = [
   { id: "category", label: "Category" },
   { id: "settings", label: "Shop settings" },
+  // Temple template sites only (see shopSectionsFor).
+  { id: "temple-schedule", label: "Temple schedule" },
+  { id: "temple-festivals", label: "Festivals" },
+  { id: "temple-programmes", label: "Community programmes" },
   { id: "products", label: "Products" },
   { id: "customers", label: "Customers" },
   { id: "orders", label: "Orders" },
@@ -78,6 +89,13 @@ const SHOP_SECTIONS: { id: ShopSection; label: string }[] = [
   { id: "whatsapp", label: "WhatsApp offers" },
 ];
 
+const isTempleSection = (id: string) => id.startsWith("temple-");
+
+/** The Shop tabs for this website: temple sites also get Temple schedule, Festivals and Community programmes. */
+function shopSectionsFor(hasTempleSchedule: boolean) {
+  return SHOP_SECTIONS.filter((section) => !isTempleSection(section.id) || hasTempleSchedule);
+}
+
 const SHOP_SECTION_IDS = new Set<string>(SHOP_SECTIONS.map((section) => section.id));
 
 function defaultShopSection(shopEnabled: boolean): ShopSection {
@@ -85,9 +103,10 @@ function defaultShopSection(shopEnabled: boolean): ShopSection {
 }
 
 /** Sections that work before the shop is switched on; the rest open Shop settings until then. */
-const SECTIONS_WITHOUT_SHOP = new Set<string>(["settings", "razorpay"]);
+const SECTIONS_WITHOUT_SHOP = new Set<string>(["settings", "razorpay", "temple-schedule", "temple-festivals", "temple-programmes"]);
 
-function parseShopSection(raw: string | null, shopEnabled: boolean): ShopSection {
+function parseShopSection(raw: string | null, shopEnabled: boolean, hasTempleSchedule = false): ShopSection {
+  if (raw && isTempleSection(raw) && !hasTempleSchedule) return defaultShopSection(shopEnabled);
   if (raw && SHOP_SECTION_IDS.has(raw) && (shopEnabled || SECTIONS_WITHOUT_SHOP.has(raw))) return raw as ShopSection;
   return defaultShopSection(shopEnabled);
 }
@@ -106,7 +125,7 @@ export default function ShopPanel({
   onChange: (website: WebsiteDetail) => void;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const section = parseShopSection(searchParams.get("section"), website.shopEnabled);
+  const section = parseShopSection(searchParams.get("section"), website.shopEnabled, website.hasTempleSchedule);
 
   function setSection(next: ShopSection) {
     setSearchParams(
@@ -253,7 +272,7 @@ export default function ShopPanel({
   return (
     <div className="space-y-4">
       <div role="tablist" aria-label="Shop" className="flex gap-1 overflow-x-auto border-b border-line">
-        {SHOP_SECTIONS.map(({ id, label }) => {
+        {shopSectionsFor(website.hasTempleSchedule).map(({ id, label }) => {
           const active = section === id;
           return (
             <button
@@ -540,6 +559,9 @@ export default function ShopPanel({
       )}
 
       {section === "razorpay" && <ShopRazorpayPanel websiteId={website.id} />}
+      {section === "temple-schedule" && website.hasTempleSchedule && <TempleSchedulePanel website={website} />}
+      {section === "temple-festivals" && website.hasTempleSchedule && <TempleFestivalsPanel website={website} />}
+      {section === "temple-programmes" && website.hasTempleSchedule && <TempleProgrammesPanel website={website} />}
       {section === "razorpay-logs" && website.shopEnabled && <ShopPaymentLogsPanel websiteId={website.id} />}
 
       {(section === "category" ||
@@ -598,6 +620,7 @@ export default function ShopPanel({
           shopGstPercent={website.shopGstPercent ?? 0}
           shopPriceIncludesGst={website.shopPriceIncludesGst !== false}
           templateExtras={website.shopDeliveryOptions === true}
+          templeGroups={website.hasTempleSchedule}
         />
       )}
     </div>
@@ -612,6 +635,7 @@ function ShopCatalog({
   shopGstPercent,
   shopPriceIncludesGst,
   templateExtras,
+  templeGroups,
 }: {
   websiteId: string;
   clientId: string;
@@ -621,6 +645,8 @@ function ShopCatalog({
   shopPriceIncludesGst: boolean;
   /** ARA-type shops: category group / note / photo and the Veg / Non-veg field. */
   templateExtras: boolean;
+  /** Temple Connect: the three fixed groups (Poojas & Seva / Temple store / Donations) that feed its pages. */
+  templeGroups: boolean;
 }) {
   const [categories, setCategories] = useState<ShopCategory[] | null>(null);
   const [products, setProducts] = useState<ShopProduct[] | null>(null);
@@ -632,6 +658,7 @@ function ShopCatalog({
   const [pageSize, setPageSize] = useState(20);
   const [total, setTotal] = useState(0);
   const [categoryName, setCategoryName] = useState("");
+  const [categoryGroup, setCategoryGroup] = useState("");
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const [savingCategory, setSavingCategory] = useState(false);
   const [draft, setDraft] = useState<ProductDraft | null>(null);
@@ -691,7 +718,8 @@ function ShopCatalog({
     setSavingCategory(true);
     setCategoryError(null);
     try {
-      const created = await shopApi.createCategory(websiteId, name);
+      let created = await shopApi.createCategory(websiteId, name);
+      if (categoryGroup) created = await shopApi.updateCategory(websiteId, created.id, { name: created.name, group: categoryGroup });
       setCategories((current) => [...(current ?? []), created].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name)));
       setCategoryName("");
     } catch (err) {
@@ -727,6 +755,11 @@ function ShopCatalog({
     );
   }
 
+  const fixedGroups = templeGroups ? TEMPLE_GROUPS.map((group) => group.name) : null;
+  const categoryGroups = fixedGroups ?? [...new Set(categories.map((item) => item.group?.trim()).filter((group): group is string => Boolean(group)))];
+  // Shops whose categories already use groups (Temple Connect: Poojas & Seva / Temple store / Donations) edit them too.
+  const showGroups = templateExtras || categoryGroups.length > 0;
+
   return (
     <div>
       {importing && (
@@ -743,7 +776,7 @@ function ShopCatalog({
           Optional — products can also be created without a category. Edit a category to set its group, photo and order;
           templates like ARA Shops build their category tiles and menu from these.
         </p>
-        <div className="mt-4 flex max-w-md gap-2">
+        <div className="mt-4 flex max-w-xl gap-2">
           <input
             value={categoryName}
             onChange={(event) => setCategoryName(event.target.value)}
@@ -757,12 +790,43 @@ function ShopCatalog({
             aria-label="New category"
             className="h-9 min-w-0 flex-1 rounded-lg border border-ed-border bg-surface px-3 text-sm text-ink"
           />
+          {categoryGroups.length > 0 && (
+            <select
+              value={categoryGroup}
+              onChange={(event) => setCategoryGroup(event.target.value)}
+              aria-label="Group of the new category"
+              className="h-9 rounded-lg border border-ed-border bg-surface px-2 text-sm text-ink"
+            >
+              <option value="">No group</option>
+              {categoryGroups.map((group) => (
+                <option key={group} value={group}>
+                  {group}
+                </option>
+              ))}
+            </select>
+          )}
           <Button size="sm" variant="outline" onPress={addCategory} isPending={savingCategory} aria-label="Add category">
             <Plus className="size-4" aria-hidden />
           </Button>
         </div>
         {categoryError && <p className="mt-2 text-xs text-ed-danger">{categoryError}</p>}
-        {templateExtras && <CategoryGroupsBar websiteId={websiteId} categories={categories} onChange={setCategories} />}
+        {fixedGroups && (
+          <div className="mt-4 rounded-lg border border-line bg-canvas p-3 text-xs text-ink">
+            <p className="font-medium">Where a category shows on the temple site depends on its group:</p>
+            <ul className="mt-1.5 space-y-0.5">
+              {TEMPLE_GROUPS.map((group) => (
+                <li key={group.name}>
+                  <b>{group.name}</b> → {group.page}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1.5 text-ink-muted">
+              Rename or add categories freely; each one becomes a filter chip on its page. The three groups are fixed
+              because the pages read them (renaming a page or menu in Edit site does not affect this).
+            </p>
+          </div>
+        )}
+        {showGroups && <CategoryGroupsBar websiteId={websiteId} categories={categories} onChange={setCategories} />}
         <ul className="mt-4 space-y-1">
           {categories.length === 0 && <li className="text-sm text-ink-muted">No categories yet.</li>}
           {categories.map((category) => (
@@ -771,8 +835,10 @@ function ShopCatalog({
               websiteId={websiteId}
               clientId={clientId}
               category={category}
-              groups={[...new Set(categories.map((item) => item.group).filter((group): group is string => Boolean(group)))]}
+              groups={categoryGroups}
               displayOptions={templateExtras}
+              showGroup={showGroups}
+              fixedGroups={fixedGroups}
               onSaved={(saved) =>
                 setCategories((current) => (current ?? []).map((item) => (item.id === saved.id ? saved : item)).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name)))
               }

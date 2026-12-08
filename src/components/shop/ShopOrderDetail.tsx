@@ -401,6 +401,7 @@ export default function ShopOrderDetail({
                     <p className="text-xs text-ink-muted">
                       {item.variantName} · Qty {item.quantity}
                     </p>
+                    {item.note && <p className="mt-0.5 text-xs text-ink">{item.note}</p>}
                   </div>
                   <p className="font-medium tabular-nums text-ink">{formatInr(item.lineTotalPaise)}</p>
                 </li>

@@ -66,6 +66,8 @@ export type ShopOrderDetail = ShopOrderSummary & {
     unitPricePaise: number;
     quantity: number;
     lineTotalPaise: number;
+    /** Buyer's note on the line, e.g. pooja booking details. */
+    note?: string;
   }[];
   timeline: ShopOrderTimelineEvent[];
   failureReason: string | null;
@@ -107,6 +109,8 @@ export type ShopCartItemSummary = {
   imageUrl?: string;
   /** True when the variant has no stock; checkout refuses the cart until it's restocked or removed. */
   outOfStock?: boolean;
+  /** Buyer's note on the line, e.g. devotee name, birth star and date for a pooja. */
+  note?: string;
 };
 
 export type ShopWishlistItemSummary = {
@@ -993,6 +997,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
         var main=el("div","wb-acct-row-main");
         main.appendChild(el("strong","",String(item.productName||"Item")));
         main.appendChild(el("span","wb-acct-row-sub",(item.variantName?String(item.variantName)+" · ":"")+"Qty "+qty));
+        if(item.note) main.appendChild(el("span","wb-acct-row-sub wb-acct-row-note",String(item.note)));
         if(item.outOfStock) main.appendChild(el("span","wb-acct-row-stock is-out","Out of stock"));
         row.appendChild(main);
         row.appendChild(el("strong","wb-acct-row-amount",money(line)));
@@ -1440,7 +1445,7 @@ ${SHOP_ADDRESS_MAP_JS}
         modal.className="wb-acct-order-modal";
         modal.setAttribute("data-wb-account-order-modal","");
         var items=(order.items||[]).map(function(item){
-          return '<div class="wb-acct-order-item"><div><strong>'+String(item.productName||"Item")+"</strong><span> · "+String(item.variantName||"")+" · Qty "+String(item.quantity||1)+'</span></div><strong>'+money(item.lineTotalPaise)+"</strong></div>";
+          return '<div class="wb-acct-order-item"><div><strong>'+String(item.productName||"Item")+"</strong><span> · "+String(item.variantName||"")+" · Qty "+String(item.quantity||1)+'</span>'+(item.note?'<span class="wb-acct-order-note"> · '+wbDeliveryEsc(item.note)+'</span>':"")+'</div><strong>'+money(item.lineTotalPaise)+"</strong></div>";
         }).join("")+wbOrderExtraLines(order).map(function(line){
           return '<div class="wb-acct-order-item"><div><strong>'+wbDeliveryEsc(line.label)+"</strong></div><strong>"+wbDeliveryEsc(line.amount)+"</strong></div>";
         }).join("");
@@ -4353,6 +4358,7 @@ ${SHOP_DELIVERY_JS}
         '<div class="wb-order-track-item-main">'+
           "<strong>"+esc(item.productName||"Item")+"</strong>"+
           "<span>"+esc(item.variantName||"")+(item.variantName?" · ":"")+"Qty "+esc(item.quantity)+"</span>"+
+          (item.note?"<span>"+esc(item.note)+"</span>":"")+
         "</div>"+
         '<div class="wb-order-track-item-price">'+esc(money(item.lineTotalPaise))+"</div>"+
       "</li>";

@@ -83,4 +83,18 @@ describe("imported hamburger menus", () => {
     click(button);
     expect(nav.classList.contains("open")).toBe(false);
   });
+
+  it("marks the menu link of the current page (live prefix and trailing slash ignored)", () => {
+    window.history.replaceState(null, "", "/live/temple/gallery/");
+    const block = mount(
+      `<header><nav data-wb-nav data-wb-nav-current-class="active"><a href="/live/temple">Home</a><a href="/live/temple/gallery">Gallery</a><a href="/live/temple/shop" aria-current="page">Shop</a></nav></header>`,
+      "",
+    );
+    (window as unknown as { __wbMarkCurrentNav: () => void }).__wbMarkCurrentNav();
+    const link = (text: string) => [...block.querySelectorAll("a")].find((a) => a.textContent === text)!;
+    expect(link("Gallery").getAttribute("aria-current")).toBe("page");
+    expect(link("Gallery").classList.contains("active")).toBe(true);
+    expect(link("Home").hasAttribute("aria-current")).toBe(false);
+    expect(link("Shop").hasAttribute("aria-current")).toBe(false);
+  });
 });

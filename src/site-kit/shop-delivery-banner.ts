@@ -7,7 +7,8 @@
  *   `data-wb-delivery-note` on its sentence: "We deliver three times a day" follows the number of slots;
  * - `data-wb-shop-search` on a search form: submitting it opens /shop?q=…;
  * - `data-wb-cart-summary` on a cart button, with `data-wb-cart-summary-label` ("2 items · ₹378") and
- *   `data-wb-cart-summary-count` inside, filled from the shopper's cart (member or guest);
+ *   `data-wb-cart-summary-count` inside, filled from the shopper's cart (member or guest; hidden at 0 unless it
+ *   also has `data-wb-cart-summary-show-zero`);
  * - `data-wb-category-groups` on a block of category tiles (`<section><div class="sec-h"><h2/><a/></div>
  *   <div class="tiles"><a class="tile"><img/><b/><small/></a></div></section>`) and `data-wb-category-menu` on a
  *   category menu row: both are rebuilt from Shop → Category (group, order, photo, note) once the shop has grouped
@@ -264,8 +265,9 @@ export const SHOP_DELIVERY_BANNER_SCRIPT = `(function(){
         });
         node.querySelectorAll("[data-wb-cart-summary-count]").forEach(function(badge){
           badge.textContent=String(count);
-          badge.hidden=count<=0;
-          badge.style.display=count>0?"":"none";
+          var show=count>0||badge.hasAttribute("data-wb-cart-summary-show-zero");
+          badge.hidden=!show;
+          badge.style.display=show?"":"none";
         });
         node.setAttribute("aria-label", count>0?("Cart: "+count+(count===1?" item, ":" items, ")+money(total)):"Cart");
       });
