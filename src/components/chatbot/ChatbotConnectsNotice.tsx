@@ -1,11 +1,11 @@
-import { Coins } from "lucide-react";
+import { Coins, KeyRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { ChatbotOverview } from "../../api/chatbot.ts";
 import { formatConnects } from "../../api/wallet.ts";
 import { useAuth } from "../../auth/auth-context.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 
-/** Tells the owner the chatbot runs on connects, and warns when there aren't enough to run it. */
+/** Tells the owner the chatbot runs on connects (or their own OpenAI key), and warns when there aren't enough connects. */
 export default function ChatbotConnectsNotice({ connects }: { connects: ChatbotOverview["connects"] }) {
   const { user } = useAuth();
   const isAdmin = user?.role === "SUPER_ADMIN";
@@ -16,6 +16,18 @@ export default function ChatbotConnectsNotice({ connects }: { connects: ChatbotO
       Buy connects
     </Link>
   );
+
+  if (connects.ownKey) {
+    return (
+      <div className="flex items-start gap-3 rounded-lg border border-line bg-canvas px-4 py-3 text-sm text-ink-body">
+        <KeyRound className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
+        <p className="min-w-0 flex-1">
+          The AI chatbot uses {isAdmin ? "this company's" : "your"} own OpenAI key, so it doesn't use connects. OpenAI
+          bills {isAdmin ? "the company" : "you"} directly for visitor replies and for learning the website.
+        </p>
+      </div>
+    );
+  }
 
   if (!connects.enough) {
     const needed = connects.minimum > 0 ? ` You need at least ${formatConnects(connects.minimum)} to use AI.` : "";

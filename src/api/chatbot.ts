@@ -33,7 +33,8 @@ export type ChatbotOverview = {
   };
   usage: { today: number; limit: number };
   /** The company's connects; `enough` is false when AI is blocked (chat paused, knowledge can't update). */
-  connects: { balance: number; minimum: number; enough: boolean };
+  /** `ownKey`: AI runs on the company's own OpenAI key, so no connects are used. */
+  connects: { balance: number; minimum: number; enough: boolean; ownKey: boolean };
 };
 
 export type ChatbotSessionSummary = {

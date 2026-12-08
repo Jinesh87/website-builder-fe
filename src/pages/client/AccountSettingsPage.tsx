@@ -8,6 +8,7 @@ import { ApiError, errorMessage } from "../../api/http.ts";
 import { useAuth } from "../../auth/auth-context.ts";
 import { PASSWORD_HINT, validatePassword } from "../../auth/validation.ts";
 import ContactDetailsSection from "../../components/account/ContactDetailsSection.tsx";
+import OwnAiKeySection from "../../components/account/OwnAiKeySection.tsx";
 import AiModelPicker from "../../components/ai/AiModelPicker.tsx";
 import AiSparklesIcon from "../../components/icons/AiSparklesIcon.tsx";
 import PageHeader from "../../components/app/PageHeader.tsx";
@@ -263,6 +264,7 @@ export default function AccountSettingsPage() {
               </div>
             </section>
           )}
+          <OwnAiKeySection />
         </>
       )}
 
