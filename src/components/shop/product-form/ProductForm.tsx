@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Button, toast } from "@heroui/react";
 import { Layers, Plus } from "lucide-react";
-import { errorMessage } from "../../../api/http.ts";
+import { ApiError, errorMessage, type FieldIssue } from "../../../api/http.ts";
 import { shopApi, type ShopCategory, type ShopProduct } from "../../../api/shop.ts";
 import CommonModal from "../../ui/CommonModal.tsx";
 import ConfirmDialog from "../../ui/ConfirmDialog.tsx";
@@ -136,7 +136,11 @@ export default function ProductForm({
       onSaved(product, draft.originalCategoryId);
       toast.success(draft.id ? "Product saved" : "Product created", { description: product.name });
     } catch (err) {
-      showError(errorMessage(err));
+      // "Validation failed" alone doesn't say what to fix, so show the server's first reason.
+      const reason = err instanceof ApiError && err.code === "VALIDATION_ERROR" && Array.isArray(err.details)
+        ? (err.details as FieldIssue[])[0]?.message
+        : undefined;
+      showError(reason ?? errorMessage(err));
     } finally {
       setSaving(false);
     }
