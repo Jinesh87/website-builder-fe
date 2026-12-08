@@ -1,0 +1,8 @@
+<svg viewBox="0 0 600 320" xmlns="http://www.w3.org/2000/svg">
+   <rect width="600" height="320" fill="#eef0e2" style="fill:#e9ecdc"></rect>
+   <path d="M0 220 C150 200 260 260 600 180" stroke="#9cb4d6" stroke-width="22" fill="none"></path>
+   <path d="M60 0 L180 320 M0 90 H600 M420 0 L360 320" stroke="#fff" stroke-width="10"></path>
+   <path d="M60 0 L180 320 M0 90 H600 M420 0 L360 320" stroke="#d6c9a8" stroke-width="2"></path>
+   <circle cx="300" cy="140" r="34" fill="#6a1220" opacity=".15"></circle><path d="M300 162c-14-18-22-28-22-40a22 22 0 0 1 44 0c0 12-8 22-22 40z" fill="#7a1526"></path><circle cx="300" cy="122" r="8" fill="#f1cf7e"></circle>
+   <text x="326" y="128" font-family="Marcellus,serif" font-size="18" fill="#2a1712">Temple</text>
+  </svg>
