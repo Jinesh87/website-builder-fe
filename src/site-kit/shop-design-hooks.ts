@@ -23,6 +23,25 @@
 export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
   if(window.__wbDesignHooksReady) return;
   window.__wbDesignHooksReady=1;
+  // Temple festivals: pages are cached, so past festivals are dropped and the countdown recounted on every visit.
+  (function(){
+    var now=new Date(), today=now.getFullYear()+"-"+("0"+(now.getMonth()+1)).slice(-2)+"-"+("0"+now.getDate()).slice(-2);
+    document.querySelectorAll("[data-wb-festival-date]").forEach(function(card){ if(card.getAttribute("data-wb-festival-date")<today) card.remove(); });
+    var W=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    var M=["January","February","March","April","May","June","July","August","September","October","November","December"];
+    document.querySelectorAll("[data-wb-festival-next]").forEach(function(box){
+      var list=[]; try{ list=JSON.parse(box.getAttribute("data-wb-festival-upcoming")||"[]"); }catch(e){}
+      var next=list.filter(function(f){ return f.d>=today; })[0];
+      if(!next){ box.hidden=true; return; }
+      var p=next.d.split("-").map(Number), t=today.split("-").map(Number);
+      var days=Math.round((Date.UTC(p[0],p[1]-1,p[2])-Date.UTC(t[0],t[1]-1,t[2]))/864e5);
+      var weekday=W[new Date(Date.UTC(p[0],p[1]-1,p[2])).getUTCDay()];
+      var put=function(mark,value){ box.querySelectorAll("[data-wb-festival-"+mark+"]").forEach(function(n){ n.textContent=value; }); };
+      put("name",next.n); put("desc",next.t); put("days",String(days));
+      put("when",(days===0?"Today":days===1?"day to go":"days to go")+" · "+weekday+", "+p[2]+" "+M[p[1]-1]);
+      box.hidden=false;
+    });
+  })();
   var site=document.querySelector(".wb-site");
   var id=site&&site.getAttribute("data-wb-shop-website");
   if(!id||!document.querySelector("[data-wb-products],[data-wb-booking]")) return;
@@ -107,6 +126,7 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
     var empty=list.parentNode.querySelector("[data-wb-products-empty]");
     var chips=controls("chips"), search=controls("search"), sort=controls("sort");
     var chipProto=chips&&chips.firstElementChild?chips.firstElementChild.cloneNode(true):null;
+    var wanted=new URLSearchParams(window.location.search).get("cat");
     var state={ cat:"All", products:[] };
     function card(product){
       var c=proto.cloneNode(true);
@@ -169,6 +189,8 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
     if(sort) sort.addEventListener("change",draw);
     load(list.getAttribute("data-wb-products-group"),list.getAttribute("data-wb-products-categories"),list.getAttribute("data-wb-products-limit")).then(function(products){
       state.products=products;
+      // ?cat=Festival%20sevas (e.g. a festival's Sponsor button) opens on that category's chip.
+      if(wanted&&chips&&products.some(function(p){ return p.categoryName===wanted; })) state.cat=wanted;
       draw();
     });
   });

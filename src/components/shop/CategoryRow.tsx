@@ -33,6 +33,7 @@ export default function CategoryRow({
   groups,
   displayOptions = true,
   showGroup = displayOptions,
+  fixedGroups = null,
   onSaved,
   onDelete,
 }: {
@@ -45,6 +46,8 @@ export default function CategoryRow({
   displayOptions?: boolean;
   /** The group field and badge; also on for shops whose categories already use groups (e.g. Temple Connect). */
   showGroup?: boolean;
+  /** Groups to pick from instead of typing one (Temple Connect's three page groups). */
+  fixedGroups?: readonly string[] | null;
   onSaved: (category: ShopCategory) => void;
   onDelete: (category: ShopCategory) => void;
 }) {
@@ -184,6 +187,16 @@ export default function CategoryRow({
             {showGroup && (
             <label className="grid gap-1 text-xs font-medium text-ink">
               {displayOptions ? "Group on the site (e.g. Fresh meat)" : "Group on the site"}
+              {fixedGroups ? (
+                <select value={draft.group} onChange={(e) => setDraft({ ...draft, group: e.target.value })} className={inputClass}>
+                  <option value="">No group (not shown on the site pages)</option>
+                  {fixedGroups.map((group) => (
+                    <option key={group} value={group}>
+                      {group}
+                    </option>
+                  ))}
+                </select>
+              ) : (
               <input
                 value={draft.group}
                 maxLength={60}
@@ -192,6 +205,7 @@ export default function CategoryRow({
                 onChange={(e) => setDraft({ ...draft, group: e.target.value })}
                 className={inputClass}
               />
+              )}
               <datalist id={listId}>
                 {groups.map((group) => (
                   <option key={group} value={group} />
