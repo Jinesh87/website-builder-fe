@@ -17,6 +17,7 @@ import {
 import PageHeader from "../../components/app/PageHeader.tsx";
 import CommonModal from "../../components/ui/CommonModal.tsx";
 import FormAlert from "../../components/ui/FormAlert.tsx";
+import FreeConnectsCard from "../../components/connects/FreeConnectsCard.tsx";
 import { CheckoutDismissedError, openRazorpayCheckout, openRazorpaySubscriptionCheckout } from "../../utils/razorpay-checkout.ts";
 
 type Feedback = { status: "success" | "danger" | "warning"; message: string } | null;
@@ -32,6 +33,7 @@ const SOURCE_LABELS: Record<WalletTransactionPage["transactions"][number]["sourc
   AI_USAGE: "AI usage",
   ADJUSTMENT: "Adjustment",
   HOSTING: "Hosting",
+  FREE_CONNECTS: "Free connects",
 };
 
 /** Nearest whole pack within the purchase limits, so 101 becomes 100 and 130 becomes 150. */
@@ -222,6 +224,8 @@ export default function ConnectsPage() {
               </div>
             </div>
           </section>
+
+          <FreeConnectsCard items={wallet.freeConnects} />
 
           {pageFeedback && <FormAlert status={pageFeedback.status}>{pageFeedback.message}</FormAlert>}
 

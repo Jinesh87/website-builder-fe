@@ -43,6 +43,7 @@ const SOURCE_OPTIONS: SelectOption<"" | WalletTransaction["source"]>[] = [
   { value: "AI_USAGE", label: "AI usage" },
   { value: "ADJUSTMENT", label: "Adjustments" },
   { value: "HOSTING", label: "Hosting" },
+  { value: "FREE_CONNECTS", label: "Free connects" },
 ];
 
 const TYPE_OPTIONS: SelectOption<"" | WalletTransaction["type"]>[] = [
@@ -63,6 +64,7 @@ const SOURCE_LABELS: Record<WalletTransaction["source"], string> = {
   AI_USAGE: "AI usage",
   ADJUSTMENT: "Adjustment",
   HOSTING: "Hosting",
+  FREE_CONNECTS: "Free connects",
 };
 
 const STATUS_STYLES: Record<PaymentStatus, { label: string; className: string }> = {
