@@ -1106,6 +1106,10 @@ type ImageFieldProps = {
   optional?: boolean;
   dimensionHint?: string;
   hint?: string;
+  /** The image's real space on the page: the preview takes the same shape and fit, so it shows what the site shows. */
+  previewBox?: { width: number; height: number; fit: string };
+  /** Shown right under the Upload / Library buttons (e.g. the size guide of an imported image). */
+  belowActions?: ReactNode;
 };
 
 export function ImageField({
@@ -1115,6 +1119,8 @@ export function ImageField({
   optional = false,
   dimensionHint,
   hint,
+  previewBox,
+  belowActions,
 }: ImageFieldProps) {
   const media = useContext(MediaTargetContext);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -1229,12 +1235,22 @@ export function ImageField({
       {/* Image Thumbnail with Click-to-Lightbox & Action Overlay */}
       {image.url && !urlError && (
         <div className="group/preview relative overflow-hidden rounded-ed border border-ed-border bg-ed-subtle shadow-ed-xs transition">
-          <img
-            src={image.url}
-            alt={image.alt || label}
-            className={`h-28 w-full ${isDataUri || label.toLowerCase().includes("logo") ? "object-contain p-3 bg-white/75" : "object-cover"} transition-transform duration-200 group-hover/preview:scale-105 cursor-pointer`}
-            onClick={() => setLightboxOpen(true)}
-          />
+          {previewBox ? (
+            <img
+              src={image.url}
+              alt={image.alt || label}
+              className="block w-full transition-transform duration-200 group-hover/preview:scale-105 cursor-pointer"
+              style={{ aspectRatio: `${previewBox.width} / ${previewBox.height}`, maxHeight: 260, objectFit: previewBox.fit as React.CSSProperties["objectFit"] }}
+              onClick={() => setLightboxOpen(true)}
+            />
+          ) : (
+            <img
+              src={image.url}
+              alt={image.alt || label}
+              className={`h-28 w-full ${isDataUri || label.toLowerCase().includes("logo") ? "object-contain p-3 bg-white/75" : "object-cover"} transition-transform duration-200 group-hover/preview:scale-105 cursor-pointer`}
+              onClick={() => setLightboxOpen(true)}
+            />
+          )}
 
           {/* Hover overlay with Preview & Quick Remove actions */}
           <div className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/50 opacity-0 group-hover/preview:opacity-100 transition-opacity backdrop-blur-[2px]">
@@ -1312,6 +1328,7 @@ export function ImageField({
               <span className="truncate">Library</span>
             </button>
           </div>
+          {belowActions}
 
           {/* Real-time 0-100% WebP Optimization & Linode Upload Progress Bar */}
           {uploadProgress && (

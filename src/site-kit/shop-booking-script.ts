@@ -112,9 +112,17 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       var pick=row.chips?row.chosen:(row.optionSel?row.optionSel.value:"");
       return (p.variants||[]).filter(function(v){ var o=(v.options||[])[0]; return !o||o.value===pick; })[0]||null;
     }
-    function count(row){ var q=row.qty||qty; return Math.max(1,Math.min(50,Math.floor(Number(q&&q.value)||1))); }
+    function rawCount(row){ var q=row.qty||qty; return Math.max(1,Math.min(50,Math.floor(Number(q&&q.value)||1))); }
+    // An offering's Count is how many it books in all: 1 per extra person, the rest for the first devotee.
+    function count(row){
+      if(!row.people) return 1;
+      return Math.max(1,rawCount(row)-row.people.length);
+    }
+    function setCount(row,n){ var q=row.qty||qty; if(q) q.value=String(Math.max(1,Math.min(50,n))); }
     function refresh(){
       var sum=0;
+      // The Count can't go below the people booked for it (each person is at least one).
+      rows.forEach(function(r){ var need=1+(r.people?r.people.length:0); if(rawCount(r)<need) setCount(r,need); });
       var all=lines();
       all.forEach(function(row){ var p=product(row), v=variant(row); sum+=(p?(v?unit(p,v):lowest(p)):0)*count(row); });
       if(total) total.textContent=inr(sum);
@@ -206,6 +214,7 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       var made=boxWithHead("wb-book-person",function(){
         owner.people.splice(owner.people.indexOf(person),1);
         made.box.remove();
+        setCount(owner,rawCount(owner)-1);
         renumberPeople(owner);
       });
       var copies=cloneParts(personParts,made.box);
@@ -216,6 +225,7 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       person.notes.forEach(function(f){ f.value=""; });
       if(person.optionSel){ person.optionSel.value=""; person.optionSel.addEventListener("change",refresh); }
       owner.people.push(person);
+      setCount(owner,rawCount(owner)+1);
       fillOptions(person);
       renumberPeople(owner);
       var name=person.notes[0];
