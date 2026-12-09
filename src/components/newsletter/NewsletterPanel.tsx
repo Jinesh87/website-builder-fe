@@ -5,6 +5,7 @@ import { errorMessage } from "../../api/http.ts";
 import { newsletterApi, type NewsletterOverview } from "../../api/newsletter.ts";
 import type { WebsiteDetail } from "../../api/websites.ts";
 import { useAuth } from "../../auth/auth-context.ts";
+import { NEWSLETTER_QUOTA_AND_SUBSCRIBERS_UI } from "../../config/features.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import CampaignsSection from "./CampaignsSection.tsx";
 import { quotaSummary } from "./newsletter-labels.ts";
@@ -51,36 +52,40 @@ export default function NewsletterPanel({ website }: { website: WebsiteDetail })
           <Stat label="Subscribed" value={counts.subscribed} />
           <Stat label="Unsubscribed" value={counts.unsubscribed} />
         </dl>
-        <div className="mt-4">
-          <FormAlert status={summary.tone === "warning" ? "warning" : "success"}>
-            {summary.text}{" "}
-            {canSetOwnAccount && (
-              <Link to="/account?tab=email" className="font-medium underline">
-                Email settings
-              </Link>
-            )}
-          </FormAlert>
-        </div>
+        {NEWSLETTER_QUOTA_AND_SUBSCRIBERS_UI && (
+          <div className="mt-4">
+            <FormAlert status={summary.tone === "warning" ? "warning" : "success"}>
+              {summary.text}{" "}
+              {canSetOwnAccount && (
+                <Link to="/account?tab=email" className="font-medium underline">
+                  Email settings
+                </Link>
+              )}
+            </FormAlert>
+          </div>
+        )}
       </section>
 
-      <div role="tablist" aria-label="Newsletter sections" className="flex gap-1 border-b border-line">
-        {SECTIONS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={section === item.id}
-            onClick={() => setSection(item.id)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${
-              section === item.id ? "border-ink font-medium text-ink" : "border-transparent text-ink-muted hover:text-ink"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      {NEWSLETTER_QUOTA_AND_SUBSCRIBERS_UI && (
+        <div role="tablist" aria-label="Newsletter sections" className="flex gap-1 border-b border-line">
+          {SECTIONS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={section === item.id}
+              onClick={() => setSection(item.id)}
+              className={`-mb-px border-b-2 px-3 py-2 text-sm ${
+                section === item.id ? "border-ink font-medium text-ink" : "border-transparent text-ink-muted hover:text-ink"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {section === "campaigns" ? (
+      {section === "campaigns" || !NEWSLETTER_QUOTA_AND_SUBSCRIBERS_UI ? (
         <CampaignsSection api={api} website={website} subscribed={counts.subscribed} onChanged={reload} />
       ) : (
         <SubscribersTable api={api} onChanged={reload} />
