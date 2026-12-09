@@ -1,0 +1,48 @@
+import { useEffect, useState } from "react";
+
+export type CanvasImageSize = { width: number; height: number };
+
+/**
+ * The size one imported image is shown at on the editor canvas (layout px, so the canvas zoom
+ * doesn't change it). Re-measured when the image or the page layout changes size.
+ */
+export function useCanvasImageSize(sectionId: string | undefined, mediaKey: string): CanvasImageSize | null {
+  const [size, setSize] = useState<CanvasImageSize | null>(null);
+
+  useEffect(() => {
+    if (!sectionId || typeof document === "undefined") return;
+    let observer: ResizeObserver | null = null;
+    let observed: HTMLElement | null = null;
+
+    const measure = () => {
+      const img = document.querySelector<HTMLElement>(
+        `[data-section-id="${CSS.escape(sectionId)}"] [data-wb-media-key="${CSS.escape(mediaKey)}"]`,
+      );
+      if (img !== observed) {
+        observer?.disconnect();
+        observed = img;
+        if (img && typeof ResizeObserver !== "undefined") {
+          observer = new ResizeObserver(measure);
+          observer.observe(img);
+        }
+      }
+      const next = img && img.offsetWidth > 0 ? { width: img.offsetWidth, height: img.offsetHeight } : null;
+      setSize((prev) => (prev?.width === next?.width && prev?.height === next?.height ? prev : next));
+    };
+
+    measure();
+    // The canvas can re-render the section (new image, device switch), so look again now and then.
+    const timer = window.setInterval(measure, 1500);
+    return () => {
+      window.clearInterval(timer);
+      observer?.disconnect();
+    };
+  }, [sectionId, mediaKey]);
+
+  return size;
+}
+
+/** "1040 × 800 px" — about 2× the shown size, so the photo stays sharp on retina screens (like the other templates). */
+export function recommendedUploadSize(size: CanvasImageSize): string {
+  return `${size.width * 2} × ${size.height * 2} px`;
+}

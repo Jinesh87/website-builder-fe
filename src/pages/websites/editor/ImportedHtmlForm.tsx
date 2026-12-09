@@ -60,6 +60,7 @@ import type {
   Section,
   SectionOf,
 } from "../../../site-kit/types.ts";
+import { recommendedUploadSize, useCanvasImageSize } from "./use-canvas-image-size.ts";
 import { CheckboxField, ColorField, ImageField, LinkField, LinkTargetsContext, LogoSizeField, SelectField, TextAreaField, TextField, VideoField } from "./fields.tsx";
 
 type Props = {
@@ -493,13 +494,17 @@ function EntryField({
   data,
   onChange,
   focused,
+  sectionId,
 }: {
   entry: OutlineEntry;
   data: ImportedHtmlData;
   onChange: (data: ImportedHtmlData) => void;
   focused: boolean;
+  sectionId?: string;
 }) {
   const edit = useEditing(data, onChange);
+  // How big this image really shows on the page, so the client can upload a photo of that size.
+  const shown = useCanvasImageSize(entry.kind === "media" ? sectionId : undefined, entry.kind === "media" ? entry.key : "");
   const [styling, setStyling] = useState(false);
   const what = entry.kind === "link" ? "button" : entry.kind === "media" ? entry.slot.kind : "text";
   let field: ReactNode;
@@ -541,6 +546,12 @@ function EntryField({
           value={{ url: entry.slot.url, alt: entry.slot.alt || "" }}
           onChange={(image) => edit.media(entry.key, { url: image?.url || "", alt: image?.alt || undefined })}
           optional={false}
+          dimensionHint={shown ? recommendedUploadSize(shown) : undefined}
+          hint={
+            shown
+              ? `Shown at ${shown.width} × ${shown.height} px on this page. Upload about ${recommendedUploadSize(shown)} (same shape) so it fits and stays sharp.`
+              : undefined
+          }
         />
         {/* Like the other templates: only the logo gets a px size; content images fill their place in the layout. */}
         {!styling && isLogoImage(data, entry.ref, entry.slot.alt) && (
@@ -672,7 +683,7 @@ export function ImportedHtmlFields({
   const mainEntries = outline.main.filter((entry) => matches(entry, needle));
   const renderEntries = (entries: OutlineEntry[]) =>
     entries.map((entry) => (
-      <EntryField key={entryKey(entry)} entry={entry} data={data} onChange={onChange} focused={focusedKey === entryKey(entry)} />
+      <EntryField key={entryKey(entry)} entry={entry} data={data} onChange={onChange} focused={focusedKey === entryKey(entry)} sectionId={sectionId} />
     ));
 
   return (
