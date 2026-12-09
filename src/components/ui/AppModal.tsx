@@ -160,7 +160,8 @@ export function CommonModal({
       isOpen={isOpen}
       onOpenChange={handleOpenChange}
       isDismissable={shouldDismiss}
-      className={`fixed inset-0 z-50 flex min-h-full items-center justify-center p-4 sm:p-6 bg-black/45 backdrop-blur-[3px] transition-all duration-200 ${wrapperClass} ${backdropClassName}`}
+      // HeroUI's own overlay layer, so a dialog opened from a plain Modal (e.g. the media picker) shows above it.
+      className={`fixed inset-0 z-(--z-index-overlay) flex min-h-full items-center justify-center p-4 sm:p-6 bg-black/45 backdrop-blur-[3px] transition-all duration-200 ${wrapperClass} ${backdropClassName}`}
     >
       <Modal.Container
         size={size}
