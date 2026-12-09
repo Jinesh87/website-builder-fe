@@ -191,6 +191,14 @@ export function readElementStyle(data: ImportedHtmlData, ref: ElementRef): Eleme
   return style;
 }
 
+/** True for the site logo: an image in the header/brand link, or one described as a logo. */
+export function isLogoImage(data: ImportedHtmlData, ref: ElementRef, alt?: string): boolean {
+  if (/logo/i.test(alt ?? "")) return true;
+  if (typeof document === "undefined") return false;
+  const el = findRef(parse(data.html || "").content, ref) as Element | null | undefined;
+  return Boolean(el?.closest?.("header, .brand, a[href='/']"));
+}
+
 /** Sets (or, with an empty value, clears) parts of one element's own style. */
 export function applyElementStyle(data: ImportedHtmlData, ref: ElementRef, patch: ElementStyle): ImportedHtmlData {
   if (typeof document === "undefined") return data;

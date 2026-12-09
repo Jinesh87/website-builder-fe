@@ -8,6 +8,7 @@ import {
   readImportedOutline,
   readTextLink,
   readElementStyle,
+  isLogoImage,
   duplicateImportedElement,
   duplicateImportedItem,
   moveImportedItem,
@@ -111,6 +112,10 @@ describe("per-element style", () => {
     expect(readElementStyle(sized, { kind: "media", key: "m0" })).toEqual({ imageHeight: "56px" });
     expect(sized.html).toMatch(/width: auto !important; max-width: 100% !important; object-fit: contain !important; height: min\(56px, 12cqi\) !important;/);
     expect(applyElementStyle(sized, { kind: "media", key: "m0" }, { imageHeight: "" }).html).toBe(logo.html);
+    // The logo is found by where it sits (brand link), not only by its description.
+    expect(isLogoImage(logo, { kind: "media", key: "m0" }, "")).toBe(true);
+    const hero: ImportedHtmlData = { html: '<section><img src="/hero.jpg" alt="Temple at dawn" data-wb-media-key="m0"></section>', mediaSlots: [] };
+    expect(isLogoImage(hero, { kind: "media", key: "m0" }, "Temple at dawn")).toBe(false);
     expect(applyElementStyle(logo, { kind: "media", key: "m0" }, { imageHeight: "50vh" }).html).toBe(logo.html);
   });
 });

@@ -24,7 +24,11 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       ".wb-site form[data-wb-booking] .wb-book-remove{background:none;border:0;cursor:pointer;color:inherit;opacity:.7;font:inherit;font-size:13px;padding:4px 6px;border-radius:6px}"+
       ".wb-site form[data-wb-booking] .wb-book-remove:hover{opacity:1;background:rgba(0,0,0,.06)}"+
       ".wb-site form[data-wb-booking] .wb-book-add{display:block;width:100%;margin:18px 0 18px;padding:9px 14px;background:none;border:1.5px dashed currentColor;border-radius:999px;color:inherit;font:inherit;font-weight:600;cursor:pointer;opacity:.85}"+
-      ".wb-site form[data-wb-booking] .wb-book-add:hover{opacity:1}";
+      ".wb-site form[data-wb-booking] .wb-book-add:hover{opacity:1}"+
+      ".wb-site form[data-wb-booking] .wb-book-person{margin:2px 0 12px;padding:10px 12px 2px;border-left:3px solid rgba(0,0,0,.2);border-radius:10px;background:rgba(0,0,0,.035)}"+
+      ".wb-site form[data-wb-booking] .wb-book-person-head{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:14px;margin-bottom:6px}"+
+      ".wb-site form[data-wb-booking] .wb-book-add-person{display:inline-block;margin:0 0 14px;padding:4px 0;background:none;border:0;color:inherit;font:inherit;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:.85}"+
+      ".wb-site form[data-wb-booking] .wb-book-add-person:hover{opacity:1}";
     document.head.appendChild(s);
   }
   function childOf(form, el){
@@ -92,7 +96,12 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
         });
       }
     }
+    // The fields one more person needs inside an offering: devotee name and star (not the pooja or the count).
+    var personParts=multi?parts.filter(function(p){ return !p.contains(firstProduct)&&!(qty&&p.contains(qty)); }):[];
     var rows=[makeRow(parts)];
+    rows[0].people=[];
+    // Every booking line: each offering, then the extra people booked for that same offering.
+    function lines(){ var out=[]; rows.forEach(function(r){ out.push(r); out.push.apply(out,r.people||[]); }); return out; }
     function product(row){ return products.filter(function(p){ return p.id===(row.productSel&&row.productSel.value); })[0]||products[0]; }
     function values(p){
       var seen=[]; (p&&p.variants||[]).forEach(function(v){ var o=(v.options||[])[0]; if(o&&seen.indexOf(o.value)<0) seen.push(o.value); });
@@ -106,9 +115,10 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
     function count(row){ var q=row.qty||qty; return Math.max(1,Math.min(50,Math.floor(Number(q&&q.value)||1))); }
     function refresh(){
       var sum=0;
-      rows.forEach(function(row){ var p=product(row), v=variant(row); sum+=(p?(v?unit(p,v):lowest(p)):0)*count(row); });
+      var all=lines();
+      all.forEach(function(row){ var p=product(row), v=variant(row); sum+=(p?(v?unit(p,v):lowest(p)):0)*count(row); });
       if(total) total.textContent=inr(sum);
-      if(submit&&rows.length>1) submit.textContent="Add "+rows.length+" offerings to cart";
+      if(submit&&all.length>1) submit.textContent="Add "+all.length+" offerings to cart";
       else if(submit&&submit.getAttribute("data-wb-book-label")) submit.textContent=submit.getAttribute("data-wb-book-label");
     }
     function fillOptions(row){
@@ -137,7 +147,7 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       refresh();
     }
     function wire(row){
-      if(row.productSel) row.productSel.addEventListener("change",function(){ fillOptions(row); });
+      if(row.productSel) row.productSel.addEventListener("change",function(){ fillOptions(row); (row.people||[]).forEach(fillOptions); });
       if(row.optionSel) row.optionSel.addEventListener("change",refresh);
       if(row.qty) row.qty.addEventListener("input",refresh);
     }
@@ -155,18 +165,9 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       if(addBtn) addBtn.hidden=rows.length>=MAX_OFFERINGS;
       refresh();
     }
-    function addRow(){
-      if(rows.length>=MAX_OFFERINGS) return;
-      var prev=rows[rows.length-1];
-      var box=document.createElement("div");
-      box.className="wb-book-offering";
-      var head=document.createElement("div");
-      head.className="wb-book-offering-head";
-      var title=document.createElement("span");
-      var remove=document.createElement("button");
-      remove.type="button"; remove.className="wb-book-remove"; remove.textContent="\\u2715 Remove";
-      head.appendChild(title); head.appendChild(remove); box.appendChild(head);
-      var copies=rows[0].parts.map(function(part){
+    // Copies of the original fields for a new offering or person: ids dropped, labels kept as aria-labels.
+    function cloneParts(list, box){
+      return list.map(function(part){
         var copy=part.cloneNode(true);
         [copy].concat([].slice.call(copy.querySelectorAll("*"))).forEach(function(el){
           if(el.tagName==="LABEL"&&el.htmlFor){
@@ -179,20 +180,77 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
         box.appendChild(copy);
         return copy;
       });
+    }
+    function boxWithHead(className, onRemove){
+      var box=document.createElement("div");
+      box.className=className;
+      var head=document.createElement("div");
+      head.className=className+"-head";
+      var title=document.createElement("span");
+      var remove=document.createElement("button");
+      remove.type="button"; remove.className="wb-book-remove"; remove.textContent="\\u2715 Remove";
+      remove.addEventListener("click",onRemove);
+      head.appendChild(title); head.appendChild(remove); box.appendChild(head);
+      return { box:box, title:title };
+    }
+
+    // ---- More people for one offering (Pushpanjali for the whole family) ----
+    function renumberPeople(owner){
+      owner.people.forEach(function(person,i){ person.title.textContent="Person "+(i+2); });
+      if(owner.personLink) owner.personLink.hidden=owner.people.length>=MAX_OFFERINGS-1;
+      refresh();
+    }
+    function addPerson(owner){
+      if(owner.people.length>=MAX_OFFERINGS-1) return;
+      var person;
+      var made=boxWithHead("wb-book-person",function(){
+        owner.people.splice(owner.people.indexOf(person),1);
+        made.box.remove();
+        renumberPeople(owner);
+      });
+      var copies=cloneParts(personParts,made.box);
+      owner.personLink.parentNode.insertBefore(made.box,owner.personLink);
+      person=makeRow(copies);
+      person.productSel=owner.productSel; person.qty=owner.qty;
+      person.box=made.box; person.title=made.title;
+      person.notes.forEach(function(f){ f.value=""; });
+      if(person.optionSel){ person.optionSel.value=""; person.optionSel.addEventListener("change",refresh); }
+      owner.people.push(person);
+      fillOptions(person);
+      renumberPeople(owner);
+      var name=person.notes[0];
+      if(name) try{ name.focus({ preventScroll:true }); }catch(_e){ name.focus(); }
+    }
+    function addPersonLink(owner, before, parent){
+      var link=document.createElement("button");
+      link.type="button"; link.className="wb-book-add-person"; link.textContent="+ Add another person";
+      link.addEventListener("click",function(){ addPerson(owner); });
+      parent.insertBefore(link,before);
+      owner.personLink=link;
+    }
+
+    function addRow(){
+      if(rows.length>=MAX_OFFERINGS) return;
+      var prev=rows[rows.length-1];
+      var row;
+      var made=boxWithHead("wb-book-offering",function(){
+        rows.splice(rows.indexOf(row),1);
+        made.box.remove();
+        renumber();
+      });
+      var box=made.box, title=made.title;
+      var copies=cloneParts(rows[0].parts,box);
       addBtn.parentNode.insertBefore(box,addBtn);
-      var row=makeRow(copies);
-      row.box=box; row.title=title;
+      row=makeRow(copies);
+      row.box=box; row.title=title; row.people=[];
+      var qtyCopy=row.qty&&copies.filter(function(c){ return c.contains(row.qty); })[0];
+      addPersonLink(row,qtyCopy||null,box);
       row.notes.forEach(function(f){ f.value=""; });
       if(row.qty) row.qty.value="1";
       if(row.productSel&&prev.productSel) row.productSel.value=prev.productSel.value;
       if(row.optionSel) row.optionSel.value="";
       rows.push(row);
       wire(row);
-      remove.addEventListener("click",function(){
-        rows.splice(rows.indexOf(row),1);
-        box.remove();
-        renumber();
-      });
       fillOptions(row);
       renumber();
       var focus=row.notes[0]||row.productSel;
@@ -206,31 +264,32 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       var last=parts[parts.length-1];
       last.parentNode.insertBefore(addBtn,last.nextSibling);
       addBtn.addEventListener("click",addRow);
+      addPersonLink(rows[0],qtyField&&qtyField.parentNode===form?qtyField:addBtn,form);
     }
 
     form.addEventListener("submit",function(e){
       e.preventDefault();
-      var common=noteText(shared), lines=[];
-      for(var i=0;i<rows.length;i++){
-        var p=product(rows[i]), v=variant(rows[i]);
+      var common=noteText(shared), all=lines(), items=[];
+      for(var i=0;i<all.length;i++){
+        var p=product(all[i]), v=variant(all[i]);
         if(!p||!v){ toast("Please choose an option."); return; }
-        lines.push({ id:v.id, name:p.name, count:count(rows[i]), note:[noteText(rows[i].notes),common].filter(Boolean).join(" \\u00b7 ").slice(0,300) });
+        items.push({ id:v.id, name:p.name, count:count(all[i]), note:[noteText(all[i].notes),common].filter(Boolean).join(" \\u00b7 ").slice(0,300) });
       }
-      if(lines.length===1){ addToCart(lines[0].id,lines[0].count,lines[0].note,lines[0].name); return; }
+      if(items.length===1){ addToCart(items[0].id,items[0].count,items[0].note,items[0].name); return; }
       if(submit) submit.disabled=true;
       var done=0;
       (function next(){
-        if(done>=lines.length){
+        if(done>=items.length){
           if(submit) submit.disabled=false;
           toast(done+" offerings added to cart");
-          try{ document.dispatchEvent(new CustomEvent("wb:cart-changed",{ detail:{ added:lines.reduce(function(n,l){ return n+l.count; },0) } })); }catch(_e){}
+          try{ document.dispatchEvent(new CustomEvent("wb:cart-changed",{ detail:{ added:items.reduce(function(n,l){ return n+l.count; },0) } })); }catch(_e){}
           return;
         }
-        var line=lines[done];
+        var line=items[done];
         addToCart(line.id,line.count,line.note,line.name,true).then(function(ok){
           if(ok){ done++; next(); return; }
           if(submit) submit.disabled=false;
-          if(done) toast(done+" of "+lines.length+" added. "+line.name+" could not be added, try again.");
+          if(done) toast(done+" of "+items.length+" added. "+line.name+" could not be added, try again.");
         });
       })();
     });
