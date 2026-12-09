@@ -6,9 +6,11 @@ import { googleFontLinks, toGoogleFontNames, usedFonts } from "../features/site-
 import siteRuntimeJs from "../features/site-export/static-runtime.js?raw";
 import importedMenuJs from "../features/site-export/imported-menu-runtime.js?raw";
 import contactGuardJs from "../features/site-export/contact-guard-runtime.js?raw";
+import newsletterJs from "../features/site-export/newsletter-runtime.js?raw";
 import chatWidgetJs from "../features/chat-widget/chat-widget.js?raw";
 
-const runtimeJs = `${importedMenuJs}\n${contactGuardJs}\n${siteRuntimeJs}`;
+// The newsletter script goes before the site runtime: it handles its forms first (see newsletter-runtime.js).
+const runtimeJs = `${importedMenuJs}\n${contactGuardJs}\n${newsletterJs}\n${siteRuntimeJs}`;
 import type { WebsitePage } from "../api/websites.ts";
 
 export type RenderedPage = {

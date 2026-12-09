@@ -1,4 +1,4 @@
-import { Bot, CalendarClock, Globe, Languages, Layers, LayoutDashboard, Search, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
+import { Bot, CalendarClock, Globe, Languages, Layers, LayoutDashboard, Mail, Search, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
 
 export type ProjectTab =
   | "overview"
@@ -10,6 +10,7 @@ export type ProjectTab =
   | "appointments"
   | "chatbot"
   | "languages"
+  | "newsletter"
   | "settings";
 
 const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
@@ -22,6 +23,7 @@ const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
   { id: "appointments", label: "Appointments", icon: CalendarClock },
   { id: "chatbot", label: "AI Chatbot", icon: Bot },
   { id: "languages", label: "Languages", icon: Languages },
+  { id: "newsletter", label: "Newsletter", icon: Mail },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -31,12 +33,14 @@ export function parseProjectTab(
   showAppointments = false,
   showChatbot = false,
   showLanguages = false,
+  showNewsletter = false,
 ): ProjectTab {
   const tab = TABS.find((item) => item.id === value)?.id ?? "overview";
   if (tab === "shop" && !showShop) return "overview";
   if (tab === "appointments" && !showAppointments) return "overview";
   if (tab === "chatbot" && !showChatbot) return "overview";
   if (tab === "languages" && !showLanguages) return "overview";
+  if (tab === "newsletter" && !showNewsletter) return "overview";
   return tab;
 }
 
@@ -47,6 +51,7 @@ export default function ProjectTabs({
   showAppointments,
   showChatbot,
   showLanguages,
+  showNewsletter,
 }: {
   value: ProjectTab;
   onChange: (tab: ProjectTab) => void;
@@ -54,13 +59,15 @@ export default function ProjectTabs({
   showAppointments: boolean;
   showChatbot: boolean;
   showLanguages: boolean;
+  showNewsletter: boolean;
 }) {
   const tabs = TABS.filter(
     (tab) =>
       (tab.id !== "shop" || showShop) &&
       (tab.id !== "appointments" || showAppointments) &&
       (tab.id !== "chatbot" || showChatbot) &&
-      (tab.id !== "languages" || showLanguages),
+      (tab.id !== "languages" || showLanguages) &&
+      (tab.id !== "newsletter" || showNewsletter),
   );
   return (
     <div role="tablist" aria-label="Website sections" className="flex gap-1 overflow-x-auto border-b border-line">
