@@ -1998,7 +1998,6 @@ export type LogoSizeFieldProps = {
   max?: number;
   step?: number;
   defaultSize?: number;
-  presets?: readonly { label: string; size: number }[];
 };
 
 export function LogoSizeField({
@@ -2010,7 +2009,6 @@ export function LogoSizeField({
   max = 140,
   step = 2,
   defaultSize = 38,
-  presets = LOGO_SIZE_PRESETS,
 }: LogoSizeFieldProps) {
   const current = typeof value === "number" && value > 0 ? value : defaultSize;
   const isDefault = value === undefined || value === defaultSize;
@@ -2113,7 +2111,7 @@ export function LogoSizeField({
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 pt-1">
-        {presets.map((preset) => {
+        {LOGO_SIZE_PRESETS.map((preset) => {
           const active = current === preset.size;
           return (
             <button

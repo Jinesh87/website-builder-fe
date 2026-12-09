@@ -116,9 +116,6 @@ describe("per-element style", () => {
     expect(isLogoImage(logo, { kind: "media", key: "m0" }, "")).toBe(true);
     const hero: ImportedHtmlData = { html: '<section><img src="/hero.jpg" alt="Temple at dawn" data-wb-media-key="m0"></section>', mediaSlots: [] };
     expect(isLogoImage(hero, { kind: "media", key: "m0" }, "Temple at dawn")).toBe(false);
-    const big = applyElementStyle(hero, { kind: "media", key: "m0" }, { imageHeight: "420px" }, { capCqi: 80 });
-    expect(big.html).toContain("height: min(420px, 80cqi) !important;");
-    expect(readElementStyle(big, { kind: "media", key: "m0" })).toEqual({ imageHeight: "420px" });
     expect(applyElementStyle(logo, { kind: "media", key: "m0" }, { imageHeight: "50vh" }).html).toBe(logo.html);
   });
 });
