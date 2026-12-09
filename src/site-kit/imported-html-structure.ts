@@ -200,7 +200,13 @@ export function isLogoImage(data: ImportedHtmlData, ref: ElementRef, alt?: strin
 }
 
 /** Sets (or, with an empty value, clears) parts of one element's own style. */
-export function applyElementStyle(data: ImportedHtmlData, ref: ElementRef, patch: ElementStyle): ImportedHtmlData {
+export function applyElementStyle(
+  data: ImportedHtmlData,
+  ref: ElementRef,
+  patch: ElementStyle,
+  // Height cap as a share of the page width: tight for a header logo, loose for a content image.
+  options: { capCqi?: number } = {},
+): ImportedHtmlData {
   if (typeof document === "undefined") return data;
   const template = parse(data.html || "");
   const el = findRef(template.content, ref) as HTMLElement | null | undefined;
@@ -230,7 +236,7 @@ export function applyElementStyle(data: ImportedHtmlData, ref: ElementRef, patch
       el.style.setProperty("object-fit", "contain", "important");
       // Capped by the page width (cqi of the wb-site container) so a tall logo can't crowd a phone header.
       // Written as text: some DOMs (jsdom) drop min() with cqi when set through el.style.
-      el.setAttribute("style", `${el.getAttribute("style") ?? ""} height: min(${height}, 12cqi) !important;`.trim());
+      el.setAttribute("style", `${el.getAttribute("style") ?? ""} height: min(${height}, ${options.capCqi ?? 12}cqi) !important;`.trim());
     } else {
       for (const prop of ["height", "width", "max-width", "object-fit"]) el.style.removeProperty(prop);
     }

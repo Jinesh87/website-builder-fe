@@ -536,15 +536,32 @@ function EntryField({
           onChange={(image) => edit.media(entry.key, { url: image?.url || "", alt: image?.alt || undefined })}
           optional={false}
         />
-        {/* Like the other templates: only the logo gets a px size; content images fill their place in the layout. */}
-        {!styling && isLogoImage(data, entry.ref, entry.slot.alt) && (
+        {!styling && (
           <div className="mt-2">
-            <LogoSizeField
-              label="Logo size"
-              value={Number.parseInt(readElementStyle(data, entry.ref).imageHeight ?? "", 10) || undefined}
-              onChange={(size) => onChange(applyElementStyle(data, entry.ref, { imageHeight: size ? `${size}px` : "" }))}
-              defaultSize={40}
-            />
+            {isLogoImage(data, entry.ref, entry.slot.alt) ? (
+              // The same Logo size control as the other templates' headers.
+              <LogoSizeField
+                label="Logo size"
+                value={Number.parseInt(readElementStyle(data, entry.ref).imageHeight ?? "", 10) || undefined}
+                onChange={(size) => onChange(applyElementStyle(data, entry.ref, { imageHeight: size ? `${size}px` : "" }))}
+                defaultSize={40}
+              />
+            ) : (
+              // Content images (hero, gallery) need a far bigger range than a logo, and a loose phone cap.
+              <LogoSizeField
+                label="Image size"
+                value={Number.parseInt(readElementStyle(data, entry.ref).imageHeight ?? "", 10) || undefined}
+                onChange={(size) =>
+                  onChange(applyElementStyle(data, entry.ref, { imageHeight: size ? `${size}px` : "" }, { capCqi: 80 }))
+                }
+                min={80}
+                max={900}
+                step={10}
+                defaultSize={300}
+                presets={IMAGE_SIZE_PRESETS}
+                hint="Reset puts the image back to its original size. On phones it shrinks to fit the screen."
+              />
+            )}
           </div>
         )}
       </>
@@ -580,6 +597,13 @@ function EntryField({
     </EntryShell>
   );
 }
+
+const IMAGE_SIZE_PRESETS = [
+  { label: "Small", size: 160 },
+  { label: "Medium", size: 280 },
+  { label: "Large", size: 420 },
+  { label: "XL", size: 600 },
+] as const;
 
 function matches(entry: OutlineEntry, needle: string): boolean {
   if (!needle) return true;
