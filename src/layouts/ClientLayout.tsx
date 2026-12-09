@@ -1,4 +1,4 @@
-import { BarChart3, Coins, Globe, Image, Inbox, LayoutDashboard, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, Bot, Coins, Globe, Image, Inbox, LayoutDashboard, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import { useWebsiteEnquiryCounts } from "../hooks/use-website-enquiry-counts.ts";
 import AppShell, { type ShellNavChild, type ShellNavItem } from "./AppShell.tsx";
@@ -25,6 +25,7 @@ function clientNav(shopOn: boolean, posOn: boolean, newEnquiries: number): Shell
     { label: "Enquiries", icon: Inbox, to: "/enquiries", badge: newEnquiries },
     { label: "Analytics", icon: BarChart3, to: "/analytics" },
     { label: "Shop", icon: ShoppingBag, to: "/shop", ...(shopOn ? { children: shopLinks, collapsible: true } : {}) },
+    { label: "AI Chatbot", icon: Bot, to: "/chatbot" },
     { label: "Media library", icon: Image, to: "/media" },
     { label: "Connects", icon: Coins, to: "/connects" },
     { label: "Account settings", icon: UserCog, to: "/account" },

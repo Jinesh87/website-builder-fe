@@ -34,6 +34,7 @@ const MyWebsitesPage = lazy(() => import("./pages/client/MyWebsitesPage.tsx"));
 const AccountSettingsPage = lazy(() => import("./pages/client/AccountSettingsPage.tsx"));
 const ConnectsPage = lazy(() => import("./pages/client/ConnectsPage.tsx"));
 const ShopPage = lazy(() => import("./pages/client/ShopPage.tsx"));
+const ChatbotPage = lazy(() => import("./pages/client/ChatbotPage.tsx"));
 const ShopPosPage = lazy(() => import("./pages/client/ShopPosPage.tsx"));
 const ShopPosSalesPage = lazy(() => import("./pages/client/ShopPosSalesPage.tsx"));
 const ShopSalesSummaryPage = lazy(() => import("./pages/client/ShopSalesSummaryPage.tsx"));
@@ -138,6 +139,7 @@ export default function App() {
                 <Route path="shop/pos" element={<ShopPosPage />} />
                 <Route path="shop/pos/sales" element={<ShopPosSalesPage />} />
                 <Route path="shop/sales" element={<ShopSalesSummaryPage />} />
+                <Route path="chatbot" element={<ChatbotPage />} />
                 <Route path="media" element={<MediaLibraryPage />} />
                 <Route path="account" element={<AccountSettingsPage />} />
                 <Route path="connects" element={<ConnectsPage />} />

@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import { KeyRound } from "lucide-react";
 import { accountAiKeyApi, type ClientAiKey } from "../../api/ai-key.ts";
+import { useScrollToHash } from "../../hooks/use-scroll-to-hash.ts";
 import OpenAiKeyForm from "../ai/OpenAiKeyForm.tsx";
+
+/** Linked from the AI Chatbot tab: `/account#openai-key`. */
+export const OWN_AI_KEY_ANCHOR = "openai-key";
 
 /** Account settings → AI: the company's own OpenAI key. Shown only when a Super Admin has allowed it. */
 export default function OwnAiKeySection() {
@@ -19,10 +23,12 @@ export default function OwnAiKeySection() {
     };
   }, []);
 
+  useScrollToHash(OWN_AI_KEY_ANCHOR, Boolean(aiKey?.available));
+
   if (!aiKey?.available) return null;
 
   return (
-    <section className="mt-8 rounded-xl border border-line bg-surface p-6 shadow-xs">
+    <section id={OWN_AI_KEY_ANCHOR} className="mt-8 scroll-mt-6 rounded-xl border border-line bg-surface p-6 shadow-xs">
       <div className="flex items-center gap-2.5">
         <div className="flex size-9 items-center justify-center rounded-lg bg-brand-soft text-brand">
           <KeyRound className="size-5" aria-hidden />

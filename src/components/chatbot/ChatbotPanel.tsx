@@ -10,11 +10,13 @@ import ChatbotConversations from "./ChatbotConversations.tsx";
 import ChatbotKnowledgeForm from "./ChatbotKnowledgeForm.tsx";
 import ChatbotLookForm from "./ChatbotLookForm.tsx";
 import ChatbotPreview from "./ChatbotPreview.tsx";
+import ChatbotProblemActions from "./ChatbotProblemActions.tsx";
+import ChatbotProblemsAlert from "./ChatbotProblemsAlert.tsx";
 import ChatbotSetupForm from "./ChatbotSetupForm.tsx";
 
-type Section = "setup" | "look" | "knowledge" | "conversations";
+export type ChatbotSection = "setup" | "look" | "knowledge" | "conversations";
 
-const SECTIONS: { id: Section; label: string }[] = [
+const SECTIONS: { id: ChatbotSection; label: string }[] = [
   { id: "setup", label: "Setup" },
   { id: "look", label: "Look" },
   { id: "knowledge", label: "Knowledge" },
@@ -26,7 +28,7 @@ export default function ChatbotPanel({ website }: { website: WebsiteDetail }) {
   const api = chatbotApi(website.id);
   const [overview, setOverview] = useState<ChatbotOverview | null>(null);
   const [draft, setDraft] = useState<ChatbotSettings | null>(null);
-  const [section, setSection] = useState<Section>("setup");
+  const [section, setSection] = useState<ChatbotSection>("setup");
   const [saving, setSaving] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
@@ -55,7 +57,9 @@ export default function ChatbotPanel({ website }: { website: WebsiteDetail }) {
     const timer = setInterval(() => {
       chatbotApi(website.id)
         .get()
-        .then((next) => setOverview((current) => (current ? { ...current, knowledge: next.knowledge } : next)))
+        .then((next) =>
+          setOverview((current) => (current ? { ...current, knowledge: next.knowledge, problems: next.problems } : next)),
+        )
         .catch(() => undefined);
     }, 3000);
     return () => clearInterval(timer);
@@ -136,8 +140,28 @@ export default function ChatbotPanel({ website }: { website: WebsiteDetail }) {
             </Switch.Content>
           </Switch>
         </div>
+        {overview.problems.length > 0 && (
+          <div className="mt-4">
+            <ChatbotProblemsAlert
+              problems={overview.problems}
+              actions={
+                <ChatbotProblemActions
+                  problems={overview.problems}
+                  clientId={website.clientId}
+                  rebuilding={rebuilding}
+                  onOpenSection={setSection}
+                  onRebuild={() => void rebuild()}
+                />
+              }
+            />
+          </div>
+        )}
         <div className="mt-4">
-          <ChatbotConnectsNotice connects={overview.connects} />
+          <ChatbotConnectsNotice
+            connects={overview.connects}
+            clientId={website.clientId}
+            shortageShownAbove={overview.problems.some((problem) => problem.code === "NO_CONNECTS")}
+          />
         </div>
         {error && (
           <div className="mt-4">

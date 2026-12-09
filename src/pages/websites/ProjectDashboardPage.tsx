@@ -129,7 +129,8 @@ export default function ProjectDashboardPage() {
   const editorState = useBackLinkState(website?.name ?? "Website");
   const showShop = Boolean(website?.shopFeatureEnabled);
   const showAppointments = Boolean(website?.appointmentsFeatureEnabled);
-  const showChatbot = Boolean(website?.chatbotFeatureEnabled);
+  // Clients open the chatbot from their sidebar (AI Chatbot page); admins and partners keep the tab.
+  const showChatbot = user?.role !== "CLIENT" && Boolean(website?.chatbotFeatureEnabled);
   const showLanguages = Boolean(website?.languagesFeatureEnabled);
   const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages);
   const [hosting, setHosting] = useState<WebsiteHosting | null>(null);

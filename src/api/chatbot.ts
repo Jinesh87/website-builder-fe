@@ -34,7 +34,20 @@ export type ChatbotOverview = {
   usage: { today: number; limit: number };
   /** The company's connects; `enough` is false when AI is blocked (chat paused, knowledge can't update). */
   /** `ownKey`: AI runs on the company's own OpenAI key, so no connects are used. */
-  connects: { balance: number; minimum: number; enough: boolean; ownKey: boolean };
+  /** `ownKeyAvailable`: Super Admin lets the company use its own key, so the tab links to the key settings. */
+  connects: { balance: number; minimum: number; enough: boolean; ownKey: boolean; ownKeyAvailable: boolean };
+  /** Why visitors can't chat right now (or get poorer answers); empty when the chatbot works. */
+  problems: ChatbotProblem[];
+};
+
+export type ChatbotProblemCode = "NO_CONNECTS" | "OWN_KEY_FAILED" | "DAILY_LIMIT" | "KNOWLEDGE_FAILED";
+export type ChatbotProblem = { code: ChatbotProblemCode; message: string };
+/** Dashboard: a live chatbot that has problems. */
+export type WebsiteChatbotProblems = { websiteId: string; websiteName: string; problems: ChatbotProblem[] };
+
+/** Live chatbots of the signed-in company's websites that can't reply (for the dashboard warning). */
+export const chatbotProblemsApi = {
+  list: () => request<{ items: WebsiteChatbotProblems[] }>("/chatbot/problems").then((data) => data.items),
 };
 
 export type ChatbotSessionSummary = {

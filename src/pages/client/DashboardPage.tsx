@@ -12,6 +12,7 @@ import HostingAlert, {
   hostingAlertFromAttention,
   resolveHostingAlert,
 } from "../../components/hosting/HostingAlert.tsx";
+import ChatbotDashboardAlerts from "../../components/chatbot/ChatbotDashboardAlerts.tsx";
 import CommonModal from "../../components/ui/CommonModal.tsx";
 import FormAlert from "../../components/ui/FormAlert.tsx";
 import BuilderChoices from "../../components/websites/BuilderChoices.tsx";
@@ -133,6 +134,7 @@ export default function DashboardPage() {
               ))}
             </section>
           )}
+          <ChatbotDashboardAlerts />
 
           <section aria-label="Summary" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Stat label="Websites" value={overview.totalWebsites} />
