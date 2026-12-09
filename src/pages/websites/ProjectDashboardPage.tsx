@@ -41,6 +41,7 @@ import SearchConsolePanel from "../../components/search-console/SearchConsolePan
 import AppointmentsPanel from "../../components/appointments/AppointmentsPanel.tsx";
 import ChatbotPanel from "../../components/chatbot/ChatbotPanel.tsx";
 import LanguagesPanel from "../../components/languages/LanguagesPanel.tsx";
+import NewsletterPanel from "../../components/newsletter/NewsletterPanel.tsx";
 import SitePreviewCard from "../../components/dashboard/SitePreviewCard.tsx";
 import HostingAlert, { hostingAlertFromWebsite } from "../../components/hosting/HostingAlert.tsx";
 import HostingCheckoutModal from "../../components/hosting/HostingCheckoutModal.tsx";
@@ -132,7 +133,9 @@ export default function ProjectDashboardPage() {
   // Clients open the chatbot from their sidebar (AI Chatbot page); admins and partners keep the tab.
   const showChatbot = user?.role !== "CLIENT" && Boolean(website?.chatbotFeatureEnabled);
   const showLanguages = Boolean(website?.languagesFeatureEnabled);
-  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages);
+  // Like the chatbot: clients use their sidebar Newsletter page, admins and partners this tab.
+  const showNewsletter = user?.role !== "CLIENT" && Boolean(website?.newsletterFeatureEnabled);
+  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages, showNewsletter);
   const [hosting, setHosting] = useState<WebsiteHosting | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [success, setSuccess] = useState<{ title?: string } | null>(null);
@@ -434,6 +437,7 @@ export default function ProjectDashboardPage() {
           showAppointments={showAppointments}
           showChatbot={showChatbot}
           showLanguages={showLanguages}
+          showNewsletter={showNewsletter}
         />
 
         {tab === "overview" && (
@@ -607,6 +611,7 @@ export default function ProjectDashboardPage() {
         {tab === "appointments" && <AppointmentsPanel website={website} onChange={setWebsite} />}
         {tab === "chatbot" && <ChatbotPanel website={website} />}
         {tab === "languages" && <LanguagesPanel website={website} />}
+        {tab === "newsletter" && <NewsletterPanel website={website} />}
 
         {tab === "settings" && (
           <ProjectSettingsPanel

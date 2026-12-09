@@ -7,6 +7,7 @@ import { EmailLink, PaymentIconsBar, PhoneLink, SiteIcon, SiteLink, SocialIcon }
 import { BRAND_ICON_PREFIX, BRAND_ICONS } from "../brand-icons.ts";
 import type { FooterData, FooterIconLayout, LinkRef, SectionSettings } from "../types.ts";
 import { chromeStyle } from "./chrome.ts";
+import { newsletterFormProps } from "../newsletter-signup.ts";
 
 /** Brand guessed from a social link's name or URL (e.g. "WhatsApp", wa.me/...). */
 export function guessBrandIcon(link: LinkRef): string | undefined {
@@ -137,9 +138,11 @@ function NewsletterBox({
       {subscribed ? (
         <p className="text-xs font-semibold text-emerald-500">Thank you for subscribing!</p>
       ) : (
-        <form onSubmit={handleSubmit} className="wb-newsletter-form">
+        <form onSubmit={handleSubmit} className="wb-newsletter-form" {...newsletterFormProps("footer")}>
           <input
             type="email"
+            name="email"
+            aria-label="Email address"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={newsletter.placeholder || "Enter email address"}
