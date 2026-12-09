@@ -18,6 +18,7 @@ export default function OptionRow({
   index,
   productName,
   listedOptions,
+  canListOnShop = true,
   onChange,
   onRemove,
 }: {
@@ -26,6 +27,8 @@ export default function OptionRow({
   productName: string;
   /** Options in this group that are split into separate shop products. */
   listedOptions: OptionDraft[];
+  /** Offer "List each value as a separate product" (off for temple poojas: 27 cards, one per star, make no sense). */
+  canListOnShop?: boolean;
   onChange: (patch: Partial<OptionDraft>) => void;
   onRemove: () => void;
 }) {
@@ -60,7 +63,7 @@ export default function OptionRow({
         </div>
       </div>
 
-      {option.values.length > 1 && (
+      {canListOnShop && option.values.length > 1 && (
         <>
           <Checkbox className="mt-2" isSelected={option.listOnShop} onChange={(listOnShop) => onChange({ listOnShop })}>
             <Checkbox.Content>

@@ -1005,7 +1005,8 @@ function ShopCatalog({
             shopReturnDays={shopReturnDays}
             shopGstPercent={shopGstPercent}
             shopPriceIncludesGst={shopPriceIncludesGst}
-            showDiet={templateExtras}
+            showDiet={templateExtras && !templeGroups}
+            showBirthStar={templeGroups}
             draft={draft}
             onChange={setDraft}
             onClose={() => setDraft(null)}

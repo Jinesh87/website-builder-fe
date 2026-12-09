@@ -2052,7 +2052,7 @@ export function LogoSizeField({
             <button
               type="button"
               onClick={() => onChange(undefined)}
-              title="Reset to default (38px)"
+              title={`Reset to default (${defaultSize}px)`}
               className="flex items-center gap-1 rounded px-1.5 py-0.5 text-ed-2xs text-ed-muted transition-colors hover:bg-ed-subtle hover:text-ed-text"
             >
               <RotateCcw className="size-3" />
