@@ -1,10 +1,11 @@
 import { Button } from "@heroui/react";
-import { Plus } from "lucide-react";
+import { Plus, Star } from "lucide-react";
 import TextInput from "../../ui/TextInput.tsx";
 import type { PhotoUpload } from "./ImageStrip.tsx";
 import OptionPhotos from "./OptionPhotos.tsx";
 import OptionRow from "./OptionRow.tsx";
 import VariantTable from "./VariantTable.tsx";
+import { isBirthStarOption, withBirthStar } from "./nakshatra-master.ts";
 import { blankOption, type OptionDraft, type SetDraft, type SetPatch } from "./product-draft.ts";
 
 const MAX_OPTIONS = 4;
@@ -16,6 +17,7 @@ export default function VariantGroupEditor({
   isGrouped,
   canRemove,
   productName,
+  showBirthStar = false,
   upload,
   priceError,
   costError,
@@ -28,12 +30,18 @@ export default function VariantGroupEditor({
   isGrouped: boolean;
   canRemove: boolean;
   productName: string;
+  /** Show the one-click Birth Star (27 nakshatras) button. */
+  showBirthStar?: boolean;
   upload: PhotoUpload;
   priceError?: string;
   costError?: string;
   onChange: (patch: SetPatch) => void;
   onRemove: () => void;
 }) {
+  const canAddBirthStar =
+    showBirthStar &&
+    !set.options.some(isBirthStarOption) &&
+    (set.options.length < MAX_OPTIONS || set.options.some((option) => !option.name.trim() && option.values.length === 0));
   const listedOptions = set.options.filter((option) => option.listOnShop && option.values.length > 0);
 
   function updateOption(key: string, patch: Partial<OptionDraft>) {
@@ -92,15 +100,23 @@ export default function VariantGroupEditor({
             index={optionIndex}
             productName={productName}
             listedOptions={listedOptions}
+            canListOnShop={!showBirthStar}
             onChange={(patch) => updateOption(option.key, patch)}
             onRemove={() => removeOption(option.key)}
           />
         ))}
-        {set.options.length < MAX_OPTIONS && (
-          <Button size="sm" variant="outline" onPress={() => onChange((current) => ({ options: [...current.options, blankOption()] }))}>
-            <Plus className="size-3.5" aria-hidden /> {set.options.length === 0 ? "Add an option" : "Add another option"}
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {set.options.length < MAX_OPTIONS && (
+            <Button size="sm" variant="outline" onPress={() => onChange((current) => ({ options: [...current.options, blankOption()] }))}>
+              <Plus className="size-3.5" aria-hidden /> {set.options.length === 0 ? "Add an option" : "Add another option"}
+            </Button>
+          )}
+          {canAddBirthStar && (
+            <Button size="sm" variant="outline" onPress={() => onChange((current) => ({ options: withBirthStar(current.options) }))}>
+              <Star className="size-3.5" aria-hidden /> Add Birth Star (all 27 stars)
+            </Button>
+          )}
+        </div>
       </div>
 
       <OptionPhotos set={set} productName={productName} upload={upload} onChange={onChange} />

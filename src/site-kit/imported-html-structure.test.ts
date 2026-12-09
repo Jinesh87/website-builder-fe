@@ -109,7 +109,7 @@ describe("per-element style", () => {
     const logo: ImportedHtmlData = { html: '<a class="brand" href="/"><img src="/logo.png" alt="" data-wb-media-key="m0"></a>', mediaSlots: [{ key: "m0", url: "/logo.png", kind: "image" }] };
     const sized = applyElementStyle(logo, { kind: "media", key: "m0" }, { imageHeight: "56px" });
     expect(readElementStyle(sized, { kind: "media", key: "m0" })).toEqual({ imageHeight: "56px" });
-    expect(sized.html).toMatch(/height: 56px !important; width: auto !important/);
+    expect(sized.html).toMatch(/width: auto !important; max-width: 100% !important; object-fit: contain !important; height: min\(56px, 12cqi\) !important;/);
     expect(applyElementStyle(sized, { kind: "media", key: "m0" }, { imageHeight: "" }).html).toBe(logo.html);
     expect(applyElementStyle(logo, { kind: "media", key: "m0" }, { imageHeight: "50vh" }).html).toBe(logo.html);
   });

@@ -40,6 +40,7 @@ export default function ProductForm({
   shopGstPercent,
   shopPriceIncludesGst,
   showDiet = false,
+  showBirthStar = false,
   draft,
   onChange,
   onClose,
@@ -54,6 +55,8 @@ export default function ProductForm({
   shopPriceIncludesGst: boolean;
   /** Show the Veg / Non-veg field (food templates such as ARA Shops). */
   showDiet?: boolean;
+  /** Offer the one-click Birth Star (27 nakshatras) option (Temple Connect poojas). */
+  showBirthStar?: boolean;
   draft: ProductDraft;
   onChange: (draft: ProductDraft) => void;
   onClose: () => void;
@@ -321,6 +324,7 @@ export default function ProductForm({
                     isGrouped={grouped}
                     canRemove={grouped}
                     productName={draft.name}
+                    showBirthStar={showBirthStar}
                     upload={upload}
                     priceError={fieldErrors.priceBySet?.[set.key]}
                     costError={fieldErrors.costBySet?.[set.key]}

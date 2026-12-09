@@ -183,7 +183,8 @@ export function readElementStyle(data: ImportedHtmlData, ref: ElementRef): Eleme
     const value = el.style.getPropertyValue(prop).trim();
     if (value) style[key] = key === "background" || key === "color" || key === "borderColor" ? toHex(value) : value;
   }
-  const height = el.style.getPropertyValue("height").trim();
+  // Stored as min(56px, 12cqi) so a big logo shrinks on phones; older blocks have a plain "56px".
+  const height = (el.getAttribute("style") ?? "").match(/(?:^|;)\s*height:\s*(?:min\()?(\d{1,3}px)/i)?.[1];
   if (height) style.imageHeight = height;
   if (el.classList.contains("wb-hide-mobile")) style.hideOnMobile = true;
   if (el.classList.contains("wb-hide-desktop")) style.hideOnDesktop = true;
@@ -215,10 +216,13 @@ export function applyElementStyle(data: ImportedHtmlData, ref: ElementRef, patch
     const height = patch.imageHeight?.trim();
     if (height && /^\d{1,3}px$/.test(height)) {
       // Auto width keeps a wide logo's proportions instead of squeezing it into the old box.
-      el.style.setProperty("height", height, "important");
+      el.style.removeProperty("height");
       el.style.setProperty("width", "auto", "important");
       el.style.setProperty("max-width", "100%", "important");
       el.style.setProperty("object-fit", "contain", "important");
+      // Capped by the page width (cqi of the wb-site container) so a tall logo can't crowd a phone header.
+      // Written as text: some DOMs (jsdom) drop min() with cqi when set through el.style.
+      el.setAttribute("style", `${el.getAttribute("style") ?? ""} height: min(${height}, 12cqi) !important;`.trim());
     } else {
       for (const prop of ["height", "width", "max-width", "object-fit"]) el.style.removeProperty(prop);
     }
