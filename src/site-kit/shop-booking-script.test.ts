@@ -107,6 +107,34 @@ describe("pooja booking form with several offerings", () => {
     expect(added.map((line) => [line.variantId, (line as { quantity?: number }).quantity])).toEqual([["pu-Rohini", 3], ["gh-Bharani", 1]]);
   });
 
+  it("books one pooja for several people, each with their own name and star", async () => {
+    const added = await setup(POOJA_FORM);
+    const form = document.querySelector("form")!;
+    pick(form.querySelector("#bName"), "Ananya");
+    pick(form.querySelector("#bStar"), "Rohini");
+    pick(form.querySelector("#bQty"), "2");
+    form.querySelector<HTMLButtonElement>(".wb-book-add-person")!.click();
+    const person = form.querySelector(".wb-book-person")!;
+    expect(person.querySelector(".wb-book-person-head")?.textContent).toContain("Person 2");
+    expect(person.querySelector("[data-wb-booking-product]")).toBeNull();
+    pick(person.querySelector("[data-wb-booking-note]"), "Rahul");
+    pick(person.querySelector("[data-wb-booking-option]"), "Bharani");
+    expect(form.querySelector("[data-wb-booking-total]")?.textContent).toBe("₹120");
+    expect(form.querySelector('[type="submit"]')?.textContent).toBe("Add 2 offerings to cart");
+
+    form.querySelector<HTMLButtonElement>(".wb-book-add")!.click();
+    const offering = form.querySelector(".wb-book-offering")!;
+    expect(offering.querySelector(".wb-book-add-person")).not.toBeNull();
+    pick(offering.querySelector("[data-wb-booking-product]"), "gh");
+    pick(offering.querySelector("[data-wb-booking-note]"), "Meera");
+    pick(offering.querySelector("[data-wb-booking-option]"), "Ashwathi");
+
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    for (let i = 0; i < 8; i++) await flush();
+    expect(added.map((line) => [line.variantId, (line as { quantity?: number }).quantity])).toEqual([["pu-Rohini", 2], ["pu-Bharani", 2], ["gh-Ashwathi", 1]]);
+    expect(added[1]!.note).toMatch(/^Devotee: Rahul · Date: /);
+  });
+
   it("removing the extra offering goes back to a single booking", async () => {
     await setup(POOJA_FORM);
     const form = document.querySelector("form")!;

@@ -21,6 +21,7 @@ import {
   canLinkText,
   normalizeTextHref,
   readElementStyle,
+  isLogoImage,
   readTextLink,
   type ElementStyle,
   duplicateImportedElement,
@@ -535,11 +536,11 @@ function EntryField({
           onChange={(image) => edit.media(entry.key, { url: image?.url || "", alt: image?.alt || undefined })}
           optional={false}
         />
-        {/* The same Logo size control as the other templates' headers, shown openly (not only under the brush). */}
-        {!styling && (
+        {/* Like the other templates: only the logo gets a px size; content images fill their place in the layout. */}
+        {!styling && isLogoImage(data, entry.ref, entry.slot.alt) && (
           <div className="mt-2">
             <LogoSizeField
-              label={/logo/i.test(entry.slot.alt ?? "") ? "Logo size" : "Image size"}
+              label="Logo size"
               value={Number.parseInt(readElementStyle(data, entry.ref).imageHeight ?? "", 10) || undefined}
               onChange={(size) => onChange(applyElementStyle(data, entry.ref, { imageHeight: size ? `${size}px` : "" }))}
               defaultSize={40}
