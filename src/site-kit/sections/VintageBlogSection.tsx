@@ -4,6 +4,7 @@ import { useState, useMemo, type FormEvent } from "react";
 import { parseRichText, SectionShell, SiteImage } from "../primitives.tsx";
 import type { BlogData, SectionOf } from "../types.ts";
 import { formatBlogHref } from "./blog-href.ts";
+import { newsletterFormProps } from "../newsletter-signup.ts";
 
 function matchCategory(postCategory?: string, selected?: string): boolean {
   if (!selected || selected.toUpperCase() === "ALL") return true;
@@ -221,9 +222,10 @@ export default function VintageBlogSection({
                 <span>✓ Thanks for subscribing! You're on the list.</span>
               </div>
             ) : (
-              <form onSubmit={handleNewsletterSubmit} className="wb-vr-newsletter-form">
+              <form onSubmit={handleNewsletterSubmit} className="wb-vr-newsletter-form" {...newsletterFormProps("blog")}>
                 <input
                   type="email"
+                  name="email"
                   required
                   value={newsletterEmail}
                   onChange={(e) => setNewsletterEmail(e.target.value)}

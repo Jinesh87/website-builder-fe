@@ -3,6 +3,7 @@ import { brandIconFor } from "../brand-icons.ts";
 import { parseRichText, SectionShell, SiteButton, SiteIcon, SiteImage, SiteLink } from "../primitives.tsx";
 import { useStaticRender } from "../render-mode.tsx";
 import type { CtaData, SectionOf } from "../types.ts";
+import { newsletterFormProps } from "../newsletter-signup.ts";
 
 /** Email signup of the "newsletter" CTA; the published page's runtime shows the same thank-you line. */
 function CtaNewsletterForm({ data }: { data: CtaData }) {
@@ -14,6 +15,7 @@ function CtaNewsletterForm({ data }: { data: CtaData }) {
     <form
       className="wb-newsletter-form wb-cta-newsletter-form"
       data-wb-success={thanks}
+      {...newsletterFormProps("section")}
       onSubmit={(event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setDone(true);

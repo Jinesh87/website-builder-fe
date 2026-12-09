@@ -17,6 +17,8 @@ import FormAlert from "../ui/FormAlert.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
 import { RupeesInput, SwitchField } from "./hosting-labels.tsx";
+import { inputToQuota, quotaHint, quotaToInput } from "./newsletter-quota-input.ts";
+import { NEWSLETTER_QUOTA_AND_SUBSCRIBERS_UI } from "../../config/features.ts";
 
 const MAX_FEATURES = 20;
 
@@ -31,6 +33,7 @@ type Form = {
   websiteBackupDays: string;
   mediaStorageAmount: string;
   mediaStorageUnit: StorageUnit;
+  newsletterEmails: string;
   featured: boolean;
   active: boolean;
 };
@@ -50,6 +53,7 @@ function toForm(pkg: AdminHostingPackage): Form {
     websiteBackupDays: pkg.websiteBackupDays ? String(pkg.websiteBackupDays) : "",
     mediaStorageAmount: storage.amount,
     mediaStorageUnit: storage.unit,
+    newsletterEmails: quotaToInput(pkg.newsletterEmailsPerMonth),
     featured: pkg.featured,
     active: pkg.active,
   };
@@ -82,6 +86,7 @@ export default function HostingPackageEditor({ pkg, onSaved }: { pkg: AdminHosti
   const backupDays = form.websiteBackupDays.trim() ? Number(form.websiteBackupDays) : null;
   const mediaStorageMb = storageToMb(form.mediaStorageAmount, form.mediaStorageUnit);
   const features = form.features.map((feature) => feature.trim()).filter(Boolean);
+  const newsletterEmails = inputToQuota(form.newsletterEmails);
   const storageError = isValidStorageMb(mediaStorageMb) ? undefined : storageRangeError(form.mediaStorageUnit);
   const errors = {
     name: form.name.trim() ? undefined : "Enter a name",
@@ -95,6 +100,7 @@ export default function HostingPackageEditor({ pkg, onSaved }: { pkg: AdminHosti
         ? undefined
         : "Enter 1 to 365 days, or leave empty",
     mediaStorageAmount: storageError,
+    newsletterEmails: newsletterEmails === undefined ? quotaHint(undefined) : undefined,
   };
   const invalid = Object.values(errors).some(Boolean);
   const pricesChanged = pkg.isCustom
@@ -108,6 +114,7 @@ export default function HostingPackageEditor({ pkg, onSaved }: { pkg: AdminHosti
     form.active !== pkg.active ||
     backupDays !== (pkg.websiteBackupDays ?? null) ||
     mediaStorageMb !== pkg.mediaStorageMb ||
+    newsletterEmails !== pkg.newsletterEmailsPerMonth ||
     features.join("\n") !== pkg.features.join("\n");
   const yearlySaving = yearlySavingPercent({ QUARTERLY: quarterly || null, YEARLY: yearly || null });
 
@@ -149,6 +156,7 @@ export default function HostingPackageEditor({ pkg, onSaved }: { pkg: AdminHosti
           ...(pkg.isCustom ? { defaultQuarterlyPaise: defaultQuarterly, defaultYearlyPaise: defaultYearly } : {}),
           websiteBackupDays: backupDays,
           mediaStorageMb: mediaStorageMb!,
+          newsletterEmailsPerMonth: newsletterEmails!,
           featured: form.featured,
           active: form.active,
         }),
@@ -322,6 +330,19 @@ export default function HostingPackageEditor({ pkg, onSaved }: { pkg: AdminHosti
               </p>
             )}
           </div>
+
+          {NEWSLETTER_QUOTA_AND_SUBSCRIBERS_UI && (
+            <TextInput
+              label="Newsletter emails per month"
+              name={`newsletter-emails-${pkg.id}`}
+              value={form.newsletterEmails}
+              onChange={(value) => update("newsletterEmails", value.replace(/\D/g, "").slice(0, 8))}
+              placeholder="Unlimited"
+              description={quotaHint(newsletterEmails)}
+              error={errors.newsletterEmails}
+              isDisabled={saving}
+            />
+          )}
 
           <fieldset className="pt-1">
             <div className="flex items-center justify-between mb-1.5">

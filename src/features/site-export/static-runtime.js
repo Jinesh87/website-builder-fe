@@ -338,6 +338,8 @@
 
   document.addEventListener("submit", (event) => {
     const form = event.target;
+    // Already handled by another page script (newsletter signup on published sites).
+    if (event.defaultPrevented) return;
     if (!(form instanceof HTMLFormElement) || form.hasAttribute("action")) return;
     // Shop search boxes are handled by the shop script (opens /shop?q=…); never post them as an enquiry.
     if (form.hasAttribute("data-wb-shop-search")) return;

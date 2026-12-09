@@ -76,6 +76,8 @@ export type WebsiteSummary = {
   chatbotFeatureEnabled: boolean;
   /** Super Admin has allowed this company to show websites in extra languages. */
   languagesFeatureEnabled: boolean;
+  /** Super Admin has allowed this company to collect subscribers and send newsletters. */
+  newsletterFeatureEnabled: boolean;
   /** Made from a temple template: shows the Temple schedule tab. */
   hasTempleSchedule: boolean;
   /** Guests can cart and checkout without creating an account. */
