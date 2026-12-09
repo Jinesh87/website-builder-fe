@@ -1,5 +1,18 @@
 import { useEffect, useState } from "react";
 
+/** The editor canvas renders inside an iframe (same origin): look there first, then in this page. */
+function findInCanvas(selector: string): HTMLElement | null {
+  for (const frame of Array.from(document.querySelectorAll("iframe"))) {
+    try {
+      const found = frame.contentDocument?.querySelector<HTMLElement>(selector);
+      if (found) return found;
+    } catch {
+      // A cross-origin iframe (embed, video) is not the canvas.
+    }
+  }
+  return document.querySelector<HTMLElement>(selector);
+}
+
 export type CanvasImageSize = { width: number; height: number; fit: string };
 
 /**
@@ -15,9 +28,7 @@ export function useCanvasImageSize(sectionId: string | undefined, mediaKey: stri
     let observed: HTMLElement | null = null;
 
     const measure = () => {
-      const img = document.querySelector<HTMLElement>(
-        `[data-section-id="${CSS.escape(sectionId)}"] [data-wb-media-key="${CSS.escape(mediaKey)}"]`,
-      );
+      const img = findInCanvas(`[data-section-id="${CSS.escape(sectionId)}"] [data-wb-media-key="${CSS.escape(mediaKey)}"]`);
       if (img !== observed) {
         observer?.disconnect();
         observed = img;
@@ -27,7 +38,7 @@ export function useCanvasImageSize(sectionId: string | undefined, mediaKey: stri
         }
       }
       // The space the image fills on the page and how it fills it (cover crops, contain fits whole).
-      const fit = img ? getComputedStyle(img).objectFit || "fill" : "fill";
+      const fit = img ? (img.ownerDocument.defaultView ?? window).getComputedStyle(img).objectFit || "fill" : "fill";
       const next = img && img.offsetWidth > 0 ? { width: img.offsetWidth, height: img.offsetHeight, fit } : null;
       setSize((prev) => (prev?.width === next?.width && prev?.height === next?.height && prev?.fit === next?.fit ? prev : next));
     };
