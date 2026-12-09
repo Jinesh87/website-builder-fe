@@ -4,6 +4,7 @@ import ShopCartActions from "../ShopCartActions.tsx";
 import { formatInr, listingSelection, productHref, shopListings, SHOP_LIST_SCRIPT, useShopCatalog } from "../shop-catalog.tsx";
 import { accountPanelHref, SHOP_CART_SCRIPT, SHOP_TRACK_SCRIPT, siteHref } from "../shop-auth.ts";
 import { useStaticRender } from "../render-mode.tsx";
+import { previewSampleProducts } from "../preview-products.tsx";
 import type { ProductsData, SectionOf, ShopCatalogProduct } from "../types.ts";
 
 type SortMode = "featured" | "price-low" | "price-high" | "name";
@@ -118,7 +119,11 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
   const loginPromptVariant = data.cartLoginPromptVariant || "soft-card";
   const interactive = !stat && !!websiteId;
   const serverList = live ? catalog?.list : undefined;
-  const products = live ? catalog.products : SAMPLES;
+  const previewSamples = useMemo(
+    () => (data.previewSamples?.length ? previewSampleProducts(data.previewSamples) : null),
+    [data.previewSamples],
+  );
+  const products = live ? catalog.products : (previewSamples ?? SAMPLES);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -541,8 +546,9 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
     const featured =
       picks.length > 0
         ? pickedCards
-        : (live ? rowSource : FEATURED_SAMPLES.flatMap((product) => shopListings(product)))
-            .filter((listing) => !live || inRow(listing))
+        : (live ? rowSource : (previewSamples ?? FEATURED_SAMPLES).flatMap((product) => shopListings(product)))
+            // The generic samples ignore the row filter; a template's own preview cards follow it like real products.
+            .filter((listing) => (!live && !previewSamples) || inRow(listing))
             .slice(0, featuredLimit(data.limit))
             .map((listing, index) => ({ listing, badge: index < badgeCount ? data.badgeLabel : undefined }));
     const single = data.cardButton === "single";

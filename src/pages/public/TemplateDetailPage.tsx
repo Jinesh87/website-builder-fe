@@ -26,7 +26,9 @@ import { useAuth } from "../../auth/auth-context.ts";
 import { PreviewFrame, type Device } from "../../components/websites/DevicePreview.tsx";
 import { SitePage } from "../../site-kit/index.ts";
 import { resolvePageLink } from "../../site-kit/links.ts";
-import { getTemplateKey, getTemplateSite } from "../../site-kit/templates/index.ts";
+import { PreviewProductProvider } from "../../site-kit/preview-products.tsx";
+import { getTemplateKey } from "../../site-kit/templates/index.ts";
+import { useTemplateSite } from "../../hooks/use-template-site.ts";
 import { getTemplateDisplayId } from "../marketing/use-gallery-templates.ts";
 import { isLightColor } from "../../utils/colors.ts";
 import { Spinner } from "@heroui/react";
@@ -449,7 +451,7 @@ function MarketingDetailView({ template, index }: { template: Template; index: n
   const { user } = useAuth();
   const { shortlist, toggleShortlist, toast } = useMarketing();
   const [device, setDevice] = useState<Device>("desktop");
-  const rawSite = useMemo(() => getTemplateSite(template.id), [template.id]);
+  const rawSite = useTemplateSite(template.id);
   const site = useMemo(() => {
     if (!rawSite) return null;
     if (themeOption?.settings) {
@@ -744,6 +746,8 @@ function LegacyApiTemplateDetail({ templateKey }: { templateKey: string }) {
   const [error, setError] = useState<{ notFound: boolean; message: string } | null>(null);
   const [device, setDevice] = useState<Device>("desktop");
   const [pageSlug, setPageSlug] = useState("/");
+  // The product card last clicked, for the product page.
+  const [productSlug, setProductSlug] = useState<string | undefined>();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -781,6 +785,7 @@ function LegacyApiTemplateDetail({ templateKey }: { templateKey: string }) {
   function handleLinkClick(href: string): boolean {
     const target = resolvePageLink(pages, href, page);
     if (!target) return false;
+    setProductSlug(target.productSlug);
     setPageSlug(target.page.slug);
     return true;
   }
@@ -932,10 +937,12 @@ function LegacyApiTemplateDetail({ templateKey }: { templateKey: string }) {
                 device={device}
                 onLinkClick={handleLinkClick}
                 allowOffsiteLinks
-                scrollResetKey={page.slug}
+                scrollResetKey={`${page.slug}:${productSlug ?? ""}`}
                 theme={site.theme}
               >
-                <SitePage site={site} page={page} />
+                <PreviewProductProvider slug={productSlug}>
+                  <SitePage key={productSlug} site={site} page={page} />
+                </PreviewProductProvider>
               </PreviewFrame>
             )}
           </main>
