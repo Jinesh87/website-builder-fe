@@ -60,6 +60,7 @@ import type {
   Section,
   SectionOf,
 } from "../../../site-kit/types.ts";
+import ImageSizeGuide from "./ImageSizeGuide.tsx";
 import { recommendedUploadSize, useCanvasImageSize } from "./use-canvas-image-size.ts";
 import { CheckboxField, ColorField, ImageField, LinkField, LinkTargetsContext, LogoSizeField, SelectField, TextAreaField, TextField, VideoField } from "./fields.tsx";
 
@@ -547,11 +548,8 @@ function EntryField({
           onChange={(image) => edit.media(entry.key, { url: image?.url || "", alt: image?.alt || undefined })}
           optional={false}
           dimensionHint={shown ? recommendedUploadSize(shown) : undefined}
-          hint={
-            shown
-              ? `Shown at ${shown.width} × ${shown.height} px on this page. Upload about ${recommendedUploadSize(shown)} (same shape) so it fits and stays sharp.`
-              : undefined
-          }
+          previewBox={shown ?? undefined}
+          belowActions={shown ? <ImageSizeGuide space={shown} imageUrl={entry.slot.url} /> : undefined}
         />
         {/* Like the other templates: only the logo gets a px size; content images fill their place in the layout. */}
         {!styling && isLogoImage(data, entry.ref, entry.slot.alt) && (

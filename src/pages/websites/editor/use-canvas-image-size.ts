@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export type CanvasImageSize = { width: number; height: number };
+export type CanvasImageSize = { width: number; height: number; fit: string };
 
 /**
  * The size one imported image is shown at on the editor canvas (layout px, so the canvas zoom
@@ -26,8 +26,10 @@ export function useCanvasImageSize(sectionId: string | undefined, mediaKey: stri
           observer.observe(img);
         }
       }
-      const next = img && img.offsetWidth > 0 ? { width: img.offsetWidth, height: img.offsetHeight } : null;
-      setSize((prev) => (prev?.width === next?.width && prev?.height === next?.height ? prev : next));
+      // The space the image fills on the page and how it fills it (cover crops, contain fits whole).
+      const fit = img ? getComputedStyle(img).objectFit || "fill" : "fill";
+      const next = img && img.offsetWidth > 0 ? { width: img.offsetWidth, height: img.offsetHeight, fit } : null;
+      setSize((prev) => (prev?.width === next?.width && prev?.height === next?.height && prev?.fit === next?.fit ? prev : next));
     };
 
     measure();
