@@ -10,7 +10,7 @@ import { curatedTemplateIndex } from "../../pages/marketing/use-gallery-template
 import AdminTemplateThumbnail from "./AdminTemplateThumbnail.tsx";
 import { PWA_UI_ENABLED } from "../../config/features.ts";
 
-export type AdminTemplateAction = "duplicate" | "details" | "toggle" | "app" | "copy" | "archive" | "restore" | "purge";
+export type AdminTemplateAction = "duplicate" | "details" | "pictures" | "toggle" | "app" | "copy" | "archive" | "restore" | "purge";
 
 type MenuItem = { id: AdminTemplateAction | "preview"; label: string; danger?: boolean };
 
@@ -59,6 +59,8 @@ export default function AdminTemplateCard({ template, busy, onAction }: AdminTem
     // A new template can only be copied from a live one.
     ...(live ? [{ id: "duplicate" as const, label: "Use as starting point" }] : []),
     ...(!builtIn && !archived ? [{ id: "details" as const, label: "Edit details" }] : []),
+    // Admin-made templates change pictures in Template Studio (Edit design).
+    ...(builtIn && !archived ? [{ id: "pictures" as const, label: "Change pictures" }] : []),
     ...(!archived ? [{ id: "toggle" as const, label: toggleLabel }] : []),
     ...(PWA_UI_ENABLED && !archived
       ? [{ id: "app" as const, label: template.appReady ? "Stop offering phone app" : "Offer phone app (PWA)" }]

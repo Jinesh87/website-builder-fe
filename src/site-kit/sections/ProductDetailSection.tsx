@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Copy } from "lucide-react";
 import { parseRichText, SectionShell } from "../primitives.tsx";
 import ShopCartActions from "../ShopCartActions.tsx";
@@ -7,6 +7,7 @@ import { isMoreProductDesign, moreProductLayout } from "./product-detail-more-la
 import { coverImage, formatInr, shopCancelPolicyText, shopReturnPolicyText, SHOP_DETAIL_SCRIPT, useShopCatalog } from "../shop-catalog.tsx";
 import { SHOP_CART_SCRIPT, SHOP_TRACK_SCRIPT } from "../shop-auth.ts";
 import { useStaticRender } from "../render-mode.tsx";
+import { previewSampleProducts, usePreviewProductSlug } from "../preview-products.tsx";
 import type {
   ProductDetailData,
   SectionOf,
@@ -156,9 +157,16 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
   const accountHref = catalog?.accountHref || "/account";
   const allowGuestCheckout = catalog?.allowGuestCheckout === true;
   const interactive = !stat && !!websiteId;
+  const previewSlug = usePreviewProductSlug();
+  const previewSamples = useMemo(
+    () => (data.previewSamples?.length ? previewSampleProducts(data.previewSamples) : null),
+    [data.previewSamples],
+  );
   const product = live
     ? catalog.products.find((item) => item.slug === catalog.productSlug) ?? (catalog.productSlug ? undefined : catalog.products[0])
-    : SAMPLE;
+    : previewSamples
+      ? (previewSamples.find((item) => item.slug === previewSlug) ?? previewSamples[0])
+      : SAMPLE;
   const preferredId = product ? (variantForSelection(product, catalog?.selection)?.id ?? "") : "";
   const [variantId, setVariantId] = useState(preferredId);
   const [imageIndex, setImageIndex] = useState(0);

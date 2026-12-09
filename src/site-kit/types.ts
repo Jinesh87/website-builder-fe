@@ -2064,9 +2064,24 @@ export type ProductsData = {
   /** Address of the page that holds the product detail section, such as "/product". */
   detailBase?: string;
   emptyMessage?: string;
+  /**
+   * Template previews only (added by the server, never saved): the template's own sample cards, shown in place
+   * of the generic ones before the shop has products. `imageUrl` is "" until Super Admin adds a picture.
+   */
+  previewSamples?: ProductsPreviewSample[];
+};
+
+export type ProductsPreviewSample = {
+  name: string;
+  categoryName: string;
+  description?: string;
+  pricePaise: number;
+  imageUrl: string;
 };
 
 export type ProductDetailData = {
+  /** Template previews only (added by the server, never saved): the cards the product list shows; the clicked one is shown. */
+  previewSamples?: ProductsPreviewSample[];
   design?: "split" | "gallery-focus" | "editorial" | "compact" | "accordion" | "showroom" | "boutique";
   backLabel?: string;
   backHref?: string;

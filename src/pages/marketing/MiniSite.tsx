@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SharedSiteStyles } from "../../components/websites/use-site-stylesheet.ts";
 import { SitePage, type SiteData } from "../../site-kit/index.ts";
-import { getTemplateSite } from "../../site-kit/templates/index.ts";
+import { useTemplateSite } from "../../hooks/use-template-site.ts";
 import { ART } from "./art.tsx";
 import { TPLS, type Template } from "./data.ts";
 
@@ -141,7 +141,7 @@ export function TemplateFrame({ t, className, label, ...siteProps }: TemplateFra
   const ref = useRef<HTMLDivElement>(null);
   const template = TPLS[t];
   const animated = Boolean(siteProps.generating || siteProps.selected || siteProps.accent);
-  const realSite = animated ? null : getTemplateSite(template.id);
+  const realSite = useTemplateSite(animated ? null : template.id);
   const [scale, setScale] = useState<number | null>(null);
 
   useLayoutEffect(() => {

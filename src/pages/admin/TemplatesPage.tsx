@@ -10,6 +10,7 @@ import {
 } from "../../api/admin-templates.ts";
 import { errorMessage } from "../../api/http.ts";
 import AdminTemplateCard, { type AdminTemplateAction } from "../../components/admin/AdminTemplateCard.tsx";
+import TemplatePicturesDialog from "../../components/admin/TemplatePicturesDialog.tsx";
 import TemplateCategoriesDialog from "../../components/admin/TemplateCategoriesDialog.tsx";
 import TemplateDraftCard from "../../components/admin/TemplateDraftCard.tsx";
 import { NewTemplateDialog, TemplateDetailsDialog } from "../../components/admin/TemplateDialogs.tsx";
@@ -30,6 +31,7 @@ type Dialog =
   | { kind: "new"; from?: AdminTemplate }
   | { kind: "categories" }
   | { kind: "details"; template: AdminTemplate }
+  | { kind: "pictures"; template: AdminTemplate }
   | { kind: "archive"; template: AdminTemplate }
   | { kind: "purge"; template: AdminTemplate }
   | { kind: "discard"; draft: TemplateDraft }
@@ -155,6 +157,9 @@ export default function TemplatesPage() {
         return;
       case "details":
         setDialog({ kind: "details", template });
+        return;
+      case "pictures":
+        setDialog({ kind: "pictures", template });
         return;
       case "toggle": {
         const show = template.status !== "LIVE";
@@ -335,6 +340,7 @@ export default function TemplatesPage() {
           }}
         />
       )}
+      {dialog?.kind === "pictures" && <TemplatePicturesDialog template={dialog.template} onClose={() => setDialog(null)} />}
       <ConfirmDialog
         isOpen={dialog?.kind === "archive"}
         title="Delete template?"
