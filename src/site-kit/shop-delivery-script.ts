@@ -198,7 +198,7 @@ export const SHOP_DELIVERY_JS = `
     var rule=wbDeliveryRule(root);
     var address=wbDeliveryAddress(root);
     var quote=wbQuoteDelivery(rule, goodsPaise, beforeCouponPaise, address);
-    var shown=hasItems && wbDeliveryShown(rule);
+    var shown=hasItems && root.__wbNeedsDelivery!==false && wbDeliveryShown(rule);
     if(shown && quote.blocked) root.setAttribute("data-wb-delivery-blocked","1");
     else root.removeAttribute("data-wb-delivery-blocked");
     var row=wbDeliveryRow(root, "data-wb-account-cart-delivery", "wb-acct-cart-delivery");

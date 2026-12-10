@@ -52,6 +52,8 @@ export type ShopProduct = {
   /** Null = use the shop default include/add GST mode. */
   priceIncludesGst: boolean | null;
   returnsEnabled: boolean;
+  /** False for course fees, workshop seats and the like: no address or delivery at checkout. */
+  needsDelivery: boolean;
   /** Null = use the shop default return window. */
   returnDays: number | null;
   /** Veg / non-veg food mark. */
@@ -99,6 +101,7 @@ export type ShopProductInput = {
   /** Null = use the shop default. */
   priceIncludesGst?: boolean | null;
   returnsEnabled?: boolean;
+  needsDelivery?: boolean;
   returnDays?: number | null;
   diet?: "veg" | "nonveg" | null;
   optionSets: {

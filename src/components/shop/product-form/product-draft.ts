@@ -58,6 +58,8 @@ export type ProductDraft = {
   /** Entered prices already include GST (only used when gstOverride). */
   priceIncludesGst: boolean;
   returnsEnabled: boolean;
+  /** False: nothing to deliver (course fee, workshop seat). */
+  needsDelivery: boolean;
   /** Empty string = use the shop default. */
   returnDays: string;
   /** Food mark: "" = none. */
@@ -110,6 +112,7 @@ export function blankProduct(categoryId = ""): ProductDraft {
     gstPercent: "0",
     priceIncludesGst: true,
     returnsEnabled: true,
+    needsDelivery: true,
     returnDays: "",
     diet: "",
     sets: [blankSet()],
@@ -268,6 +271,7 @@ export function toInput(draft: ProductDraft): ProductParseResult {
       gstPercent,
       priceIncludesGst,
       returnsEnabled: draft.returnsEnabled,
+      needsDelivery: draft.needsDelivery,
       returnDays,
       diet: draft.diet || null,
       optionSets,
@@ -331,6 +335,7 @@ export function draftFromProduct(product: ShopProduct, shopGstPercent: number, s
     gstPercent: String(product.gstPercent ?? shopGstPercent),
     priceIncludesGst: product.priceIncludesGst ?? shopPriceIncludesGst,
     returnsEnabled: product.returnsEnabled !== false,
+    needsDelivery: product.needsDelivery !== false,
     returnDays: product.returnDays != null ? String(product.returnDays) : "",
     diet: product.diet === "veg" || product.diet === "nonveg" ? product.diet : "",
     sets: setsFromProduct(product),
