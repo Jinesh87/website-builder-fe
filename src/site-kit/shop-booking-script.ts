@@ -335,9 +335,11 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
           sel.appendChild(o);
         });
       }
-      var wanted=new URLSearchParams(window.location.search).get("pick");
+      // ?pick=<product slug> in the address, else the form's own data-wb-booking-pick (e.g. the course of a course page).
+      var wanted=new URLSearchParams(window.location.search).get("pick")||form.getAttribute("data-wb-booking-pick");
       var match=wanted&&list.filter(function(x){ return x.slug===wanted; })[0];
-      if(match&&sel){ sel.value=match.id; rows[0].picked=true; setTimeout(function(){ form.scrollIntoView({ block:"start" }); },50); }
+      var fromUrl=Boolean(new URLSearchParams(window.location.search).get("pick"));
+      if(match&&sel){ sel.value=match.id; rows[0].picked=true; if(fromUrl) setTimeout(function(){ form.scrollIntoView({ block:"start" }); },50); }
       fillOptions(rows[0]);
     });
   });
