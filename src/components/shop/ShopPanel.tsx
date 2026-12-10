@@ -34,6 +34,8 @@ import TempleFestivalsPanel from "../temple/TempleFestivalsPanel.tsx";
 import CoursesPanel from "../institute/CoursesPanel.tsx";
 import WorkshopsPanel from "../institute/WorkshopsPanel.tsx";
 import InstituteSetupCard from "../institute/InstituteSetupCard.tsx";
+import ShopTabs from "./ShopTabs.tsx";
+import { parseShopSection, type ShopSection } from "./shop-sections.ts";
 import TempleProgrammesPanel from "../temple/TempleProgrammesPanel.tsx";
 import { TEMPLE_GROUPS } from "../../api/temple-content.ts";
 import { variantOptions, variantPhotos } from "./product-variants.ts";
@@ -48,91 +50,6 @@ function priceLabel(product: ShopProduct): string {
   const low = Math.min(...prices);
   const high = Math.max(...prices);
   return low === high ? formatPaise(low) : `${formatPaise(low)} – ${formatPaise(high)}`;
-}
-
-type ShopSection =
-  | "category"
-  | "settings"
-  | "products"
-  | "customers"
-  | "orders"
-  | "returns"
-  | "invoice-template"
-  | "order-emails"
-  | "inventory"
-  | "inventory-log"
-  | "coupons"
-  | "delivery"
-  | "razorpay"
-  | "razorpay-logs"
-  | "whatsapp"
-  | "temple-schedule"
-  | "temple-festivals"
-  | "temple-programmes"
-  | "institute-courses"
-  | "institute-workshops";
-
-const SHOP_SECTIONS: { id: ShopSection; label: string }[] = [
-  { id: "category", label: "Category" },
-  { id: "settings", label: "Shop settings" },
-  // Temple template sites only (see shopSectionsFor).
-  { id: "temple-schedule", label: "Temple schedule" },
-  { id: "temple-festivals", label: "Festivals" },
-  { id: "temple-programmes", label: "Community programmes" },
-  // Institute template sites only.
-  { id: "institute-courses", label: "Courses" },
-  { id: "institute-workshops", label: "Workshops" },
-  { id: "products", label: "Products" },
-  { id: "customers", label: "Customers" },
-  { id: "orders", label: "Orders" },
-  { id: "returns", label: "Returns" },
-  { id: "coupons", label: "Coupons" },
-  { id: "delivery", label: "Delivery" },
-  { id: "invoice-template", label: "Invoice template" },
-  { id: "order-emails", label: "Order emails" },
-  { id: "inventory", label: "Inventory" },
-  { id: "inventory-log", label: "Inventory log" },
-  { id: "razorpay", label: "Razorpay" },
-  { id: "razorpay-logs", label: "Razorpay logs" },
-  { id: "whatsapp", label: "WhatsApp offers" },
-];
-
-const isTempleSection = (id: string) => id.startsWith("temple-");
-const isInstituteSection = (id: string) => id.startsWith("institute-");
-type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean };
-
-/** Temple sites also get Temple schedule, Festivals and Community programmes; institute sites Courses and Workshops. */
-function sectionShown(id: string, site: SiteKind) {
-  if (isTempleSection(id)) return site.hasTempleSchedule;
-  if (isInstituteSection(id)) return Boolean(site.hasInstitute);
-  return true;
-}
-
-function shopSectionsFor(site: SiteKind) {
-  return SHOP_SECTIONS.filter((section) => sectionShown(section.id, site));
-}
-
-const SHOP_SECTION_IDS = new Set<string>(SHOP_SECTIONS.map((section) => section.id));
-
-function defaultShopSection(shopEnabled: boolean): ShopSection {
-  return shopEnabled ? "products" : "settings";
-}
-
-/** Sections that work before the shop is switched on; the rest open Shop settings until then. */
-const SECTIONS_WITHOUT_SHOP = new Set<string>([
-  "settings",
-  "razorpay",
-  "temple-schedule",
-  "temple-festivals",
-  "temple-programmes",
-  "institute-courses",
-  "institute-workshops",
-]);
-
-function parseShopSection(raw: string | null, shopEnabled: boolean, site: SiteKind = { hasTempleSchedule: false }): ShopSection {
-  if (raw && !sectionShown(raw, site)) return defaultShopSection(shopEnabled);
-  if (raw && SHOP_SECTION_IDS.has(raw) && (shopEnabled || SECTIONS_WITHOUT_SHOP.has(raw))) return raw as ShopSection;
-  return defaultShopSection(shopEnabled);
 }
 
 function optionSummary(product: ShopProduct): string {
@@ -296,33 +213,7 @@ export default function ShopPanel({
   return (
     <div className="space-y-4">
       {website.canSetUpInstitute && <InstituteSetupCard website={website} onChange={onChange} />}
-      <div role="tablist" aria-label="Shop" className="flex gap-1 overflow-x-auto border-b border-line">
-        {shopSectionsFor(website).map(({ id, label }) => {
-          const active = section === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setSection(id)}
-              className={`relative -mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm transition-colors ${
-                active ? "border-ink font-medium text-ink" : "border-transparent text-ink-muted hover:text-ink"
-              }`}
-            >
-              {label}
-              {id === "returns" && awaitingReturns > 0 && (
-                <span
-                  className="ml-1.5 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[11px] font-semibold leading-5 text-white"
-                  aria-label={`${awaitingReturns} waiting for refund`}
-                >
-                  {awaitingReturns}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <ShopTabs site={website} section={section} onSelect={setSection} awaitingReturns={awaitingReturns} />
 
       {section === "settings" && (
         <div className="space-y-4">
