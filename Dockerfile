@@ -10,9 +10,11 @@ COPY . .
 ARG VITE_APP_NAME
 ARG VITE_API_URL
 ARG VITE_PUBLIC_SITE_DOMAIN
+ARG VITE_PWA_UI
 ENV VITE_APP_NAME=$VITE_APP_NAME \
     VITE_API_URL=$VITE_API_URL \
-    VITE_PUBLIC_SITE_DOMAIN=$VITE_PUBLIC_SITE_DOMAIN
+    VITE_PUBLIC_SITE_DOMAIN=$VITE_PUBLIC_SITE_DOMAIN \
+    VITE_PWA_UI=$VITE_PWA_UI
 # No type-check (tsc -b) here: run `npx tsc -b` before committing; it slows server builds down.
 RUN npm run build:app && npm run build:renderer
 
