@@ -16,6 +16,7 @@ import {
   type StorageUsage,
 } from "../../api/media.ts";
 import { useDebouncedValue } from "../../hooks/use-debounced-value.ts";
+import { useLoadMoreSentinel } from "../../hooks/use-infinite-list.ts";
 import SaveNameDialog from "../../pages/websites/editor/SaveNameDialog.tsx";
 import ConfirmDialog from "../ui/ConfirmDialog.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
@@ -133,6 +134,11 @@ export default function MediaLibrary({ clientId, requiresClient = false, website
     },
     [clientId, kind, fontSection, folderFilter, debouncedSearch, manageMode, usageFilter],
   );
+
+  // Next page loads as the end of the grid scrolls near view; stops on an error so it can't retry in a loop.
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const hasMore = files.length < total;
+  useLoadMoreSentinel(loadMoreRef, () => void load(page + 1), hasMore && !loading && !loadError);
 
   const loadFonts = useCallback(async () => {
     if (!fontSection) {
@@ -481,11 +487,15 @@ export default function MediaLibrary({ clientId, requiresClient = false, website
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {files.map((file) => renderCard(file))}
               </ul>
-              {files.length < total && (
-                <div className="mt-4 flex justify-center">
-                  <Button variant="outline" onPress={() => void load(page + 1)} isPending={loading}>
-                    Load more ({total - files.length} left)
-                  </Button>
+              {hasMore && (
+                <div ref={loadMoreRef} className="mt-4 flex h-10 justify-center" aria-hidden={!loadError}>
+                  {loadError ? (
+                    <Button variant="outline" onPress={() => void load(page + 1)}>
+                      Try again
+                    </Button>
+                  ) : (
+                    loading && <Spinner size="sm" />
+                  )}
                 </div>
               )}
             </>

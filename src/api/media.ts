@@ -231,6 +231,13 @@ export const mediaApi = {
   /** Fails with MEDIA_IN_USE (details.usages) while the file is still referenced. */
   remove: (id: string) => request<void>(`${BASE}/${id}`, { method: "DELETE" }),
 
+  /**
+   * Super Admin: use another client's file for `clientId`'s website or template. Returns that client's copy
+   * (made now, or the one made the last time this file was picked for them).
+   */
+  copyToClient: (id: string, target: { clientId: string; websiteId?: string }) =>
+    request<MediaFile>(`${BASE}/${id}/copy-to-client`, { method: "POST", body: target }),
+
   /** Deletes up to 100 files; files still in use are kept and listed in `kept`. */
   removeMany: (ids: string[]) =>
     request<MediaBulkDeleteResult>(`${BASE}/bulk-delete`, { method: "POST", body: { ids } }),
