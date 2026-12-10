@@ -7,6 +7,7 @@ import FormAlert from "../ui/FormAlert.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
 import { getLiveSiteDomain } from "../../utils/live-url.ts";
+import AddressChangeDialog, { type AddressQuestion } from "./AddressChangeDialog.tsx";
 
 /** "Fab Fashion Technology" → "fab-fashion-technology" (same rule the server uses for new websites). */
 function addressFrom(name: string): string {
@@ -50,6 +51,7 @@ export default function ProjectSettingsPanel({ website, onSaved, onDelete, onUnp
   const [errors, setErrors] = useState<Partial<Record<keyof SettingsForm, string>>>({});
   const [status, setStatus] = useState<{ tone: "success" | "danger"; message: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [question, setQuestion] = useState<AddressQuestion | null>(null);
 
   const initial = toForm(website);
   const dirty = (Object.keys(form) as (keyof SettingsForm)[]).some((key) => form[key] !== initial[key]);
@@ -72,20 +74,26 @@ export default function ProjectSettingsPanel({ website, onSaved, onDelete, onUnp
       setErrors({ subdomain: "Use 3-40 lowercase letters, numbers or hyphens (not at the start or end)" });
       return;
     }
-    if (
-      moved &&
-      !window.confirm(
-        `Change the address to ${getLiveSiteDomain(subdomain)}?
-
-The old address (${getLiveSiteDomain(website.subdomain)}) stops working straight away, so links already shared will break.`,
-      )
-    ) {
+    // An address typed in by hand is confirmed; a new name asks whether the address should follow it.
+    const suggested = addressFrom(form.name.trim());
+    if (moved) {
+      setQuestion({ kind: "move", to: subdomain });
       return;
     }
+    if (form.name.trim() !== website.name && suggested.length >= 3 && suggested !== website.subdomain) {
+      setQuestion({ kind: "rename", name: form.name.trim(), suggested });
+      return;
+    }
+    await save(null);
+  }
+
+  /** Saves the form; subdomain = the new address, or null to keep the current one. */
+  async function save(subdomain: string | null) {
+    setQuestion(null);
     setSaving(true);
     setStatus(null);
     const { subdomain: _ignored, ...rest } = form;
-    const input: UpdateWebsiteInput = { ...rest, name: form.name.trim(), ...(moved ? { subdomain } : {}) };
+    const input: UpdateWebsiteInput = { ...rest, name: form.name.trim(), ...(subdomain ? { subdomain } : {}) };
     try {
       const saved = await websitesApi.update(website.id, input);
       onSaved(saved);
@@ -191,6 +199,10 @@ The old address (${getLiveSiteDomain(website.subdomain)}) stops working straight
           </Button>
         </div>
       </form>
+
+      {question && (
+        <AddressChangeDialog question={question} current={website.subdomain} onAnswer={(subdomain) => void save(subdomain)} onCancel={() => setQuestion(null)} />
+      )}
 
       {website.status === "PUBLISHED" && (
         <section className="rounded-xl border border-line bg-surface shadow-xs">
