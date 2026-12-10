@@ -31,6 +31,9 @@ import { blankProduct, draftFromProduct, type ProductDraft } from "./product-for
 import FormAlert from "../ui/FormAlert.tsx";
 import TempleSchedulePanel from "../temple/TempleSchedulePanel.tsx";
 import TempleFestivalsPanel from "../temple/TempleFestivalsPanel.tsx";
+import CoursesPanel from "../institute/CoursesPanel.tsx";
+import WorkshopsPanel from "../institute/WorkshopsPanel.tsx";
+import InstituteSetupCard from "../institute/InstituteSetupCard.tsx";
 import TempleProgrammesPanel from "../temple/TempleProgrammesPanel.tsx";
 import { TEMPLE_GROUPS } from "../../api/temple-content.ts";
 import { variantOptions, variantPhotos } from "./product-variants.ts";
@@ -65,7 +68,9 @@ type ShopSection =
   | "whatsapp"
   | "temple-schedule"
   | "temple-festivals"
-  | "temple-programmes";
+  | "temple-programmes"
+  | "institute-courses"
+  | "institute-workshops";
 
 const SHOP_SECTIONS: { id: ShopSection; label: string }[] = [
   { id: "category", label: "Category" },
@@ -74,6 +79,9 @@ const SHOP_SECTIONS: { id: ShopSection; label: string }[] = [
   { id: "temple-schedule", label: "Temple schedule" },
   { id: "temple-festivals", label: "Festivals" },
   { id: "temple-programmes", label: "Community programmes" },
+  // Institute template sites only.
+  { id: "institute-courses", label: "Courses" },
+  { id: "institute-workshops", label: "Workshops" },
   { id: "products", label: "Products" },
   { id: "customers", label: "Customers" },
   { id: "orders", label: "Orders" },
@@ -90,10 +98,18 @@ const SHOP_SECTIONS: { id: ShopSection; label: string }[] = [
 ];
 
 const isTempleSection = (id: string) => id.startsWith("temple-");
+const isInstituteSection = (id: string) => id.startsWith("institute-");
+type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean };
 
-/** The Shop tabs for this website: temple sites also get Temple schedule, Festivals and Community programmes. */
-function shopSectionsFor(hasTempleSchedule: boolean) {
-  return SHOP_SECTIONS.filter((section) => !isTempleSection(section.id) || hasTempleSchedule);
+/** Temple sites also get Temple schedule, Festivals and Community programmes; institute sites Courses and Workshops. */
+function sectionShown(id: string, site: SiteKind) {
+  if (isTempleSection(id)) return site.hasTempleSchedule;
+  if (isInstituteSection(id)) return Boolean(site.hasInstitute);
+  return true;
+}
+
+function shopSectionsFor(site: SiteKind) {
+  return SHOP_SECTIONS.filter((section) => sectionShown(section.id, site));
 }
 
 const SHOP_SECTION_IDS = new Set<string>(SHOP_SECTIONS.map((section) => section.id));
@@ -103,10 +119,18 @@ function defaultShopSection(shopEnabled: boolean): ShopSection {
 }
 
 /** Sections that work before the shop is switched on; the rest open Shop settings until then. */
-const SECTIONS_WITHOUT_SHOP = new Set<string>(["settings", "razorpay", "temple-schedule", "temple-festivals", "temple-programmes"]);
+const SECTIONS_WITHOUT_SHOP = new Set<string>([
+  "settings",
+  "razorpay",
+  "temple-schedule",
+  "temple-festivals",
+  "temple-programmes",
+  "institute-courses",
+  "institute-workshops",
+]);
 
-function parseShopSection(raw: string | null, shopEnabled: boolean, hasTempleSchedule = false): ShopSection {
-  if (raw && isTempleSection(raw) && !hasTempleSchedule) return defaultShopSection(shopEnabled);
+function parseShopSection(raw: string | null, shopEnabled: boolean, site: SiteKind = { hasTempleSchedule: false }): ShopSection {
+  if (raw && !sectionShown(raw, site)) return defaultShopSection(shopEnabled);
   if (raw && SHOP_SECTION_IDS.has(raw) && (shopEnabled || SECTIONS_WITHOUT_SHOP.has(raw))) return raw as ShopSection;
   return defaultShopSection(shopEnabled);
 }
@@ -125,7 +149,7 @@ export default function ShopPanel({
   onChange: (website: WebsiteDetail) => void;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const section = parseShopSection(searchParams.get("section"), website.shopEnabled, website.hasTempleSchedule);
+  const section = parseShopSection(searchParams.get("section"), website.shopEnabled, website);
 
   function setSection(next: ShopSection) {
     setSearchParams(
@@ -271,8 +295,9 @@ export default function ShopPanel({
 
   return (
     <div className="space-y-4">
+      {website.canSetUpInstitute && <InstituteSetupCard website={website} onChange={onChange} />}
       <div role="tablist" aria-label="Shop" className="flex gap-1 overflow-x-auto border-b border-line">
-        {shopSectionsFor(website.hasTempleSchedule).map(({ id, label }) => {
+        {shopSectionsFor(website).map(({ id, label }) => {
           const active = section === id;
           return (
             <button
@@ -562,6 +587,8 @@ export default function ShopPanel({
       {section === "temple-schedule" && website.hasTempleSchedule && <TempleSchedulePanel website={website} />}
       {section === "temple-festivals" && website.hasTempleSchedule && <TempleFestivalsPanel website={website} />}
       {section === "temple-programmes" && website.hasTempleSchedule && <TempleProgrammesPanel website={website} />}
+      {section === "institute-courses" && website.hasInstitute && <CoursesPanel website={website} />}
+      {section === "institute-workshops" && website.hasInstitute && <WorkshopsPanel website={website} />}
       {section === "razorpay-logs" && website.shopEnabled && <ShopPaymentLogsPanel websiteId={website.id} />}
 
       {(section === "category" ||

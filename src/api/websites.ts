@@ -80,6 +80,10 @@ export type WebsiteSummary = {
   newsletterFeatureEnabled: boolean;
   /** Made from a temple template: shows the Temple schedule tab. */
   hasTempleSchedule: boolean;
+  /** Institute templates: Shop shows Courses and Workshops. */
+  hasInstitute: boolean;
+  /** Fashion Institute site made before Courses / Workshops: Shop offers to set them up. */
+  canSetUpInstitute?: boolean;
   /** Guests can cart and checkout without creating an account. */
   shopAllowGuestCheckout: boolean;
   /** In-store POS till turned on for this shop. */
@@ -286,6 +290,8 @@ export type CreateWebsiteInput = {
 
 export type UpdateWebsiteInput = {
   name?: string;
+  /** New address; links to the old one stop working. */
+  subdomain?: string;
   seoToolsEnabled?: boolean;
   shopEnabled?: boolean;
   /** Never on together with the shop. */
