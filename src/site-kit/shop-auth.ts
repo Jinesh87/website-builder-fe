@@ -109,6 +109,8 @@ export type ShopCartItemSummary = {
   imageUrl?: string;
   /** True when the variant has no stock; checkout refuses the cart until it's restocked or removed. */
   outOfStock?: boolean;
+  /** False for course fees, workshop seats and the like: a cart of only these needs no address. */
+  needsDelivery?: boolean;
   /** Buyer's note on the line, e.g. devotee name, birth star and date for a pooja. */
   note?: string;
 };
@@ -505,7 +507,7 @@ export const shopAuthApi = {
     ).preview;
   },
 
-  startCheckout: async (websiteId: string, input: { addressId: string; couponCode?: string }) => {
+  startCheckout: async (websiteId: string, input: { addressId?: string; couponCode?: string }) => {
     const result = await shopAuthFetch(websiteId, "/checkout", {
       method: "POST",
       body: JSON.stringify(input),
@@ -1013,6 +1015,9 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
       cartList.hidden=cart.length===0;
     }
     if(cartTotal) cartTotal.hidden=cart.length===0;
+    // Course fees, workshop seats and the like: a cart of only these needs no address or delivery.
+    root.__wbNeedsDelivery=cart.some(function(item){ return item.needsDelivery!==false; });
+    if(root.__wbCheckoutOptions) renderCheckoutChoices(root);
     var discountPaise=Number(root.getAttribute("data-wb-coupon-discount")||0);
     var displayTotal=discountPaise>0?Math.max(0,total-discountPaise):total;
     setText(root, "cartTotal", money(displayTotal));
@@ -1212,6 +1217,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
         else btn.removeAttribute("hidden");
       }
     });
+    if(shell) shell.hidden=root.__wbNeedsDelivery===false;
     // Zone delivery charges depend on the picked address.
     wbRefreshCartDelivery(root);
     syncCheckoutPay(root);
@@ -1223,7 +1229,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
   function syncCheckoutPay(root){
     root.__wbSyncPay=function(){ syncCheckoutPay(root); };
     var cartEmpty=!(root.querySelector('[data-wb-account-list="cart"] li'));
-    var hasAddress=!!selectedCheckoutAddressId(root);
+    var hasAddress=root.__wbNeedsDelivery===false || !!selectedCheckoutAddressId(root);
     root.querySelectorAll("[data-wb-account-pay]").forEach(function(btn){
       btn.disabled=cartEmpty || !hasAddress || wbDeliveryBlocked(root);
       if(!btn.getAttribute("data-wb-pay-label")) btn.setAttribute("data-wb-pay-label", btn.textContent||"Pay now");
@@ -1272,7 +1278,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
     var checkout=root.querySelector("[data-wb-account-checkout]");
     if(!checkout) return;
     var shell=checkout.querySelector("[data-wb-checkout-choices]");
-    var slots=(options&&options.deliverySlots&&options.deliverySlots.length)?options.deliverySlots.map(function(slot){
+    var slots=(root.__wbNeedsDelivery!==false&&options&&options.deliverySlots&&options.deliverySlots.length)?options.deliverySlots.map(function(slot){
       var blockers=slot.available?slotBlockers(root, slot):[];
       return blockers.length?Object.assign({}, slot, { available:false, soldOut:blockers }):slot;
     }):null;
@@ -1993,8 +1999,9 @@ ${SHOP_ADDRESS_MAP_JS}
     }
     function payNow(){
       if(root.getAttribute("data-wb-paying")) return;
-      var addressId=selectedCheckoutAddressId(root);
-      if(!addressId){
+      var noDelivery=root.__wbNeedsDelivery===false;
+      var addressId=noDelivery?"":selectedCheckoutAddressId(root);
+      if(!addressId && !noDelivery){
         payMessage("Choose a delivery address before paying.", false);
         return;
       }
@@ -2010,7 +2017,7 @@ ${SHOP_ADDRESS_MAP_JS}
       root.setAttribute("data-wb-paying","1");
       setPayBusy(true);
       payMessage("", true);
-      var payload={ addressId: addressId };
+      var payload=addressId?{ addressId: addressId }:{};
       var couponCode=readCouponCode(root);
       if(couponCode) payload.couponCode=couponCode;
       if(choices.paymentMethod) payload.paymentMethod=choices.paymentMethod;

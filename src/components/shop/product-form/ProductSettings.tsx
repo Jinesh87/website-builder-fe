@@ -29,7 +29,12 @@ export default function ProductSettings({
   const includesGst = draft.gstOverride ? draft.priceIncludesGst : shopPriceIncludesGst;
   const gstSummary = `GST ${gstPercent}%${gstPercent > 0 ? (includesGst ? " incl." : " extra") : ""}${draft.gstOverride ? "" : " (shop default)"}`;
   const returnSummary = !shopReturnDays || !draft.returnsEnabled ? "No returns" : `Returns ${draft.returnDays.trim() || shopReturnDays} days`;
-  const summary = [draft.listed ? "Visible in shop" : "Hidden from shop", gstSummary, returnSummary].join(" · ");
+  const summary = [
+    draft.listed ? "Visible in shop" : "Hidden from shop",
+    gstSummary,
+    returnSummary,
+    ...(draft.needsDelivery ? [] : ["No delivery"]),
+  ].join(" · ");
 
   const sample = rupeesToPaise(draft.sets[0]?.price ?? "");
   const example =
@@ -122,6 +127,13 @@ export default function ProductSettings({
               </div>
             )}
           </SettingRow>
+
+          <SettingRow
+            title="Needs delivery"
+            description="Turn off for course fees, workshop seats, bookings and other things nobody delivers. If the cart has only these, checkout skips the delivery address and delivery charge."
+            isSelected={draft.needsDelivery}
+            onChange={(needsDelivery) => onChange({ needsDelivery })}
+          />
         </div>
       )}
     </section>

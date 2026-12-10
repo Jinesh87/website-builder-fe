@@ -281,6 +281,8 @@
       const result = await postContact(url, contactPayload(form));
       form.reset();
       formStatus(form, result.message || "Thank you! Your message has been received.", true);
+      // Lets the page move on, e.g. to the application fee after an admission form (imported-ui-runtime.js).
+      form.dispatchEvent(new CustomEvent("wb:form-sent", { bubbles: true }));
     } catch (error) {
       formStatus(form, error instanceof Error ? error.message : SEND_FAILED, false);
     } finally {

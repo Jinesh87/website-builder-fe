@@ -5,12 +5,13 @@ import { EXPORT_BASE_CSS, STATIC_STATE_CSS } from "../features/site-export/expor
 import { googleFontLinks, toGoogleFontNames, usedFonts } from "../features/site-export/export-fonts.ts";
 import siteRuntimeJs from "../features/site-export/static-runtime.js?raw";
 import importedMenuJs from "../features/site-export/imported-menu-runtime.js?raw";
+import importedUiJs from "../features/site-export/imported-ui-runtime.js?raw";
 import contactGuardJs from "../features/site-export/contact-guard-runtime.js?raw";
 import newsletterJs from "../features/site-export/newsletter-runtime.js?raw";
 import chatWidgetJs from "../features/chat-widget/chat-widget.js?raw";
 
 // The newsletter script goes before the site runtime: it handles its forms first (see newsletter-runtime.js).
-const runtimeJs = `${importedMenuJs}\n${contactGuardJs}\n${newsletterJs}\n${siteRuntimeJs}`;
+const runtimeJs = `${importedMenuJs}\n${importedUiJs}\n${contactGuardJs}\n${newsletterJs}\n${siteRuntimeJs}`;
 import type { WebsitePage } from "../api/websites.ts";
 
 export type RenderedPage = {

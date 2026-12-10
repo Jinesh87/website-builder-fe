@@ -124,6 +124,7 @@ describe("existing product", () => {
     gstPercent: null,
     priceIncludesGst: null,
     returnsEnabled: true,
+    needsDelivery: true,
     returnDays: null,
     images: [photo("cover")],
     variants: [],

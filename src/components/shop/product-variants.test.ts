@@ -15,6 +15,7 @@ const product: ShopProduct = {
   gstPercent: null,
   priceIncludesGst: null,
   returnsEnabled: true,
+  needsDelivery: true,
   returnDays: null,
   images: [image("main")],
   variants: [],

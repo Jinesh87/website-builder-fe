@@ -4,6 +4,8 @@ import { openVideoModal, SiteStyles, themeToCssVars, type ThemeSettings } from "
 import { isExternalHref, isOffsiteHref, linkHash } from "../../site-kit/links.ts";
 // Hamburger menus of imported HTML blocks (their own scripts are stripped on import).
 import "../../features/site-export/imported-menu-runtime.js";
+// Gallery filters, picture viewer and form steps of imported HTML blocks.
+import "../../features/site-export/imported-ui-runtime.js";
 
 export type Device = "desktop" | "tablet" | "mobile";
 

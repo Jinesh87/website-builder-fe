@@ -155,3 +155,19 @@ describe("pooja booking form with several offerings", () => {
     expect(document.querySelector(".wb-book-add")).toBeNull();
   });
 });
+
+describe("booking form with its own product (course and workshop pages)", () => {
+  it("starts on the product named by data-wb-booking-pick", async () => {
+    await setup(POOJA_FORM.replace('data-wb-booking-group="Poojas &amp; Seva"', 'data-wb-booking-group="Poojas &amp; Seva" data-wb-booking-pick="ganapathi-homam"'));
+    const product = document.querySelector<HTMLSelectElement>("[data-wb-booking-product]")!;
+    expect(product.options[product.selectedIndex]?.textContent).toContain("Ganapathi Homam");
+  });
+
+  it("lets ?pick= in the address win over the form's own pick", async () => {
+    window.history.replaceState(null, "", "/?pick=pushpanjali");
+    await setup(POOJA_FORM.replace('data-wb-booking-group="Poojas &amp; Seva"', 'data-wb-booking-group="Poojas &amp; Seva" data-wb-booking-pick="ganapathi-homam"'));
+    const product = document.querySelector<HTMLSelectElement>("[data-wb-booking-product]")!;
+    expect(product.options[product.selectedIndex]?.textContent).toContain("Pushpanjali");
+    window.history.replaceState(null, "", "/");
+  });
+});
