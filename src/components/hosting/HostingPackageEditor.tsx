@@ -18,7 +18,6 @@ import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
 import { RupeesInput, SwitchField } from "./hosting-labels.tsx";
 import { inputToQuota, quotaHint, quotaToInput } from "./newsletter-quota-input.ts";
-import { NEWSLETTER_QUOTA_AND_SUBSCRIBERS_UI } from "../../config/features.ts";
 
 const MAX_FEATURES = 20;
 
@@ -331,18 +330,16 @@ export default function HostingPackageEditor({ pkg, onSaved }: { pkg: AdminHosti
             )}
           </div>
 
-          {NEWSLETTER_QUOTA_AND_SUBSCRIBERS_UI && (
-            <TextInput
-              label="Newsletter emails per month"
-              name={`newsletter-emails-${pkg.id}`}
-              value={form.newsletterEmails}
-              onChange={(value) => update("newsletterEmails", value.replace(/\D/g, "").slice(0, 8))}
-              placeholder="Unlimited"
-              description={quotaHint(newsletterEmails)}
-              error={errors.newsletterEmails}
-              isDisabled={saving}
-            />
-          )}
+          <TextInput
+            label="Newsletter emails per month"
+            name={`newsletter-emails-${pkg.id}`}
+            value={form.newsletterEmails}
+            onChange={(value) => update("newsletterEmails", value.replace(/\D/g, "").slice(0, 8))}
+            placeholder="Unlimited"
+            description={quotaHint(newsletterEmails)}
+            error={errors.newsletterEmails}
+            isDisabled={saving}
+          />
 
           <fieldset className="pt-1">
             <div className="flex items-center justify-between mb-1.5">
