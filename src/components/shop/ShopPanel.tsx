@@ -61,9 +61,12 @@ function optionSummary(product: ShopProduct): string {
 export default function ShopPanel({
   website,
   onChange,
+  settingsInSidebar = false,
 }: {
   website: WebsiteDetail;
   onChange: (website: WebsiteDetail) => void;
+  /** The client's Shop page: Settings is a sidebar link, not a tab. */
+  settingsInSidebar?: boolean;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const section = parseShopSection(searchParams.get("section"), website.shopEnabled, website);
@@ -213,7 +216,7 @@ export default function ShopPanel({
   return (
     <div className="space-y-4">
       {website.canSetUpInstitute && <InstituteSetupCard website={website} onChange={onChange} />}
-      <ShopTabs site={website} section={section} onSelect={setSection} awaitingReturns={awaitingReturns} />
+      <ShopTabs site={website} section={section} onSelect={setSection} awaitingReturns={awaitingReturns} settingsInSidebar={settingsInSidebar} />
 
       {section === "settings" && (
         <div className="space-y-4">

@@ -23,7 +23,7 @@ export type ShopSection =
 
 type Tab = { id: ShopSection; label: string };
 
-/** Day-to-day views: the main tab row. "Settings" (last) opens the settings views below. */
+/** Client Shop page: the day-to-day views; the settings views are Shop → Settings in the sidebar. */
 export const MAIN_SECTIONS: Tab[] = [
   { id: "category", label: "Category" },
   // Temple template sites only (see sectionShown).
@@ -43,7 +43,7 @@ export const MAIN_SECTIONS: Tab[] = [
   { id: "inventory-log", label: "Inventory log" },
 ];
 
-/** Shop → Settings: their own tab row. */
+/** Client Shop page, Shop → Settings: their own tab row. */
 export const SETTINGS_SECTIONS: Tab[] = [
   { id: "settings", label: "Shop settings" },
   { id: "invoice-template", label: "Invoice template" },
@@ -53,8 +53,40 @@ export const SETTINGS_SECTIONS: Tab[] = [
   { id: "whatsapp", label: "WhatsApp offers" },
 ];
 
-export const SETTINGS_SECTION_IDS: string[] = SETTINGS_SECTIONS.map((section) => section.id);
-export const isSettingsSection = (id: string) => SETTINGS_SECTION_IDS.includes(id);
+const tab = (id: ShopSection) =>
+  [...MAIN_SECTIONS, ...SETTINGS_SECTIONS].find((t) => t.id === id)!;
+
+/** Super Admin (website → Shop): every view in one row, in the original order. */
+export const ALL_SECTIONS: Tab[] = (
+  [
+    "category",
+    "settings",
+    "temple-schedule",
+    "temple-festivals",
+    "temple-programmes",
+    "institute-courses",
+    "institute-workshops",
+    "products",
+    "customers",
+    "orders",
+    "returns",
+    "coupons",
+    "delivery",
+    "invoice-template",
+    "order-emails",
+    "inventory",
+    "inventory-log",
+    "razorpay",
+    "razorpay-logs",
+    "whatsapp",
+  ] as ShopSection[]
+).map(tab);
+
+export const SETTINGS_SECTION_IDS: string[] = SETTINGS_SECTIONS.map(
+  (section) => section.id,
+);
+export const isSettingsSection = (id: string) =>
+  SETTINGS_SECTION_IDS.includes(id);
 
 export type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean };
 
@@ -65,7 +97,9 @@ export function sectionShown(id: string, site: SiteKind) {
   return true;
 }
 
-const SHOP_SECTION_IDS = new Set<string>([...MAIN_SECTIONS, ...SETTINGS_SECTIONS].map((section) => section.id));
+const SHOP_SECTION_IDS = new Set<string>(
+  [...MAIN_SECTIONS, ...SETTINGS_SECTIONS].map((section) => section.id),
+);
 
 function defaultShopSection(shopEnabled: boolean): ShopSection {
   return shopEnabled ? "products" : "settings";
@@ -82,8 +116,17 @@ const SECTIONS_WITHOUT_SHOP = new Set<string>([
   "institute-workshops",
 ]);
 
-export function parseShopSection(raw: string | null, shopEnabled: boolean, site: SiteKind = { hasTempleSchedule: false }): ShopSection {
+export function parseShopSection(
+  raw: string | null,
+  shopEnabled: boolean,
+  site: SiteKind = { hasTempleSchedule: false },
+): ShopSection {
   if (raw && !sectionShown(raw, site)) return defaultShopSection(shopEnabled);
-  if (raw && SHOP_SECTION_IDS.has(raw) && (shopEnabled || SECTIONS_WITHOUT_SHOP.has(raw))) return raw as ShopSection;
+  if (
+    raw &&
+    SHOP_SECTION_IDS.has(raw) &&
+    (shopEnabled || SECTIONS_WITHOUT_SHOP.has(raw))
+  )
+    return raw as ShopSection;
   return defaultShopSection(shopEnabled);
 }
