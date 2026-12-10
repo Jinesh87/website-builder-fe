@@ -82,6 +82,8 @@ export type WebsiteSummary = {
   hasTempleSchedule: boolean;
   /** Institute templates: Shop shows Courses and Workshops. */
   hasInstitute: boolean;
+  /** Fashion Institute site made before Courses / Workshops: Shop offers to set them up. */
+  canSetUpInstitute?: boolean;
   /** Guests can cart and checkout without creating an account. */
   shopAllowGuestCheckout: boolean;
   /** In-store POS till turned on for this shop. */

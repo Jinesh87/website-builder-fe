@@ -33,6 +33,7 @@ import TempleSchedulePanel from "../temple/TempleSchedulePanel.tsx";
 import TempleFestivalsPanel from "../temple/TempleFestivalsPanel.tsx";
 import CoursesPanel from "../institute/CoursesPanel.tsx";
 import WorkshopsPanel from "../institute/WorkshopsPanel.tsx";
+import InstituteSetupCard from "../institute/InstituteSetupCard.tsx";
 import TempleProgrammesPanel from "../temple/TempleProgrammesPanel.tsx";
 import { TEMPLE_GROUPS } from "../../api/temple-content.ts";
 import { variantOptions, variantPhotos } from "./product-variants.ts";
@@ -294,6 +295,7 @@ export default function ShopPanel({
 
   return (
     <div className="space-y-4">
+      {website.canSetUpInstitute && <InstituteSetupCard website={website} onChange={onChange} />}
       <div role="tablist" aria-label="Shop" className="flex gap-1 overflow-x-auto border-b border-line">
         {shopSectionsFor(website).map(({ id, label }) => {
           const active = section === id;

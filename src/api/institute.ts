@@ -108,6 +108,8 @@ export function instituteApi(websiteId: string) {
   const workshops = `/websites/${websiteId}/institute-workshops`;
   return {
     courses: () => request<{ courses: InstituteCourse[] }>(courses).then((data) => data.courses),
+    /** Older Fashion Institute sites: turns Courses / Workshops on. */
+    setUp: () => request<{ courses: InstituteCourse[] }>(`${courses}/setup`, { method: "POST" }).then((data) => data.courses),
     saveCourses: (list: InstituteCourse[]) =>
       request<{ courses: InstituteCourse[] }>(courses, { method: "PUT", body: { courses: list.map(cleanCourse) } }).then((data) => data.courses),
     workshops: () => request<{ workshops: InstituteWorkshop[] }>(workshops).then((data) => data.workshops),
