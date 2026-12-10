@@ -80,6 +80,8 @@ export type WebsiteSummary = {
   newsletterFeatureEnabled: boolean;
   /** Made from a temple template: shows the Temple schedule tab. */
   hasTempleSchedule: boolean;
+  /** Institute templates: Shop shows Courses and Workshops. */
+  hasInstitute: boolean;
   /** Guests can cart and checkout without creating an account. */
   shopAllowGuestCheckout: boolean;
   /** In-store POS till turned on for this shop. */

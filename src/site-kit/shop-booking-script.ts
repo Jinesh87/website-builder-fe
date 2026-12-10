@@ -103,8 +103,10 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
     // Every booking line: each offering, then the extra people booked for that same offering.
     function lines(){ var out=[]; rows.forEach(function(r){ out.push(r); out.push.apply(out,r.people||[]); }); return out; }
     function product(row){ return products.filter(function(p){ return p.id===(row.productSel&&row.productSel.value); })[0]||products[0]; }
+    // data-wb-booking-values="Seat reservation|Full course fee": the form offers only these choices.
+    var only=(form.getAttribute("data-wb-booking-values")||"").split("|").filter(Boolean);
     function values(p){
-      var seen=[]; (p&&p.variants||[]).forEach(function(v){ var o=(v.options||[])[0]; if(o&&seen.indexOf(o.value)<0) seen.push(o.value); });
+      var seen=[]; (p&&p.variants||[]).forEach(function(v){ var o=(v.options||[])[0]; if(o&&seen.indexOf(o.value)<0&&(!only.length||only.indexOf(o.value)>=0)) seen.push(o.value); });
       return seen;
     }
     function variant(row){
@@ -338,7 +340,8 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       // ?pick=<product slug> in the address, else the form's own data-wb-booking-pick (e.g. the course of a course page).
       var wanted=new URLSearchParams(window.location.search).get("pick")||form.getAttribute("data-wb-booking-pick");
       var match=wanted&&list.filter(function(x){ return x.slug===wanted; })[0];
-      var fromUrl=Boolean(new URLSearchParams(window.location.search).get("pick"));
+      // A fee step after another form (Apply: step 2) is not jumped to; the visitor fills step 1 first.
+      var fromUrl=Boolean(new URLSearchParams(window.location.search).get("pick"))&&!form.closest("[data-wb-form-step]");
       if(match&&sel){ sel.value=match.id; rows[0].picked=true; if(fromUrl) setTimeout(function(){ form.scrollIntoView({ block:"start" }); },50); }
       fillOptions(rows[0]);
     });
