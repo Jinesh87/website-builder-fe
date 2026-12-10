@@ -6,9 +6,17 @@ import { websitesApi, type UpdateWebsiteInput, type WebsiteDetail } from "../../
 import FormAlert from "../ui/FormAlert.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
+import { getLiveSiteDomain } from "../../utils/live-url.ts";
+
+/** "Fab Fashion Technology" → "fab-fashion-technology" (same rule the server uses for new websites). */
+function addressFrom(name: string): string {
+  return name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-+$/g, "");
+}
+const ADDRESS_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
 
 type SettingsForm = {
   name: string;
+  subdomain: string;
   businessName: string;
   description: string;
   contactEmail: string;
@@ -20,6 +28,7 @@ type SettingsForm = {
 function toForm(website: WebsiteDetail): SettingsForm {
   return {
     name: website.name,
+    subdomain: website.subdomain,
     businessName: website.info.businessName ?? "",
     description: website.info.description ?? "",
     contactEmail: website.info.contactEmail ?? "",
@@ -57,9 +66,26 @@ export default function ProjectSettingsPanel({ website, onSaved, onDelete, onUnp
       setErrors({ name: "Name must be at least 2 characters" });
       return;
     }
+    const subdomain = form.subdomain.trim().toLowerCase();
+    const moved = subdomain !== website.subdomain;
+    if (moved && !ADDRESS_PATTERN.test(subdomain)) {
+      setErrors({ subdomain: "Use 3-40 lowercase letters, numbers or hyphens (not at the start or end)" });
+      return;
+    }
+    if (
+      moved &&
+      !window.confirm(
+        `Change the address to ${getLiveSiteDomain(subdomain)}?
+
+The old address (${getLiveSiteDomain(website.subdomain)}) stops working straight away, so links already shared will break.`,
+      )
+    ) {
+      return;
+    }
     setSaving(true);
     setStatus(null);
-    const input: UpdateWebsiteInput = { ...form, name: form.name.trim() };
+    const { subdomain: _ignored, ...rest } = form;
+    const input: UpdateWebsiteInput = { ...rest, name: form.name.trim(), ...(moved ? { subdomain } : {}) };
     try {
       const saved = await websitesApi.update(website.id, input);
       onSaved(saved);
@@ -94,11 +120,20 @@ export default function ProjectSettingsPanel({ website, onSaved, onDelete, onUnp
             <TextInput
               label="Address"
               name="subdomain"
-              value={website.subdomain}
-              onChange={() => undefined}
-              description="The subdomain can't be changed after the website is created."
-              isDisabled
+              value={form.subdomain}
+              onChange={(value) => update("subdomain", value.toLowerCase().replace(/s+/g, "-"))}
+              error={errors.subdomain}
+              description={`The website opens at ${getLiveSiteDomain(form.subdomain || website.subdomain)}. Changing it breaks links to the old address.`}
             />
+            {addressFrom(form.name).length >= 3 && addressFrom(form.name) !== form.subdomain && (
+              <button
+                type="button"
+                className="mt-1.5 text-sm font-medium text-ed-accent hover:underline"
+                onClick={() => update("subdomain", addressFrom(form.name))}
+              >
+                Use the website name: {addressFrom(form.name)}
+              </button>
+            )}
           </div>
           <div className="sm:col-span-2">
             <TextAreaInput

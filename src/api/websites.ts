@@ -288,6 +288,8 @@ export type CreateWebsiteInput = {
 
 export type UpdateWebsiteInput = {
   name?: string;
+  /** New address; links to the old one stop working. */
+  subdomain?: string;
   seoToolsEnabled?: boolean;
   shopEnabled?: boolean;
   /** Never on together with the shop. */
