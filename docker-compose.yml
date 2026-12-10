@@ -6,6 +6,8 @@ x-build-args: &build-args
   VITE_API_URL: ${VITE_API_URL:-http://localhost:3000/api}
   # Leave empty until *.domain points at the server; live links then use <api>/live/<subdomain>.
   VITE_PUBLIC_SITE_DOMAIN: ${VITE_PUBLIC_SITE_DOMAIN:-}
+  # Phone app (PWA) screens: on unless .env sets VITE_PWA_UI=false.
+  VITE_PWA_UI: ${VITE_PWA_UI:-true}
 
 services:
   frontend:

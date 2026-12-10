@@ -29,15 +29,19 @@ export type ShellNavChild = {
   to: string;
   /** Active when the page is open without that query (the page's default view). */
   isDefault?: boolean;
+  /** Other values of the link's query that also mark it active, e.g. every tab of Shop → Settings. */
+  alsoActiveFor?: string[];
 };
 
 /** Sub-link is active when the path matches and every query value in its link is in the address. */
 function isChildActive(child: ShellNavChild, pathname: string, search: URLSearchParams): boolean {
   const [path, query = ""] = child.to.split("?");
   if (pathname !== path) return false;
-  return [...new URLSearchParams(query)].every(([key, value]) =>
-    search.has(key) ? search.get(key) === value : Boolean(child.isDefault),
-  );
+  return [...new URLSearchParams(query)].every(([key, value]) => {
+    if (!search.has(key)) return Boolean(child.isDefault);
+    const current = search.get(key) ?? "";
+    return current === value || Boolean(child.alsoActiveFor?.includes(current));
+  });
 }
 
 /** On the same page, keep the rest of the address (e.g. the chosen website) and swap only the link's own values. */

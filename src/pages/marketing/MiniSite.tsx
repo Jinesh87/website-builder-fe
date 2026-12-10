@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SharedSiteStyles } from "../../components/websites/use-site-stylesheet.ts";
 import { SitePage, type SiteData } from "../../site-kit/index.ts";
@@ -119,7 +119,22 @@ interface TemplateFrameProps extends Omit<MiniSiteProps, "t" | "mobile" | "style
 }
 
 const homeMarkupCache = new Map<string, string>();
-const MARKUP_VERSION = "2026-v10";
+const MARKUP_VERSION = "2026-v11";
+/** A frame shows the top 900px of the page: the header and the first sections fill it. */
+const PREVIEW_SECTIONS = 2;
+
+/**
+ * Previews only show a still picture: videos don't play or download (just enough for their first frame), and
+ * pictures load lazily.
+ */
+function lightenMarkup(markup: string): string {
+  return markup
+    .replace(/<video\b[^>]*>/g, (tag) => {
+      const still = tag.replace(/\sautoplay(="[^"]*")?/gi, "").replace(/\spreload="[^"]*"/gi, "");
+      return still.replace(/^<video/, '<video preload="metadata"');
+    })
+    .replace(/<img\b(?![^>]*\sloading=)/g, '<img loading="lazy"');
+}
 
 /**
  * Static HTML of a template's real home page. Rendered as markup rather than live
@@ -130,7 +145,9 @@ function templateHomeMarkup(templateId: string, site: SiteData): string {
   const cacheKey = `${templateId}-${MARKUP_VERSION}`;
   let markup = homeMarkupCache.get(cacheKey);
   if (markup === undefined) {
-    markup = renderToStaticMarkup(<SitePage site={site} page={site.pages[0]} />);
+    const home = site.pages[0];
+    const top = { ...home, sections: home.sections.slice(0, PREVIEW_SECTIONS) };
+    markup = lightenMarkup(renderToStaticMarkup(<SitePage site={site} page={top} />));
     homeMarkupCache.set(cacheKey, markup);
   }
   return markup;
@@ -141,7 +158,18 @@ export function TemplateFrame({ t, className, label, ...siteProps }: TemplateFra
   const ref = useRef<HTMLDivElement>(null);
   const template = TPLS[t];
   const animated = Boolean(siteProps.generating || siteProps.selected || siteProps.accent);
-  const realSite = useTemplateSite(animated ? null : template.id);
+  // The real home page is drawn only once the frame comes near the screen (the home page strip has dozens).
+  const [near, setNear] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    const frame = ref.current;
+    if (near || !frame) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setNear(true);
+    }, { rootMargin: "200px" });
+    observer.observe(frame);
+    return () => observer.disconnect();
+  }, [near]);
+  const realSite = useTemplateSite(animated || !near ? null : template.id);
   const [scale, setScale] = useState<number | null>(null);
 
   useLayoutEffect(() => {

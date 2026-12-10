@@ -138,113 +138,120 @@ export default function DeliverySettingsCard({
           offLabel="Cash on Delivery off"
         />
       </div>
-
-      <div className="mt-6 border-t border-line pt-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-2xl">
-            <h2 className="text-base font-semibold text-ink">Delivery slots</h2>
-            <p className="mt-1 text-sm text-ink-body">
-              The times you deliver each day. Shoppers pick one at checkout, and a slot closes before it starts so you
-              have time to pack. Your site’s “Next delivery” banner updates on its own.
-            </p>
-          </div>
-          <SettingSwitch on={slotsOn} onChange={setSlotsOn} onLabel="Delivery slots on" offLabel="Delivery slots off" />
+      {!website.shopDeliveryPicker && error && (
+        <div className="mt-4 max-w-xl">
+          <FormAlert status="danger">{error}</FormAlert>
         </div>
+      )}
 
-        {slotsOn && (
-          <div className="mt-5 max-w-xl space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="grid gap-1 text-sm font-medium text-ink">
-                Close a slot (minutes before it starts)
-                <input
-                  type="number"
-                  min={0}
-                  max={1440}
-                  value={cutoff}
-                  onChange={(event) => setCutoff(event.target.value)}
-                  className={inputClass}
-                />
-              </label>
-              <label className="grid gap-1 text-sm font-medium text-ink">
-                Days shoppers can book ahead
-                <input
-                  type="number"
-                  min={1}
-                  max={7}
-                  value={daysAhead}
-                  onChange={(event) => setDaysAhead(event.target.value)}
-                  className={inputClass}
-                />
-              </label>
+      {website.shopDeliveryPicker && (
+        <div className="mt-6 border-t border-line pt-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-2xl">
+              <h2 className="text-base font-semibold text-ink">Delivery slots</h2>
+              <p className="mt-1 text-sm text-ink-body">
+                The times you deliver each day. Shoppers pick one at checkout, and a slot closes before it starts so you
+                have time to pack. Your site’s “Next delivery” banner updates on its own.
+              </p>
             </div>
-            <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-line p-3">
-              <div className="max-w-md">
-                <p className="text-sm font-medium text-ink">Daily stock per slot</p>
-                <p className="mt-0.5 text-xs text-ink-body">
-                  Set how many of each product you make for each delivery time in Inventory → Daily slot stock. It
-                  refills every day. When a slot sells out, the site shows the next time it’s available.
-                </p>
-              </div>
-              <SettingSwitch on={dailyStock} onChange={setDailyStock} onLabel="On" offLabel="Off" />
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-ink">Delivery times</span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onPress={() => setSlots((current) => [...current, { time: "", label: "", enabled: true }])}
-                  isDisabled={slots.length >= MAX_SLOTS}
-                >
-                  Add time
-                </Button>
-              </div>
-              {slots.length === 0 && <p className="text-sm text-ink-body">No delivery times yet. Add one, e.g. 13:00.</p>}
-              {slots.map((slot, index) => (
-                <div key={index} className="flex flex-wrap items-center gap-2">
+            <SettingSwitch on={slotsOn} onChange={setSlotsOn} onLabel="Delivery slots on" offLabel="Delivery slots off" />
+          </div>
+
+          {slotsOn && (
+            <div className="mt-5 max-w-xl space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="grid gap-1 text-sm font-medium text-ink">
+                  Close a slot (minutes before it starts)
                   <input
-                    type="time"
-                    aria-label="Delivery time"
-                    value={slot.time}
-                    onChange={(event) => updateSlot(index, { time: event.target.value })}
-                    className={`${inputClass} w-32`}
+                    type="number"
+                    min={0}
+                    max={1440}
+                    value={cutoff}
+                    onChange={(event) => setCutoff(event.target.value)}
+                    className={inputClass}
                   />
+                </label>
+                <label className="grid gap-1 text-sm font-medium text-ink">
+                  Days shoppers can book ahead
                   <input
-                    type="text"
-                    aria-label="Name shown to shoppers (optional)"
-                    placeholder="Name (optional), e.g. Lunch"
-                    maxLength={40}
-                    value={slot.label}
-                    onChange={(event) => updateSlot(index, { label: event.target.value })}
-                    className={`${inputClass} min-w-0 flex-1`}
+                    type="number"
+                    min={1}
+                    max={7}
+                    value={daysAhead}
+                    onChange={(event) => setDaysAhead(event.target.value)}
+                    className={inputClass}
                   />
-                  <SettingSwitch
-                    on={slot.enabled}
-                    onChange={(enabled) => updateSlot(index, { enabled })}
-                    onLabel="Open"
-                    offLabel="Closed"
-                  />
+                </label>
+              </div>
+              <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-line p-3">
+                <div className="max-w-md">
+                  <p className="text-sm font-medium text-ink">Daily stock per slot</p>
+                  <p className="mt-0.5 text-xs text-ink-body">
+                    Set how many of each product you make for each delivery time in Inventory → Daily slot stock. It
+                    refills every day. When a slot sells out, the site shows the next time it’s available.
+                  </p>
+                </div>
+                <SettingSwitch on={dailyStock} onChange={setDailyStock} onLabel="On" offLabel="Off" />
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium text-ink">Delivery times</span>
                   <Button
                     size="sm"
                     variant="outline"
-                    onPress={() => setSlots((current) => current.filter((_, i) => i !== index))}
+                    onPress={() => setSlots((current) => [...current, { time: "", label: "", enabled: true }])}
+                    isDisabled={slots.length >= MAX_SLOTS}
                   >
-                    Remove
+                    Add time
                   </Button>
                 </div>
-              ))}
+                {slots.length === 0 && <p className="text-sm text-ink-body">No delivery times yet. Add one, e.g. 13:00.</p>}
+                {slots.map((slot, index) => (
+                  <div key={index} className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="time"
+                      aria-label="Delivery time"
+                      value={slot.time}
+                      onChange={(event) => updateSlot(index, { time: event.target.value })}
+                      className={`${inputClass} w-32`}
+                    />
+                    <input
+                      type="text"
+                      aria-label="Name shown to shoppers (optional)"
+                      placeholder="Name (optional), e.g. Lunch"
+                      maxLength={40}
+                      value={slot.label}
+                      onChange={(event) => updateSlot(index, { label: event.target.value })}
+                      className={`${inputClass} min-w-0 flex-1`}
+                    />
+                    <SettingSwitch
+                      on={slot.enabled}
+                      onChange={(enabled) => updateSlot(index, { enabled })}
+                      onLabel="Open"
+                      offLabel="Closed"
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onPress={() => setSlots((current) => current.filter((_, i) => i !== index))}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <div className="mt-4 max-w-xl space-y-3">
-          {error && <FormAlert status="danger">{error}</FormAlert>}
-          {message && <FormAlert status="success">{message}</FormAlert>}
-          <Button size="sm" onPress={() => void saveSlots()} isDisabled={savingSlots}>
-            {savingSlots ? "Saving…" : "Save delivery slots"}
-          </Button>
+          <div className="mt-4 max-w-xl space-y-3">
+            {error && <FormAlert status="danger">{error}</FormAlert>}
+            {message && <FormAlert status="success">{message}</FormAlert>}
+            <Button size="sm" onPress={() => void saveSlots()} isDisabled={savingSlots}>
+              {savingSlots ? "Saving…" : "Save delivery slots"}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

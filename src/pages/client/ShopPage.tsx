@@ -21,7 +21,7 @@ export default function ShopPage() {
       }}
       picker={useShopWebsites()}
     >
-      {(website, setWebsite) => <ShopPanel key={website.id} website={website} onChange={setWebsite} />}
+      {(website, setWebsite) => <ShopPanel key={website.id} website={website} onChange={setWebsite} settingsInSidebar />}
     </WebsiteFeaturePage>
   );
 }

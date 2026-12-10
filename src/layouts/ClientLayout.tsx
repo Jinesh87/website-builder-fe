@@ -1,5 +1,6 @@
 import { BarChart3, Bot, Coins, Globe, Image, Inbox, LayoutDashboard, Mail, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
+import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
 import { useWebsiteEnquiryCounts } from "../hooks/use-website-enquiry-counts.ts";
 import AppShell, { type ShellNavChild, type ShellNavItem } from "./AppShell.tsx";
 
@@ -9,6 +10,8 @@ const SHOP_LINKS: ShellNavChild[] = [
   { label: "Inventory", to: "/shop?section=inventory" },
   { label: "Orders", to: "/shop?section=orders" },
   { label: "Sales summary", to: "/shop/sales" },
+  // Shop settings, Invoice template, Order emails, Razorpay, Razorpay logs, WhatsApp offers.
+  { label: "Settings", to: "/shop?section=settings", alsoActiveFor: SETTINGS_SECTION_IDS },
 ];
 
 /** Shown once a shop has the POS till turned on in its settings. */
