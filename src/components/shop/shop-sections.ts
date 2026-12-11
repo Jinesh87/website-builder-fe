@@ -123,8 +123,6 @@ const SECTIONS_WITHOUT_SHOP = new Set<string>([
   "temple-programmes",
   "institute-courses",
   "institute-workshops",
-  "jewellery-collections",
-  "jewellery-portfolio",
 ]);
 
 export function parseShopSection(
