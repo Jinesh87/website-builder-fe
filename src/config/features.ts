@@ -9,4 +9,4 @@ export const PWA_UI_ENABLED = import.meta.env.VITE_PWA_UI?.trim() === "true";
  * visitor's "Book an appointment / My appointments" on the live account page. Time slots stay as they are.
  * (The backend has the matching APPOINTMENT_BOOKINGS_ENABLED switch for the live site's sign-in pages.)
  */
-export const APPOINTMENT_BOOKINGS_ENABLED = false;
+export const APPOINTMENT_BOOKINGS_ENABLED = true;
