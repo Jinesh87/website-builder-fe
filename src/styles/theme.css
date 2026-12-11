@@ -330,7 +330,8 @@ button[role="checkbox"]:focus-visible {
   box-shadow: var(--shadow-ed-pop) !important;
   padding: 4px !important;
   outline: none !important;
-  z-index: var(--z-ed-popover) !important;
+  /* Above HeroUI overlays (modals sit at --z-index-overlay): a dropdown opened inside a modal must show. */
+  z-index: calc(var(--z-index-overlay, 100000) + 2) !important;
 }
 
 [data-slot="dropdown-menu"] {

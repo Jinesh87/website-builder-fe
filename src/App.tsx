@@ -6,6 +6,8 @@ import { GuestOnly, RequireAuth } from "./auth/RouteGuards.tsx";
 import AdminLayout from "./layouts/AdminLayout.tsx";
 import ClientLayout from "./layouts/ClientLayout.tsx";
 import RoleLayout from "./layouts/RoleLayout.tsx";
+import StaffLayout from "./layouts/StaffLayout.tsx";
+import SupportLayout from "./layouts/SupportLayout.tsx";
 
 // Route-level code-splitting (Lazy loading)
 const PublicLayout = lazy(() => import("./layouts/PublicLayout.tsx"));
@@ -36,6 +38,9 @@ const ConnectsPage = lazy(() => import("./pages/client/ConnectsPage.tsx"));
 const ShopPage = lazy(() => import("./pages/client/ShopPage.tsx"));
 const ChatbotPage = lazy(() => import("./pages/client/ChatbotPage.tsx"));
 const NewsletterPage = lazy(() => import("./pages/client/NewsletterPage.tsx"));
+const TeamPage = lazy(() => import("./pages/client/TeamPage.tsx"));
+const TicketsPage = lazy(() => import("./pages/support/TicketsPage.tsx"));
+const StaffAccountPage = lazy(() => import("./pages/staff/StaffAccountPage.tsx"));
 const ShopPosPage = lazy(() => import("./pages/client/ShopPosPage.tsx"));
 const ShopPosSalesPage = lazy(() => import("./pages/client/ShopPosSalesPage.tsx"));
 const ShopSalesSummaryPage = lazy(() => import("./pages/client/ShopSalesSummaryPage.tsx"));
@@ -142,10 +147,23 @@ export default function App() {
                 <Route path="shop/sales" element={<ShopSalesSummaryPage />} />
                 <Route path="chatbot" element={<ChatbotPage />} />
                 <Route path="newsletter" element={<NewsletterPage />} />
+                <Route path="team" element={<TeamPage />} />
                 <Route path="media" element={<MediaLibraryPage />} />
                 <Route path="account" element={<AccountSettingsPage />} />
                 <Route path="connects" element={<ConnectsPage />} />
                 <Route path="wallet" element={<Navigate to="/connects" replace />} />
+              </Route>
+            </Route>
+
+            <Route element={<RequireAuth roles={["CLIENT", "STAFF"]} />}>
+              <Route element={<SupportLayout />}>
+                <Route path="tickets" element={<TicketsPage />} />
+              </Route>
+            </Route>
+
+            <Route element={<RequireAuth roles={["STAFF"]} />}>
+              <Route element={<StaffLayout />}>
+                <Route path="my-account" element={<StaffAccountPage />} />
               </Route>
             </Route>
 

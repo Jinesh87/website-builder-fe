@@ -1,6 +1,7 @@
 import { request } from "./http.ts";
 
-export type UserRole = "SUPER_ADMIN" | "CLIENT" | "PARTNER";
+/** STAFF: a client's team member, limited to support tickets. */
+export type UserRole = "SUPER_ADMIN" | "CLIENT" | "PARTNER" | "STAFF";
 export type UserStatus = "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED";
 
 export type AuthUser = {
@@ -14,8 +15,17 @@ export type AuthUser = {
   role: UserRole;
   status: UserStatus;
   emailVerified: boolean;
-  /** posEnabled: one of the client's shops has the POS till on (shows POS under Shop). */
-  client: { id: string; businessName: string; shopFeatureEnabled?: boolean; posEnabled?: boolean } | null;
+  /**
+   * posEnabled: one of the client's shops has the POS till on (shows POS under Shop).
+   * supportTicketsFeatureEnabled: Super Admin switch for support tickets and the Team page.
+   */
+  client: {
+    id: string;
+    businessName: string;
+    shopFeatureEnabled?: boolean;
+    posEnabled?: boolean;
+    supportTicketsFeatureEnabled?: boolean;
+  } | null;
   createdAt: string;
 };
 

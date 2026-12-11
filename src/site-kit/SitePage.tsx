@@ -31,6 +31,9 @@ import ProductsSection from "./sections/ProductsSection.tsx";
 import ShowcaseSection from "./sections/ShowcaseSection.tsx";
 import ProductDetailSection from "./sections/ProductDetailSection.tsx";
 import AccountSection from "./sections/AccountSection.tsx";
+import SupportTicketsSection from "./sections/SupportTicketsSection.tsx";
+import SupportTrackSection from "./sections/SupportTrackSection.tsx";
+import SupportPortalSection from "./sections/SupportPortalSection.tsx";
 import ImportedHtmlSection from "./sections/ImportedHtmlSection.tsx";
 import { useShopCatalog } from "./shop-catalog.tsx";
 import { ShopCatalogProvider } from "./shop-catalog.tsx";
@@ -99,6 +102,12 @@ export const SectionView = memo(function SectionView({ section }: { section: Sec
       return <ProductDetailSection section={section} />;
     case "account":
       return <AccountSection section={section} />;
+    case "support_tickets":
+      return <SupportTicketsSection section={section} />;
+    case "support_track":
+      return <SupportTrackSection section={section} />;
+    case "support_portal":
+      return <SupportPortalSection section={section} />;
     case "imported_html":
       return <ImportedHtmlSection section={section} />;
     case "showcase":
@@ -131,8 +140,9 @@ type SiteFrameProps = {
 /** Themed page wrapper shared by the published page and the visual editor canvas. */
 export function SiteFrame({ theme, header, footer, children, shopWebsiteId, allowGuestCheckout, navAuthScript }: SiteFrameProps) {
   const classes = ["wb-site", `wb-buttons-${theme.buttonStyle}`, `wb-cards-${theme.cardStyle}`].join(" ");
-  // Appointment websites have no shop: no order tracking or delivery banner.
-  const appointmentsSite = APPOINTMENT_BOOKINGS_ENABLED && Boolean(useShopCatalog()?.appointments);
+  // Appointment and support-only websites have no shop: no order tracking or delivery banner.
+  const catalog = useShopCatalog();
+  const appointmentsSite = (APPOINTMENT_BOOKINGS_ENABLED && Boolean(catalog?.appointments)) || Boolean(catalog?.noShop);
   return (
     <VideoModalProvider>
       <div
@@ -235,7 +245,8 @@ function SitePageBody({ site, page, editor }: SitePageProps) {
         footer={editor && effectiveFooter ? editor.renderFooter(effectiveFooter) : effectiveFooter}
         shopWebsiteId={shopWebsiteId}
         allowGuestCheckout={allowGuestCheckout}
-        navAuthScript={Boolean(isStatic && shopWebsiteId)}
+        // Support-only websites have no shop or appointment login: tickets use the Support portal's own sign-in.
+        navAuthScript={Boolean(isStatic && shopWebsiteId && !(catalog?.noShop && !catalog.appointments))}
       >
         {editor
           ? bodySections.length === 0

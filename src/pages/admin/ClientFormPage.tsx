@@ -19,6 +19,7 @@ import ChatbotFeaturePanel from "../../components/admin/ChatbotFeaturePanel.tsx"
 import FreeConnectsPanel from "../../components/admin/FreeConnectsPanel.tsx";
 import LanguagesFeaturePanel from "../../components/admin/LanguagesFeaturePanel.tsx";
 import NewsletterFeaturePanel from "../../components/admin/NewsletterFeaturePanel.tsx";
+import SupportTicketsFeaturePanel from "../../components/admin/SupportTicketsFeaturePanel.tsx";
 import OwnAiKeyFeaturePanel from "../../components/admin/OwnAiKeyFeaturePanel.tsx";
 import ClientHostingPanel from "../../components/hosting/ClientHostingPanel.tsx";
 import CommonModal from "../../components/ui/CommonModal.tsx";
@@ -365,6 +366,7 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
         <ChatbotFeaturePanel client={client} onChange={setClient} />
         <LanguagesFeaturePanel client={client} onChange={setClient} />
         <NewsletterFeaturePanel client={client} onChange={setClient} />
+        <SupportTicketsFeaturePanel client={client} onChange={setClient} />
         <OwnAiKeyFeaturePanel clientId={client.id} />
         <FreeConnectsPanel clientId={client.id} />
       </div>

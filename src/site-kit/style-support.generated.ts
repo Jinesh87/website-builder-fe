@@ -229,6 +229,27 @@ export const STYLE_SUPPORT: Record<string, Record<string, readonly StyleControl[
     "*": ["background","spacing","containerWidth","align","font","colorBackground","colorText","colorMuted"],
     "-": ["background","spacing","containerWidth","align","font","colorBackground","colorText","colorMuted"],
   },
+  "support_portal": {
+    "*": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=classic": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=dashboard": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=minimal": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=sidebar": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=timeline": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+  },
+  "support_tickets": {
+    "*": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=banner": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=card": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=compact": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=help-centre": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=split": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+  },
+  "support_track": {
+    "*": ["background","spacing","containerWidth","font","fontSize","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorBorder"],
+    "variant=brand": ["background","spacing","containerWidth","font","fontSize","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary"],
+    "variant=light": ["background","spacing","containerWidth","font","fontSize","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorBorder"],
+  },
   "team": {
     "*": ["background","spacing","containerWidth","align","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
     "-": ["background","spacing","containerWidth","align","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary"],
