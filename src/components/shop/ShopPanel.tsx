@@ -33,6 +33,8 @@ import TempleSchedulePanel from "../temple/TempleSchedulePanel.tsx";
 import TempleFestivalsPanel from "../temple/TempleFestivalsPanel.tsx";
 import CoursesPanel from "../institute/CoursesPanel.tsx";
 import WorkshopsPanel from "../institute/WorkshopsPanel.tsx";
+import CollectionsPanel from "../jewellery/CollectionsPanel.tsx";
+import PortfolioPanel from "../jewellery/PortfolioPanel.tsx";
 import InstituteSetupCard from "../institute/InstituteSetupCard.tsx";
 import ShopTabs from "./ShopTabs.tsx";
 import { parseShopSection, type ShopSection } from "./shop-sections.ts";
@@ -483,6 +485,8 @@ export default function ShopPanel({
       {section === "temple-programmes" && website.hasTempleSchedule && <TempleProgrammesPanel website={website} />}
       {section === "institute-courses" && website.hasInstitute && <CoursesPanel website={website} />}
       {section === "institute-workshops" && website.hasInstitute && <WorkshopsPanel website={website} />}
+      {section === "jewellery-collections" && website.hasJewellery && <CollectionsPanel website={website} />}
+      {section === "jewellery-portfolio" && website.hasJewellery && <PortfolioPanel website={website} />}
       {section === "razorpay-logs" && website.shopEnabled && <ShopPaymentLogsPanel websiteId={website.id} />}
 
       {(section === "category" ||
@@ -542,6 +546,7 @@ export default function ShopPanel({
           shopPriceIncludesGst={website.shopPriceIncludesGst !== false}
           templateExtras={website.shopDeliveryOptions === true}
           templeGroups={website.hasTempleSchedule}
+          jewelleryDetails={website.hasJewellery === true}
         />
       )}
     </div>
@@ -557,6 +562,7 @@ function ShopCatalog({
   shopPriceIncludesGst,
   templateExtras,
   templeGroups,
+  jewelleryDetails,
 }: {
   websiteId: string;
   clientId: string;
@@ -568,6 +574,8 @@ function ShopCatalog({
   templateExtras: boolean;
   /** Temple Connect: the three fixed groups (Poojas & Seva / Temple store / Donations) that feed its pages. */
   templeGroups: boolean;
+  /** Jewellery Brand: the product form has the jewellery details table. */
+  jewelleryDetails: boolean;
 }) {
   const [categories, setCategories] = useState<ShopCategory[] | null>(null);
   const [products, setProducts] = useState<ShopProduct[] | null>(null);
@@ -928,6 +936,7 @@ function ShopCatalog({
             shopPriceIncludesGst={shopPriceIncludesGst}
             showDiet={templateExtras && !templeGroups}
             showBirthStar={templeGroups}
+            showDetails={jewelleryDetails}
             draft={draft}
             onChange={setDraft}
             onClose={() => setDraft(null)}

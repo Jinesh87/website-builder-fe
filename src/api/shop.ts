@@ -39,6 +39,9 @@ export type ShopVariant = {
   images: ShopImage[];
 };
 
+/** One row of a product's details table, e.g. { label: "Metal", value: "18k gold" }. */
+export type ProductDetail = { label: string; value: string };
+
 export type ShopProduct = {
   id: string;
   name: string;
@@ -54,6 +57,8 @@ export type ShopProduct = {
   returnsEnabled: boolean;
   /** False for course fees, workshop seats and the like: no address or delivery at checkout. */
   needsDelivery: boolean;
+  /** Details table on the product page (Jewellery Brand: metal, purity, gemstone…). */
+  details?: ProductDetail[];
   /** Null = use the shop default return window. */
   returnDays: number | null;
   /** Veg / non-veg food mark. */
@@ -102,6 +107,7 @@ export type ShopProductInput = {
   priceIncludesGst?: boolean | null;
   returnsEnabled?: boolean;
   needsDelivery?: boolean;
+  details?: ProductDetail[];
   returnDays?: number | null;
   diet?: "veg" | "nonveg" | null;
   optionSets: {

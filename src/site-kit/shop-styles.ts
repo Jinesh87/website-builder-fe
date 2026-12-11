@@ -372,6 +372,10 @@ export const SHOP_CSS = `
 .wb-product-buy .wb-shop-btn { padding: 0.75rem 1rem; font-size: 0.92rem; border-radius: 12px; }
 .wb-product-options { display: flex; flex-direction: column; gap: 18px; }
 .wb-product-desc { margin: 0; color: var(--wb-muted); line-height: 1.7; white-space: pre-wrap; }
+.wb-product-specs { margin: 0; display: grid; border-top: 1px solid var(--wb-border, rgba(0,0,0,.12)); }
+.wb-product-specs > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--wb-border, rgba(0,0,0,.12)); font-size: .95rem; }
+.wb-product-specs dt { color: var(--wb-muted); }
+.wb-product-specs dd { margin: 0; color: var(--wb-text, inherit); }
 .wb-product-details { display: flex; flex-direction: column; gap: 10px; }
 .wb-product-details-title {
   margin: 0; font-family: var(--wb-font-body); font-size: 0.75rem !important; font-weight: 700;

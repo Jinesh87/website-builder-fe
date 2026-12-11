@@ -4,7 +4,7 @@ import { SHOP_BOOKING_FORMS_SCRIPT } from "./shop-booking-script.ts";
  * Published-page script that fills a website's own (imported) design with the live shop, keeping the design's
  * markup and CSS exactly (e.g. the Temple Connect template). It does nothing on pages without these marks.
  *
- * Product lists — `data-wb-products="<name>"` on the grid, with `data-wb-products-group` (shelf group) or
+ * Product lists — `data-wb-products="<name>"` on the grid, with `data-wb-products-group` (shelf group; "*" = every product) or
  * `data-wb-products-categories` ("A,B"), optional `data-wb-products-limit`, `data-wb-products-detail` (product
  * page, default /product) and `data-wb-products-book` (page with the booking form, e.g. /poojas). Sample cards in the
  * design stay until the products arrive (template previews and the editor show them). The first child

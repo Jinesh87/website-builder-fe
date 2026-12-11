@@ -435,7 +435,24 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
           ))}
         </div>
       ) : null;
-    const description = hasDescription ? <p className="wb-product-desc">{product.description}</p> : null;
+    const details = product.details?.length ? (
+      <dl className="wb-product-specs">
+        {product.details.map((row, index) => (
+          <div key={index}>
+            <dt>{row.label}</dt>
+            <dd>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    ) : null;
+    const text = hasDescription ? <p className="wb-product-desc">{product.description}</p> : null;
+    // The details table sits under the description in every layout.
+    const description = text || details ? (
+      <>
+        {text}
+        {details}
+      </>
+    ) : null;
     const policy = cancelPolicy ? (
       <aside className="wb-product-policy" aria-label="Cancellation policy">
         <p className="wb-product-policy-label">Cancellation</p>
