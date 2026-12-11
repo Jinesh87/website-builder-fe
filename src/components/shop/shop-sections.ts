@@ -19,7 +19,9 @@ export type ShopSection =
   | "temple-festivals"
   | "temple-programmes"
   | "institute-courses"
-  | "institute-workshops";
+  | "institute-workshops"
+  | "jewellery-collections"
+  | "jewellery-portfolio";
 
 type Tab = { id: ShopSection; label: string };
 
@@ -33,6 +35,9 @@ export const MAIN_SECTIONS: Tab[] = [
   // Institute template sites only.
   { id: "institute-courses", label: "Courses" },
   { id: "institute-workshops", label: "Workshops" },
+  // Jewellery Brand template sites only.
+  { id: "jewellery-collections", label: "Collections" },
+  { id: "jewellery-portfolio", label: "Portfolio" },
   { id: "products", label: "Products" },
   { id: "customers", label: "Customers" },
   { id: "orders", label: "Orders" },
@@ -66,6 +71,8 @@ export const ALL_SECTIONS: Tab[] = (
     "temple-programmes",
     "institute-courses",
     "institute-workshops",
+    "jewellery-collections",
+    "jewellery-portfolio",
     "products",
     "customers",
     "orders",
@@ -88,12 +95,14 @@ export const SETTINGS_SECTION_IDS: string[] = SETTINGS_SECTIONS.map(
 export const isSettingsSection = (id: string) =>
   SETTINGS_SECTION_IDS.includes(id);
 
-export type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean };
+export type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean; hasJewellery?: boolean };
 
-/** Temple sites also get Temple schedule, Festivals and Community programmes; institute sites Courses and Workshops. */
+/** Temple sites also get Temple schedule, Festivals and Community programmes; institute sites Courses and Workshops;
+ * jewellery sites Collections and Portfolio. */
 export function sectionShown(id: string, site: SiteKind) {
   if (id.startsWith("temple-")) return site.hasTempleSchedule;
   if (id.startsWith("institute-")) return Boolean(site.hasInstitute);
+  if (id.startsWith("jewellery-")) return Boolean(site.hasJewellery);
   return true;
 }
 
@@ -114,6 +123,8 @@ const SECTIONS_WITHOUT_SHOP = new Set<string>([
   "temple-programmes",
   "institute-courses",
   "institute-workshops",
+  "jewellery-collections",
+  "jewellery-portfolio",
 ]);
 
 export function parseShopSection(

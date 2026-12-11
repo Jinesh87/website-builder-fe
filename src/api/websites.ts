@@ -84,6 +84,8 @@ export type WebsiteSummary = {
   hasInstitute: boolean;
   /** Fashion Institute site made before Courses / Workshops: Shop offers to set them up. */
   canSetUpInstitute?: boolean;
+  /** Jewellery Brand template: Shop shows Collections and Portfolio. */
+  hasJewellery?: boolean;
   /** Guests can cart and checkout without creating an account. */
   shopAllowGuestCheckout: boolean;
   /** In-store POS till turned on for this shop. */

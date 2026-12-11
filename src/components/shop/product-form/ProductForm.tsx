@@ -10,6 +10,7 @@ import SelectInput from "../../ui/SelectInput.tsx";
 import TextAreaInput from "../../ui/TextAreaInput.tsx";
 import TextInput from "../../ui/TextInput.tsx";
 import ImageStrip, { type PhotoUpload } from "./ImageStrip.tsx";
+import DetailsTable from "./DetailsTable.tsx";
 import ProductSettings from "./ProductSettings.tsx";
 import VariantGroupEditor from "./VariantGroupEditor.tsx";
 import {
@@ -41,6 +42,7 @@ export default function ProductForm({
   shopPriceIncludesGst,
   showDiet = false,
   showBirthStar = false,
+  showDetails = false,
   draft,
   onChange,
   onClose,
@@ -57,6 +59,8 @@ export default function ProductForm({
   showDiet?: boolean;
   /** Offer the one-click Birth Star (27 nakshatras) option (Temple Connect poojas). */
   showBirthStar?: boolean;
+  /** Jewellery details table (Jewellery Brand template). */
+  showDetails?: boolean;
   draft: ProductDraft;
   onChange: (draft: ProductDraft) => void;
   onClose: () => void;
@@ -226,6 +230,11 @@ export default function ProductForm({
                 onChange={(description) => patch({ description })}
               />
             </div>
+            {showDetails && (
+              <div className="sm:col-span-2">
+                <DetailsTable value={draft.details} onChange={(details) => patch({ details })} />
+              </div>
+            )}
           </div>
         </FormSection>
 

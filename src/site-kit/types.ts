@@ -1911,6 +1911,8 @@ export type ShopCatalogProduct = {
   categoryGroup?: string;
   /** Veg / non-veg food mark. */
   diet?: "veg" | "nonveg";
+  /** Details table rows, e.g. Metal → 18k gold (Jewellery Brand). */
+  details?: { label: string; value: string }[];
   gstPercent?: number;
   priceIncludesGst?: boolean;
   /** Effective return window in days. Null = returns not offered for this product. */
