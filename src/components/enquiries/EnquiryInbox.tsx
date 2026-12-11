@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type Key } from "react";
-import { Button, Dropdown, Label, SearchField, Spinner } from "@heroui/react";
-import { Eye, Inbox, MailWarning, MoreHorizontal, Reply } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, SearchField, Spinner } from "@heroui/react";
+import { Eye, Inbox, MailWarning, Reply } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import type { Enquiry, EnquiryList, EnquiryStatus } from "../../api/enquiries.ts";
 import { errorMessage } from "../../api/http.ts";
 import ConfirmDialog from "../ui/ConfirmDialog.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
+import RowActionsMenu, { type RowActionItem } from "../ui/RowActionsMenu.tsx";
 import TablePagination from "../ui/TablePagination.tsx";
 import { useDebouncedValue } from "../../hooks/use-debounced-value.ts";
 import EnquiryDetailModal from "./EnquiryDetailModal.tsx";
@@ -431,39 +432,13 @@ function RowMenu({
   inboxName: string;
   onAction: (action: RowAction) => void;
 }) {
-  const items: { id: RowAction; label: string; danger?: boolean }[] = [
+  const items: RowActionItem<RowAction>[] = [
     { id: "toggle-read", label: enquiry.read ? "Mark as unread" : "Mark as read" },
     ...(emailNotSent(enquiry) ? [{ id: "resend" as const, label: `Resend email to ${inboxName}` }] : []),
     { id: "delete", label: "Delete", danger: true },
   ];
 
   return (
-    <Dropdown>
-      <Dropdown.Trigger
-        aria-label={`More actions for ${enquiry.name}'s enquiry`}
-        isDisabled={busy}
-        className="grid size-8 cursor-pointer place-items-center rounded-lg text-ink-muted transition-colors hover:bg-canvas hover:text-ink disabled:cursor-wait disabled:opacity-60"
-      >
-        <MoreHorizontal className="size-4.5" aria-hidden />
-      </Dropdown.Trigger>
-      <Dropdown.Popover className="min-w-56 rounded-lg border border-ed-border bg-surface p-1 shadow-ed-pop z-(--z-ed-popover)">
-        <Dropdown.Menu onAction={(key: Key) => onAction(key as RowAction)} className="flex flex-col gap-0.5 outline-none">
-          {items.map((item) => (
-            <Dropdown.Item
-              key={item.id}
-              id={item.id}
-              textValue={item.label}
-              className={`flex w-full cursor-pointer items-center rounded-md px-2.5 py-1.5 text-sm outline-none transition-colors select-none ${
-                item.danger ? "hover:bg-ed-danger-soft" : "hover:bg-canvas"
-              }`}
-            >
-              <Label className={`flex-1 cursor-pointer truncate font-inherit ${item.danger ? "text-ed-danger" : "text-ink"}`}>
-                {item.label}
-              </Label>
-            </Dropdown.Item>
-          ))}
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
+    <RowActionsMenu ariaLabel={`More actions for ${enquiry.name}'s enquiry`} items={items} busy={busy} onAction={onAction} />
   );
 }

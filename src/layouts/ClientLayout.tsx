@@ -1,6 +1,7 @@
-import { BarChart3, Bot, Coins, Globe, Image, Inbox, LayoutDashboard, Mail, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, Bot, Coins, Globe, Image, Inbox, LayoutDashboard, LifeBuoy, Mail, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
+import { useSupportUnread } from "../hooks/use-support-unread.ts";
 import { useWebsiteEnquiryCounts } from "../hooks/use-website-enquiry-counts.ts";
 import AppShell, { type ShellNavChild, type ShellNavItem } from "./AppShell.tsx";
 
@@ -20,7 +21,13 @@ const POS_LINKS: ShellNavChild[] = [
   { label: "POS sales", to: "/shop/pos/sales" },
 ];
 
-function clientNav(shopOn: boolean, posOn: boolean, newEnquiries: number): ShellNavItem[] {
+/** Shown once the Super Admin turns support tickets on for the company. */
+const SUPPORT_LINKS: ShellNavChild[] = [
+  { label: "Tickets", to: "/tickets" },
+  { label: "Team", to: "/team" },
+];
+
+function clientNav(shopOn: boolean, posOn: boolean, supportOn: boolean, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
   const shopLinks = posOn ? [...SHOP_LINKS, ...POS_LINKS] : SHOP_LINKS;
   return [
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", end: true },
@@ -30,6 +37,9 @@ function clientNav(shopOn: boolean, posOn: boolean, newEnquiries: number): Shell
     { label: "Shop", icon: ShoppingBag, to: "/shop", ...(shopOn ? { children: shopLinks, collapsible: true } : {}) },
     { label: "AI Chatbot", icon: Bot, to: "/chatbot" },
     { label: "Newsletter", icon: Mail, to: "/newsletter" },
+    ...(supportOn
+      ? [{ label: "Support", icon: LifeBuoy, to: "/tickets", activePrefixes: ["/tickets", "/team"], badge: unreadTickets, children: SUPPORT_LINKS, collapsible: true }]
+      : []),
     { label: "Media library", icon: Image, to: "/media" },
     { label: "Connects", icon: Coins, to: "/connects" },
     { label: "Account settings", icon: UserCog, to: "/account" },
@@ -39,6 +49,14 @@ function clientNav(shopOn: boolean, posOn: boolean, newEnquiries: number): Shell
 export default function ClientLayout() {
   const { user } = useAuth();
   const enquiries = useWebsiteEnquiryCounts();
-  const nav = clientNav(Boolean(user?.client?.shopFeatureEnabled), Boolean(user?.client?.posEnabled), enquiries.total);
+  const supportOn = Boolean(user?.client?.supportTicketsFeatureEnabled);
+  const unreadTickets = useSupportUnread(supportOn);
+  const nav = clientNav(
+    Boolean(user?.client?.shopFeatureEnabled),
+    Boolean(user?.client?.posEnabled),
+    supportOn,
+    enquiries.total,
+    unreadTickets,
+  );
   return <AppShell tone="light" nav={nav} roleLabel="Client" />;
 }

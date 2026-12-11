@@ -29,6 +29,7 @@ import {
   ShoppingBag,
   SlidersHorizontal,
   UserCircle,
+  LifeBuoy,
   Users,
   type LucideProps,
 } from "lucide-react";
@@ -63,6 +64,9 @@ const SECTION_ICONS: Record<SectionType, ComponentType<LucideProps>> = {
   products: ShoppingBag,
   product_detail: ShoppingBag,
   account: UserCircle,
+  support_tickets: LifeBuoy,
+  support_track: LifeBuoy,
+  support_portal: LifeBuoy,
   imported_html: FileCode2,
   showcase: Package,
 };

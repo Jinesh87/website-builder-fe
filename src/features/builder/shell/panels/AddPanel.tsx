@@ -24,6 +24,7 @@ import {
   LayoutGrid,
   LogIn,
   UserCircle,
+  LifeBuoy,
   Mail,
   Megaphone,
   MessageSquareQuote,
@@ -205,6 +206,13 @@ const CATEGORIES: CategoryItem[] = [
     label: "Customer account",
     shortLabel: "Account",
     icon: UserCircle,
+  },
+  {
+    id: "support_tickets",
+    category: "Support",
+    label: "Support tickets",
+    shortLabel: "Support",
+    icon: LifeBuoy,
   },
   {
     id: "blog",

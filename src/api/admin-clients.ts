@@ -32,6 +32,7 @@ export type Client = {
   chatbotFeatureEnabled: boolean;
   languagesFeatureEnabled: boolean;
   newsletterFeatureEnabled: boolean;
+  supportTicketsFeatureEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   owner: ClientOwner | null;
@@ -114,6 +115,11 @@ export const adminClientsApi = {
 
   setNewsletterFeature: (id: string, newsletterFeatureEnabled: boolean) =>
     request<ClientResponse>(`${BASE}/${id}/newsletter`, { method: "PATCH", body: { newsletterFeatureEnabled } }).then(
+      (data) => data.client,
+    ),
+
+  setSupportTicketsFeature: (id: string, supportTicketsFeatureEnabled: boolean) =>
+    request<ClientResponse>(`${BASE}/${id}/support-tickets`, { method: "PATCH", body: { supportTicketsFeatureEnabled } }).then(
       (data) => data.client,
     ),
 

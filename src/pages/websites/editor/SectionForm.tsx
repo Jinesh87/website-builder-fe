@@ -81,6 +81,7 @@ import CustomSectionForm from "./CustomSectionForm.tsx";
 import { ContactFormFieldsEditor, ContactLayoutEditor } from "./ContactBuilderFields.tsx";
 import { createContactLayout, layoutHasForm, resolveContactLayout } from "../../../site-kit/contact-builder.ts";
 import AuthSectionForm from "./AuthSectionForm.tsx";
+import SupportTicketsForm, { SupportPortalForm, SupportTrackForm } from "./SupportTicketsForm.tsx";
 import CardsSectionForm from "./CardsSectionForm.tsx";
 import ShowcaseSectionForm from "./ShowcaseSectionForm.tsx";
 import ImportedHtmlForm, { ImportedChromeForm } from "./ImportedHtmlForm.tsx";
@@ -5586,6 +5587,12 @@ function DataForm({
           onChange={(data) => onChange({ ...section, data })}
         />
       );
+    case "support_tickets":
+      return <SupportTicketsForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
+    case "support_track":
+      return <SupportTrackForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
+    case "support_portal":
+      return <SupportPortalForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
     case "blog":
       return (
         <BlogForm

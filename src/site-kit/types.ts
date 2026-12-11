@@ -3,6 +3,7 @@
  * publish renderer. Everything here must stay JSON-serializable.
  */
 
+import type { SupportPortalData, SupportTicketsData, SupportTrackData } from "./support-tickets-types.ts";
 import type { FontKey } from "./fonts.ts";
 import type { ShowcaseData } from "./showcase-types.ts";
 
@@ -1835,6 +1836,9 @@ export type SectionDataMap = {
   products: ProductsData;
   product_detail: ProductDetailData;
   account: AccountData;
+  support_tickets: SupportTicketsData;
+  support_track: SupportTrackData;
+  support_portal: SupportPortalData;
   imported_html: ImportedHtmlData;
   showcase: ShowcaseData;
 };
@@ -1976,6 +1980,10 @@ export type ShopCatalog = {
   websiteId?: string;
   /** The website takes appointments (no shop): the account shows booking and My appointments. */
   appointments?: boolean;
+  /** Support tickets are on: the account shows My Tickets and Support sections take tickets. */
+  supportTickets?: boolean;
+  /** Visitor accounts without a shop (appointments or tickets only): no orders, cart, wishlist or addresses. */
+  noShop?: boolean;
   /** Page that holds the auth section, such as "/login". */
   authHref?: string;
   /** Page that holds the account section, such as "/account". */
@@ -2161,3 +2169,5 @@ export type SiteData = {
   pages: PageData[];
   shop?: ShopCatalog;
 };
+
+export * from "./support-tickets-types.ts";

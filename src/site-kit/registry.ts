@@ -7,6 +7,10 @@ import { CONTACT_HEADER_PRESETS } from "./header-contact-defaults.ts";
 import { HERO_SLIDER_PRESETS } from "./hero-slider-defaults.ts";
 import type {
   AccountData,
+  SupportTicketsData,
+  SupportTicketsVariant,
+  SupportTrackData,
+  SupportPortalData,
   GalleryItem,
   Section,
   SectionDataMap,
@@ -35,6 +39,7 @@ export type SectionCategory =
   | "Marquee"
   | "Auth"
   | "Account"
+  | "Support"
   | "Blog"
   | "Showcase"
   | "Shop";
@@ -92,6 +97,59 @@ export const DEFAULT_GALLERY_IMAGES: GalleryItem[] = [
     description: "Rigid foam-board installation with vivid architectural graphics.",
   },
 ];
+
+const SUPPORT_TICKETS_DEFAULTS: SupportTicketsData = {
+  variant: "card",
+  heading: "Need help?",
+  text: "Raise a ticket and our team will get back to you. You can attach photos, videos or documents.",
+  submitLabel: "Submit ticket",
+  showMyTicketsLink: true,
+};
+
+/** One preset per "Raise a ticket" design; the editor's Design picker switches between them. */
+const SUPPORT_TICKETS_PRESETS: { key: string; variant: SupportTicketsVariant; label: string; description: string; data?: Partial<SupportTicketsData> }[] = [
+  { key: "support-tickets-form", variant: "card", label: "Raise a ticket: classic card", description: "Heading and the ticket form in a centred card." },
+  {
+    key: "support-tickets-split",
+    variant: "split",
+    label: "Raise a ticket: split",
+    description: "\"How it works\" steps and contact details beside the form. Good for a Support page.",
+    data: { heading: "Support", text: "Something not right? Raise a ticket and we'll sort it out.", stepsHeading: "How it works" },
+  },
+  {
+    key: "support-tickets-help-centre",
+    variant: "help-centre",
+    label: "Raise a ticket: help centre",
+    description: "Category tiles first; picking one opens the form with that category chosen.",
+    data: { heading: "How can we help?", text: "Pick a topic and tell us what's going on.", tilesHeading: "What do you need help with?", otherTileLabel: "Something else" },
+  },
+  {
+    key: "support-tickets-compact",
+    variant: "compact",
+    label: "Raise a ticket: compact",
+    description: "A slim form without a card. Fits under a contact section or in a narrow column.",
+    data: { heading: "Raise a ticket", text: "We usually reply within one working day." },
+  },
+  {
+    key: "support-tickets-banner",
+    variant: "banner",
+    label: "Raise a ticket: bold banner",
+    description: "A brand-coloured band with the form card overlapping it.",
+    data: { heading: "We're here to help", text: "Raise a ticket and our team will get back to you by email." },
+  },
+];
+
+const SUPPORT_PORTAL_DEFAULTS: SupportPortalData = {
+  heading: "My tickets",
+  text: "Follow your support requests and reply to our team.",
+};
+
+const SUPPORT_TRACK_DEFAULTS: SupportTrackData = {
+  variant: "light",
+  heading: "Already raised a ticket?",
+  text: "Sign in to see replies and the status of your tickets.",
+  buttonLabel: "Track my tickets",
+};
 
 export const SECTION_DEFINITIONS: { [T in SectionType]: SectionDefinition<T> } =
   {
@@ -823,6 +881,27 @@ export const SECTION_DEFINITIONS: { [T in SectionType]: SectionDefinition<T> } =
       category: "Account",
       description: "The signed-in customer's orders, cart and profile. Visitors who aren't signed in see a sign-in prompt.",
       createData: () => accountData("sidebar-tabs"),
+    },
+    support_tickets: {
+      type: "support_tickets",
+      label: "Support tickets",
+      category: "Support",
+      description: "A \"Raise a ticket\" form in several designs. Visitors follow their tickets under My tickets in their account.",
+      createData: () => ({ ...SUPPORT_TICKETS_DEFAULTS }),
+    },
+    support_portal: {
+      type: "support_portal",
+      label: "Support portal (My tickets)",
+      category: "Support",
+      description: "Visitors sign in with a code emailed to them and follow their tickets. Every website taking tickets already has one at /support/tickets.",
+      createData: () => ({ ...SUPPORT_PORTAL_DEFAULTS }),
+    },
+    support_track: {
+      type: "support_track",
+      label: "Track my tickets",
+      category: "Support",
+      description: "A slim band linking visitors to My tickets in the Support portal.",
+      createData: () => ({ ...SUPPORT_TRACK_DEFAULTS }),
     },
     showcase: {
       type: "showcase",
@@ -5185,6 +5264,38 @@ export const SECTION_PRESETS: SectionPreset[] = [
         settings: { spacing: "none", ...preset.settings },
       }),
   })),
+  ...SUPPORT_TICKETS_PRESETS.map((preset): SectionPreset => ({
+    key: preset.key,
+    type: "support_tickets",
+    label: preset.label,
+    category: "Support",
+    description: preset.description,
+    create: () => createSection("support_tickets", { data: { ...SUPPORT_TICKETS_DEFAULTS, ...preset.data, variant: preset.variant } }),
+  })),
+  {
+    key: "support-portal",
+    type: "support_portal",
+    label: "Support portal (My tickets)",
+    category: "Support",
+    description: "Sign in with an emailed code, then see and reply to tickets. Separate from shop accounts.",
+    create: () => createSection("support_portal", { data: { ...SUPPORT_PORTAL_DEFAULTS } }),
+  },
+  {
+    key: "support-track-light",
+    type: "support_track",
+    label: "Track my tickets: light",
+    category: "Support",
+    description: "\"Already raised a ticket?\" with a button to My tickets.",
+    create: () => createSection("support_track", { data: { ...SUPPORT_TRACK_DEFAULTS } }),
+  },
+  {
+    key: "support-track-brand",
+    type: "support_track",
+    label: "Track my tickets: brand colour",
+    category: "Support",
+    description: "The same band in your brand colour.",
+    create: () => createSection("support_track", { data: { ...SUPPORT_TRACK_DEFAULTS, variant: "brand" } }),
+  },
   ...ACCOUNT_PRESETS.map((preset): SectionPreset => ({
     key: preset.key,
     type: "account",
