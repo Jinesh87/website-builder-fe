@@ -1,6 +1,8 @@
 import {
   DEFAULT_SUPPORT_STEPS,
   type SupportPortalData,
+  type SupportPortalPreview,
+  type SupportPortalVariant,
   type SupportTicketsData,
   type SupportTicketsStep,
   type SupportTicketsVariant,
@@ -120,15 +122,41 @@ export function SupportTrackForm({ data, onChange }: { data: SupportTrackData; o
   );
 }
 
+const PORTAL_DESIGNS: { value: SupportPortalVariant; label: string }[] = [
+  { value: "classic", label: "Classic: one centred card" },
+  { value: "dashboard", label: "Dashboard: counts and filter tabs" },
+  { value: "sidebar", label: "Sidebar: list beside the conversation" },
+  { value: "timeline", label: "Timeline: progress and latest reply" },
+  { value: "minimal", label: "Minimal: plain list" },
+];
+
+const PORTAL_STATES: { value: SupportPortalPreview; label: string }[] = [
+  { value: "signin", label: "Sign in: enter email" },
+  { value: "code", label: "Sign in: enter the code" },
+  { value: "list", label: "Signed in: ticket list" },
+  { value: "ticket", label: "Signed in: one ticket open" },
+  { value: "new", label: "Signed in: raising a ticket" },
+];
+
 /** Builder settings of the Support portal (sign in with an emailed code, then My tickets). */
 export function SupportPortalForm({ data, onChange }: { data: SupportPortalData; onChange: (data: SupportPortalData) => void }) {
   const set = (patch: Partial<SupportPortalData>) => onChange({ ...data, ...patch });
   return (
     <>
       <FormGroup
-        title="My tickets"
-        description="Visitors sign in with a code we email them (no password, separate from shop accounts) and see every ticket raised with that email."
+        title="Design"
+        description="Visitors sign in with a code we email them (no password, separate from shop accounts) and see every ticket raised with that email. Keep this page at /my-tickets: emails and “My tickets” links go there."
       >
+        <SelectField label="Design" value={data.variant ?? "classic"} options={PORTAL_DESIGNS} onChange={(variant) => set({ variant })} />
+        <SelectField
+          label="Show in editor"
+          value={data.preview ?? "list"}
+          options={PORTAL_STATES}
+          onChange={(preview) => set({ preview })}
+          hint="Only changes what you see here, with sample tickets. Visitors always see the real state."
+        />
+      </FormGroup>
+      <FormGroup title="Text">
         <TextField label="Heading" value={data.heading ?? ""} onChange={(heading) => set({ heading })} maxLength={120} placeholder="My tickets" />
         <TextAreaField label="Intro" value={data.text ?? ""} onChange={(text) => set({ text })} rows={2} maxLength={300} />
       </FormGroup>

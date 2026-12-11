@@ -231,7 +231,11 @@ export const STYLE_SUPPORT: Record<string, Record<string, readonly StyleControl[
   },
   "support_portal": {
     "*": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
-    "-": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=classic": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=dashboard": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=minimal": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=sidebar": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=timeline": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
   },
   "support_tickets": {
     "*": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],

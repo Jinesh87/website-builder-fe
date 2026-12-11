@@ -1,7 +1,7 @@
 /** Content of the support ticket sections ("Raise a ticket", "Track my tickets", Support portal). Values are only ever appended. */
 
 /** The Support portal page (sign in with an emailed code, then My tickets). Same as the backend's SUPPORT_PORTAL_PATH. */
-export const SUPPORT_PORTAL_PATH = "/support/tickets";
+export const SUPPORT_PORTAL_PATH = "/my-tickets";
 
 export const SUPPORT_TICKETS_VARIANTS = ["card", "split", "help-centre", "compact", "banner"] as const;
 export type SupportTicketsVariant = (typeof SUPPORT_TICKETS_VARIANTS)[number];
@@ -50,8 +50,19 @@ export type SupportTrackData = {
   buttonLabel?: string;
 };
 
+export const SUPPORT_PORTAL_VARIANTS = ["classic", "dashboard", "sidebar", "timeline", "minimal"] as const;
+export type SupportPortalVariant = (typeof SUPPORT_PORTAL_VARIANTS)[number];
+
+/** States of the portal the owner can show on the editor canvas. */
+export const SUPPORT_PORTAL_PREVIEWS = ["signin", "code", "list", "ticket", "new"] as const;
+export type SupportPortalPreview = (typeof SUPPORT_PORTAL_PREVIEWS)[number];
+
 /** The Support portal: sign in with an emailed code, then My tickets. Separate from shop accounts. */
 export type SupportPortalData = {
+  /** Look of the portal; portals saved before designs existed are "classic". */
+  variant?: SupportPortalVariant;
+  /** Which state the editor canvas shows; visitors always get the real one. */
+  preview?: SupportPortalPreview;
   heading?: string;
   text?: string;
   signInHeading?: string;

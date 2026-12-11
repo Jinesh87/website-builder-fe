@@ -65,7 +65,7 @@ export default function DeskSettingsCard({ website, onChanged }: { website: { id
           <h3 className="font-semibold text-ink">{website.name}</h3>
           <p className="mt-1 max-w-xl text-sm text-ink-muted">
             {desk.enabled
-              ? "Visitors can raise tickets, then sign in at /support/tickets with a code we email them to follow their tickets. Add a Support section to a page so they can find the form."
+              ? "Visitors can raise tickets, then sign in at /my-tickets with a code we email them to follow their tickets. Add a Support section to a page so they can find the form."
               : "Turn on to let visitors raise tickets. Visitors also get sign-in and an account page to follow their tickets."}
           </p>
         </div>

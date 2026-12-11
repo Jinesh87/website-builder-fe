@@ -11,6 +11,7 @@ import type {
   SupportTicketsVariant,
   SupportTrackData,
   SupportPortalData,
+  SupportPortalVariant,
   GalleryItem,
   Section,
   SectionDataMap,
@@ -140,9 +141,20 @@ const SUPPORT_TICKETS_PRESETS: { key: string; variant: SupportTicketsVariant; la
 ];
 
 const SUPPORT_PORTAL_DEFAULTS: SupportPortalData = {
+  variant: "classic",
+  preview: "list",
   heading: "My tickets",
   text: "Follow your support requests and reply to our team.",
 };
+
+/** One preset per portal design; the editor's Design picker switches between them. */
+const SUPPORT_PORTAL_PRESETS: { key: string; variant: SupportPortalVariant; label: string; description: string }[] = [
+  { key: "support-portal", variant: "classic", label: "My tickets: classic", description: "Email-code sign-in, then the tickets in one centred card." },
+  { key: "support-portal-dashboard", variant: "dashboard", label: "My tickets: dashboard", description: "Counts of open, waiting and resolved tickets with filter tabs." },
+  { key: "support-portal-sidebar", variant: "sidebar", label: "My tickets: sidebar", description: "Tickets on the left, the open conversation on the right, like an inbox." },
+  { key: "support-portal-timeline", variant: "timeline", label: "My tickets: timeline", description: "Each ticket with its progress (raised, in progress, resolved) and latest reply." },
+  { key: "support-portal-minimal", variant: "minimal", label: "My tickets: minimal", description: "A plain list without cards, for simple websites." },
+];
 
 const SUPPORT_TRACK_DEFAULTS: SupportTrackData = {
   variant: "light",
@@ -893,7 +905,7 @@ export const SECTION_DEFINITIONS: { [T in SectionType]: SectionDefinition<T> } =
       type: "support_portal",
       label: "Support portal (My tickets)",
       category: "Support",
-      description: "Visitors sign in with a code emailed to them and follow their tickets. Every website taking tickets already has one at /support/tickets.",
+      description: "Visitors sign in with a code emailed to them and follow their tickets. Every website taking tickets already has one at /my-tickets.",
       createData: () => ({ ...SUPPORT_PORTAL_DEFAULTS }),
     },
     support_track: {
@@ -5272,14 +5284,14 @@ export const SECTION_PRESETS: SectionPreset[] = [
     description: preset.description,
     create: () => createSection("support_tickets", { data: { ...SUPPORT_TICKETS_DEFAULTS, ...preset.data, variant: preset.variant } }),
   })),
-  {
-    key: "support-portal",
+  ...SUPPORT_PORTAL_PRESETS.map((preset): SectionPreset => ({
+    key: preset.key,
     type: "support_portal",
-    label: "Support portal (My tickets)",
+    label: preset.label,
     category: "Support",
-    description: "Sign in with an emailed code, then see and reply to tickets. Separate from shop accounts.",
-    create: () => createSection("support_portal", { data: { ...SUPPORT_PORTAL_DEFAULTS } }),
-  },
+    description: preset.description,
+    create: () => createSection("support_portal", { data: { ...SUPPORT_PORTAL_DEFAULTS, variant: preset.variant } }),
+  })),
   {
     key: "support-track-light",
     type: "support_track",

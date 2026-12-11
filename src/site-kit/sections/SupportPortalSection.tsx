@@ -6,7 +6,7 @@ import type { SectionOf } from "../types.ts";
 
 /**
  * The Support portal: visitors sign in with a code emailed to them, then see My tickets. Every website taking
- * tickets gets it at /support/tickets; the editor shows the sign-in step.
+ * tickets gets it at /my-tickets; in the editor the owner picks the design and the state to show.
  */
 export default function SupportPortalSection({ section }: { section: SectionOf<"support_portal"> }) {
   const isStatic = useStaticRender();

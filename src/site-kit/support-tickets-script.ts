@@ -8,15 +8,14 @@
  * - `[data-wb-tickets]`: My Tickets inside the portal (list, open one, reply, raise another).
  * Plain JS. Same API base as the other live scripts; the portal sign-in is an httpOnly cookie per website.
  */
+import { supportPortalTemplates } from "./support-portal-templates.ts";
 import { OTHER_TILE_ICON, TILE_ICONS } from "./support-tile-icons.ts";
 
 export const SUPPORT_TICKETS_SCRIPT = `(function(){
   if(window.__wbTickets) return; window.__wbTickets=true;
   var MAX_FILES=5, MAX_MB=15, FAILED="Something went wrong. Please try again.", OFFLINE="Can't reach the server. Please try again.";
-  var STATUS={ OPEN:"Open", IN_PROGRESS:"In progress", WAITING_ON_CUSTOMER:"Waiting for your reply", RESOLVED:"Resolved", CLOSED:"Closed" };
   function apiBase(){ var m=document.querySelector('meta[name="wb-api"]'); var c=m&&m.getAttribute("content"); return c?String(c).replace(/\\/$/,""):"/api"; }
   function esc(v){ return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-  function when(iso){ try{ return new Date(iso).toLocaleString("en-IN",{ day:"numeric", month:"short", year:"numeric", hour:"numeric", minute:"2-digit" }); }catch(_e){ return iso; } }
   function siteId(el){
     var acct=el.closest("[data-wb-account]"); var id=acct&&acct.getAttribute("data-wb-account"); if(id) return id;
     var site=el.closest("[data-wb-shop-website]")||document.querySelector("[data-wb-shop-website]");
@@ -116,45 +115,43 @@ export const SUPPORT_TICKETS_SCRIPT = `(function(){
     });
   }
 
-  /* ---------- My tickets ---------- */
+  /* ---------- My tickets (inside the portal) ---------- */
+  var T=(${String(supportPortalTemplates)})();
   function setupBox(box){
-    var id=siteId(box); if(!id || box.getAttribute("data-wb-tk-ready")) return; box.setAttribute("data-wb-tk-ready","1");
-    var api=client(id);
+    var root=box.closest("[data-wb-portal]")||box, id=siteId(box); if(!id || box.getAttribute("data-wb-tk-ready")) return; box.setAttribute("data-wb-tk-ready","1");
+    var api=client(id), variant=root.getAttribute("data-wb-portal-variant")||"classic";
     function q(s){ return box.querySelector(s); }
-    var listView=q("[data-wb-tk-listview]"), listEl=q("[data-wb-tk-list]"), noneEl=q("[data-wb-tk-none]"), detail=q("[data-wb-tk-detail]");
+    var listEl=q("[data-wb-tk-list]"), noneEl=q("[data-wb-tk-none]"), detail=q("[data-wb-tk-detail]"), statsEl=q("[data-wb-tk-stats]");
     var detailBody=q("[data-wb-tk-detailbody]"), replyForm=q("[data-wb-tk-reply]"), replyMsg=q("[data-wb-tk-replymsg]"), newWrap=q("[data-wb-tk-newform]");
-    var current=null, busy=false;
-    function drawList(items){
-      noneEl.hidden=items.length>0;
-      listEl.innerHTML=items.map(function(t){
-        return '<li><button type="button" class="wb-tk-item" data-open="'+t.number+'"><span><span class="wb-tk-subject">'+(t.unread?'<span class="wb-tk-dot" aria-label="New reply"></span>':"")+esc(t.subject)+'</span><br><span class="wb-tk-meta">'+esc(t.reference)+(t.category?" · "+esc(t.category):"")+" · updated "+esc(when(t.lastMessageAt))+'</span></span><span class="wb-tk-badge is-'+esc(t.status)+'">'+esc(STATUS[t.status]||t.status)+'</span></button></li>';
-      }).join("");
+    var tickets=[], filter="all", current=null, busy=false;
+    function mode(next){ root.classList.toggle("is-reading", next==="reading"); root.classList.toggle("is-new", next==="new"); detail.hidden=next!=="reading"; newWrap.hidden=next!=="new"; }
+    function draw(){
+      var shown=filter==="all"?tickets:tickets.filter(function(t){ return T.group(t.status)===filter; });
+      noneEl.textContent=tickets.length?"No tickets here.":"You haven't raised any tickets yet."; noneEl.hidden=shown.length>0;
+      listEl.innerHTML=T.list(shown, variant, current?current.number:null);
+      if(statsEl) statsEl.innerHTML=T.stats(tickets);
     }
     function loadList(){
       return api.call("GET","/tickets").then(function(res){
-        if(!res.ok){ box.hidden=true; return; }
-        box.hidden=false; drawList(res.json.tickets||[]);
+        if(res.status===401){ location.reload(); return; }
+        if(res.ok){ tickets=res.json.tickets||[]; draw(); }
       }).catch(function(){});
     }
-    function drawDetail(t){
-      current=t;
-      detailBody.innerHTML='<div class="wb-tk-head" style="margin-top:12px"><div><h2 class="wb-tk-title">'+esc(t.subject)+'</h2><span class="wb-tk-meta">'+esc(t.reference)+" · raised "+esc(when(t.createdAt))+'</span></div><span class="wb-tk-badge is-'+esc(t.status)+'">'+esc(STATUS[t.status]||t.status)+'</span></div>'
-        +'<ol class="wb-tk-thread">'+t.messages.map(function(m){
-          var team=m.author!=="CUSTOMER";
-          var files=(m.attachments||[]).map(function(f){ return '<button type="button" class="wb-tk-file" data-file="'+esc(f.id)+'" data-name="'+esc(f.fileName)+'">📎 '+esc(f.fileName)+'</button>'; }).join("");
-          return '<li class="wb-tk-msgitem'+(team?" is-team":"")+'"><div class="wb-tk-from"><b>'+esc(team?m.authorName+" (support team)":"You")+'</b><span>'+esc(when(m.createdAt))+'</span></div><p class="wb-tk-body">'+esc(m.body)+'</p>'+(files?'<div class="wb-tk-files">'+files+'</div>':"")+'</li>';
-        }).join("")+'</ol>'
-        +((t.status==="RESOLVED"||t.status==="CLOSED")?'<p class="wb-tk-sub">This ticket is '+esc(STATUS[t.status].toLowerCase())+'. Replying opens it again.</p>':"");
-      listView.hidden=true; newWrap.hidden=true; detail.hidden=false; say(replyMsg,"");
-    }
+    function show(t){ current=t; detailBody.innerHTML=T.detail(t, variant); mode("reading"); draw(); say(replyMsg,""); }
     function open(number){
-      return api.call("GET","/tickets/"+number).then(function(res){ if(res.ok) drawDetail(res.json.ticket); }).catch(function(){});
+      return api.call("GET","/tickets/"+number).then(function(res){ if(!res.ok) return; show(res.json.ticket); if(window.innerWidth<860) detail.scrollIntoView({ behavior:"smooth", block:"start" }); }).catch(function(){});
     }
     box.addEventListener("click", function(e){
       var t=e.target.closest("button"); if(!t) return;
       if(t.hasAttribute("data-open")){ open(t.getAttribute("data-open")); return; }
-      if(t.hasAttribute("data-wb-tk-back")){ detail.hidden=true; listView.hidden=false; current=null; loadList(); return; }
-      if(t.hasAttribute("data-wb-tk-new")){ newWrap.hidden=!newWrap.hidden; if(!newWrap.hidden) newWrap.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+      if(t.hasAttribute("data-wb-tk-back")){ current=null; mode("list"); loadList(); return; }
+      if(t.hasAttribute("data-wb-tk-cancel")){ var f=newWrap.querySelector("form"); if(f) f.reset(); current=null; mode("list"); draw(); root.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+      if(t.hasAttribute("data-wb-tk-new")){ current=null; mode(newWrap.hidden?"new":"list"); draw(); if(!newWrap.hidden) newWrap.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+      if(t.hasAttribute("data-filter")){
+        filter=t.getAttribute("data-filter")||"all";
+        box.querySelectorAll("[data-filter]").forEach(function(b){ var on=b===t; b.classList.toggle("is-active",on); b.setAttribute("aria-selected",on?"true":"false"); });
+        draw(); return;
+      }
       if(t.hasAttribute("data-file") && current){ api.file(current.number, t.getAttribute("data-file"), t.getAttribute("data-name")).catch(function(){ say(replyMsg,"That file couldn't be opened.",false); }); }
     });
     replyForm.addEventListener("submit", function(e){
@@ -167,7 +164,7 @@ export const SUPPORT_TICKETS_SCRIPT = `(function(){
       api.call("POST","/tickets/"+current.number+"/messages",data).then(function(res){
         busy=false;
         if(!res.ok){ say(replyMsg,errOf(res),false); return; }
-        replyForm.reset(); drawDetail(res.json.ticket); say(replyMsg,"Reply sent.",true);
+        replyForm.reset(); show(res.json.ticket); say(replyMsg,"Reply sent.",true); loadList();
       }).catch(function(){ busy=false; say(replyMsg,OFFLINE,false); });
     });
     box.addEventListener("wb-ticket-created", function(){ loadList(); });
@@ -182,8 +179,9 @@ export const SUPPORT_TICKETS_SCRIPT = `(function(){
     var loading=q("[data-wb-portal-loading]"), signin=q("[data-wb-portal-signin]"), member=q("[data-wb-portal-state='member']");
     var emailForm=q("[data-wb-portal-email]"), codeForm=q("[data-wb-portal-code]");
     var emailMsg=emailForm.querySelector("[data-wb-portal-msg]"), codeMsg=codeForm.querySelector("[data-wb-portal-msg]");
-    function showMember(v){ loading.hidden=true; signin.hidden=true; q("[data-wb-portal-who]").textContent=v.email; member.hidden=false; }
-    function showSignin(){ loading.hidden=true; member.hidden=true; signin.hidden=false; }
+    function state(name){ root.classList.toggle("is-signin", name==="signin"); root.classList.toggle("is-member", name==="member"); }
+    function showMember(v){ loading.hidden=true; signin.hidden=true; q("[data-wb-portal-who]").textContent=v.email; member.hidden=false; state("member"); }
+    function showSignin(){ loading.hidden=true; member.hidden=true; signin.hidden=false; state("signin"); }
     function contactUrl(){ return document.body&&document.body.getAttribute("data-wb-contact"); }
     if(!api){ showSignin(); say(emailMsg,"Support tickets aren't available on this website yet.",false); return; }
     api.me().then(function(res){ if(res.ok&&res.json.visitor) showMember(res.json.visitor); else showSignin(); }).catch(showSignin);
