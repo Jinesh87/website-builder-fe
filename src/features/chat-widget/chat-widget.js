@@ -90,6 +90,15 @@
 
   /* ---------- helpers ---------- */
 
+  /** The widget sits above everything, so step aside while the site's own menu drawer is open. */
+  function hideUnderSiteMenu() {
+    if (document.querySelector("style[data-wb-chat-menu]")) return;
+    var style = document.createElement("style");
+    style.setAttribute("data-wb-chat-menu", "");
+    style.textContent = "body:has([data-wb-menu]:not([hidden])) [data-wb-chat]{display:none}";
+    document.head.appendChild(style);
+  }
+
   function escapeHtml(text) {
     return String(text).replace(/[&<>"']/g, function (ch) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
@@ -256,6 +265,7 @@
     wrap.append(panel, launcher);
     root.appendChild(wrap);
     (options.container || document.body).appendChild(host);
+    hideUnderSiteMenu();
 
     var state = { open: false, loaded: false, busy: false, userSent: false, token: readSaved(config.storageKey) };
     var welcomeNode = null;
