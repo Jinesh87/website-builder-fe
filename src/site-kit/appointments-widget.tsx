@@ -59,6 +59,17 @@ export function AppointmentsBox({ publicSite }: { publicSite?: PublicBooking } =
           {/* Top right for every visitor; signed-out visitors sign in first on the account page. */}
           {pub?.myLinkLabel?.trim() && <MyAppointmentsLink href={pub.accountHref} label={pub.myLinkLabel.trim()} />}
         </div>
+        {/* Shown while the visitor moves an existing appointment, so it reads as a reschedule, not a new booking. */}
+        <div className="wb-appt-moving" data-wb-appt-moving role="status" hidden>
+          <span className="wb-appt-moving-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" /></svg>
+          </span>
+          <div className="wb-appt-moving-text">
+            <strong>Rescheduling your appointment</strong>
+            <span data-wb-appt-moving-from />
+          </div>
+          <button type="button" className="wb-appt-moving-x" data-wb-appt-unmove>Keep current time</button>
+        </div>
         <ol className="wb-appt-steps" data-wb-appt-steps>
           <li data-step="1"><b>1</b>Date</li>
           <li data-step="2"><b>2</b>Time</li>
@@ -224,7 +235,9 @@ export const APPOINTMENTS_SCRIPT = `(function(){
     }
     function drawSummary(){
       var s=slot(); sumEl.hidden=!s;
-      if(s) q("[data-wb-appt-when]").innerHTML=esc(longDay(s.date))+'<span>'+esc(clock(s.startTime))+" – "+esc(clock(s.endTime))+'</span>';
+      if(s) q("[data-wb-appt-when]").innerHTML=state.moving
+        ? '<div class="wb-appt-swap"><div class="is-old"><small>Current time</small><s>'+esc(state.moving.label)+'</s></div><span class="wb-appt-swap-arrow" aria-hidden="true">→</span><div class="is-new"><small>New time</small>'+esc(longDay(s.date))+'<span>'+esc(clock(s.startTime))+" – "+esc(clock(s.endTime))+'</span></div></div>'
+        : esc(longDay(s.date))+'<span>'+esc(clock(s.startTime))+" – "+esc(clock(s.endTime))+'</span>';
       var guest=isPublic&&!state.signedIn;
       submit.disabled=state.busy; submit.textContent=state.busy?"Please wait…":state.moving?"Move to this time":guest?"Sign in to book":"Book appointment";
       var signNote=q("[data-wb-appt-signin]"); if(signNote) signNote.hidden=!guest;
@@ -236,8 +249,12 @@ export const APPOINTMENTS_SCRIPT = `(function(){
       var hint=q("[data-wb-appt-noslots]"); hint.hidden=!(state.none||state.off); q("[data-wb-appt-picker]").hidden=state.none||state.off;
       if(state.off) hint.textContent="Online booking isn't open right now.";
       q("[data-wb-appt-heading]").textContent=state.moving?"Pick a new time":HEAD;
-      q("[data-wb-appt-sub]").textContent=state.moving?"Moving your appointment on "+state.moving.label+". Your old time is freed once you move.":SUBTEXT;
+      q("[data-wb-appt-sub]").textContent=state.moving?"Choose the new date and time for this appointment.":SUBTEXT;
       if(mineEl) mineEl.hidden=!state.signedIn;
+      box.classList.toggle("is-moving", !!state.moving);
+      q("[data-wb-appt-moving]").hidden=!state.moving;
+      if(state.moving) q("[data-wb-appt-moving-from]").textContent="Now: "+state.moving.label+". Pick a new date and time below; your current time stays until you confirm.";
+      drawMine();
       drawSteps(); drawCal(); drawTimes(); drawSummary();
     }
     function drawMine(){
@@ -250,7 +267,9 @@ export const APPOINTMENTS_SCRIPT = `(function(){
         var label=dayLabel(a.date)+", "+clock(a.startTime)+" – "+clock(a.endTime);
         var actions=a.canChange?'<button type="button" class="wb-appt-link" data-move="'+a.id+'" data-label="'+esc(label)+'">Reschedule</button><button type="button" class="wb-appt-link is-danger" data-cancel="'+a.id+'" data-label="'+esc(label)+'">Cancel</button>':"";
         var why=a.status==="cancelled"&&a.cancelReason?'<div class="wb-appt-meta">'+esc(a.cancelReason)+'</div>':"";
-        return '<li class="wb-appt-item"><div class="wb-appt-date"><b>'+esc(+a.date.slice(8,10))+'</b><span>'+esc(MONTHS[+a.date.slice(5,7)-1].slice(0,3))+'</span></div>'
+        var isMoving=state.moving&&state.moving.id===a.id;
+        if(isMoving) actions='<span class="wb-appt-moving-tag">Picking a new time…</span>';
+        return '<li class="wb-appt-item'+(isMoving?" is-moving":"")+'"><div class="wb-appt-date"><b>'+esc(+a.date.slice(8,10))+'</b><span>'+esc(MONTHS[+a.date.slice(5,7)-1].slice(0,3))+'</span></div>'
           +'<div class="wb-appt-info"><div class="wb-appt-when">'+esc(fmt(a.date,{ weekday:"long" }))+'</div><div class="wb-appt-meta">'+esc(clock(a.startTime))+" – "+esc(clock(a.endTime))+'</div>'+why+'</div>'
           +'<div class="wb-appt-actions"><span class="wb-acct-badge is-'+a.status+'">'+esc(STATUS[a.status]||a.status)+'</span>'+actions+'</div></li>';
       }).join("");
@@ -277,7 +296,7 @@ export const APPOINTMENTS_SCRIPT = `(function(){
       if(t.hasAttribute("data-slot")){ state.slotId=t.getAttribute("data-slot"); draw(); if(window.matchMedia&&matchMedia("(max-width: 720px)").matches) sumEl.scrollIntoView({ behavior:"smooth", block:"center" }); return; }
       if(t.hasAttribute("data-tab")){ state.tab=t.getAttribute("data-tab"); drawMine(); return; }
       if(t.hasAttribute("data-move")){ state.moving={ id:t.getAttribute("data-move"), label:t.getAttribute("data-label") }; state.slotId=""; say(""); draw(); box.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
-      if(t===stop){ state.moving=null; state.slotId=""; draw(); return; }
+      if(t===stop||t.hasAttribute("data-wb-appt-unmove")){ state.moving=null; state.slotId=""; say(""); draw(); return; }
       if(t.hasAttribute("data-cancel")){
         var cancelId=t.getAttribute("data-cancel");
         ask({ title:"Cancel this appointment?", text:"The time is freed for someone else. We'll email you a confirmation.", rows:[{ label:"Appointment", value:t.getAttribute("data-label") }], yes:"Yes, cancel it", no:"Keep it", danger:true }).then(function(ok){

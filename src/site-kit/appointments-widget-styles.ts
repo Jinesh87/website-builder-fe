@@ -90,6 +90,22 @@ export const APPOINTMENTS_CSS = `
 .wb-appt-actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
 /* Booking: the Book / Move button sits on the right of the summary. */
 .wb-appt-summary .wb-appt-actions { justify-content: flex-end; }
+/* Reschedule mode: amber banner, highlighted booking card, current → new in the summary. */
+.wb-appt-moving { display: flex; align-items: center; gap: 12px 14px; flex-wrap: wrap; margin: 0 0 18px; padding: 14px 16px; border-radius: 14px;
+  background: color-mix(in srgb, #f59e0b 12%, var(--wb-bg, #fff)); border: 1px solid color-mix(in srgb, #f59e0b 50%, transparent); color: var(--ink); }
+.wb-appt-moving-icon { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #f59e0b; color: #fff; }
+.wb-appt-moving-text { flex: 1 1 220px; min-width: 0; }
+.wb-appt-moving-text strong { display: block; font-size: .98rem; }
+.wb-appt-moving-text span { display: block; font-size: .86rem; color: var(--soft); margin-top: 2px; }
+.wb-appt-moving-x { flex: none; border: 1px solid color-mix(in srgb, #b45309 40%, transparent); background: var(--wb-bg, #fff); color: #b45309; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.wb-appt.is-moving section[aria-labelledby="wb-appt-book-title"] { border-color: #f59e0b; box-shadow: 0 0 0 3px color-mix(in srgb, #f59e0b 18%, transparent); }
+.wb-appt.is-moving .wb-appt-summary { background: color-mix(in srgb, #f59e0b 10%, transparent); }
+.wb-appt-swap { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.wb-appt-swap small { display: block; font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--soft); margin-bottom: 2px; }
+.wb-appt-swap .is-old { font-weight: 500; color: var(--soft); }
+.wb-appt-swap-arrow { font-size: 1.3rem; color: #b45309; }
+.wb-appt-item.is-moving { border-color: #f59e0b; background: color-mix(in srgb, #f59e0b 8%, transparent); }
+.wb-appt-moving-tag { font-size: .82rem; font-weight: 600; color: #b45309; }
 .wb-appt-btn { border: 0; border-radius: 999px; padding: 11px 22px; font: inherit; font-weight: 600; cursor: pointer; background: var(--a); color: #fff; }
 .wb-appt-btn[disabled] { opacity: .55; cursor: default; }
 .wb-appt-link { border: 0; background: none; padding: 0; font: inherit; font-size: .88rem; cursor: pointer; color: var(--a); text-decoration: underline; }
