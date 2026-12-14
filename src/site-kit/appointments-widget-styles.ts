@@ -66,4 +66,18 @@ export const APPOINTMENTS_CSS = `
 .wb-acct-badge.is-confirmed { background: color-mix(in srgb, #16a34a 14%, transparent); color: #15803d; }
 .wb-acct-badge.is-completed { background: color-mix(in srgb, #64748b 14%, transparent); color: #475569; }
 .wb-appt-empty { color: var(--soft); font-size: .92rem; margin: 0; }
+.wb-appt-modal { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, .45); }
+.wb-appt-modal[hidden] { display: none !important; }
+.wb-appt-dialog { width: min(420px, 100%); border-radius: 18px; background: var(--wb-bg, #fff); color: var(--wb-text, #111827); padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.25); font-family: inherit; }
+.wb-appt-dialog h3 { margin: 0 0 8px; font-family: var(--wb-font-heading, inherit); font-size: 1.15rem; }
+.wb-appt-dialog p { margin: 0 0 14px; color: var(--wb-muted, #6b7280); font-size: .92rem; }
+.wb-appt-dialog-when { display: grid; gap: 6px; margin: 0 0 18px; }
+.wb-appt-dialog-when div { padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--wb-acct-accent, var(--wb-primary, #2563eb)) 8%, transparent); font-weight: 600; font-size: .92rem; }
+.wb-appt-dialog-when small { display: block; font-weight: 400; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--wb-muted, #6b7280); }
+.wb-appt-dialog-when .is-old { text-decoration: line-through; opacity: .7; }
+.wb-appt-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.wb-appt-dialog-actions button { border-radius: 999px; padding: 10px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+.wb-appt-dialog-no { border: 1px solid var(--wb-border, #e5e7eb); background: transparent; color: inherit; }
+.wb-appt-dialog-yes { border: 0; background: var(--wb-acct-accent, var(--wb-primary, #2563eb)); color: #fff; }
+.wb-appt-dialog-yes.is-danger { background: #dc2626; }
 `;

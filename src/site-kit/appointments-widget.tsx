@@ -89,6 +89,22 @@ export const APPOINTMENTS_SCRIPT = `(function(){
     }
     function say(text, ok){ msgEl.textContent=text||""; msgEl.hidden=!text; msgEl.className="wb-appt-msg"+(text?(ok?" is-ok":" is-error"):""); }
     function errOf(res){ return (res.json&&res.json.error&&res.json.error.message)||"Something went wrong. Please try again."; }
+    // Confirmation popup (instead of the browser's alert). Lives on <body> so page transforms can't clip it.
+    var modal=document.createElement("div"); modal.className="wb-appt-modal"; modal.hidden=true;
+    modal.innerHTML='<div class="wb-appt-dialog" role="dialog" aria-modal="true" aria-labelledby="wb-appt-dialog-title"><h3 id="wb-appt-dialog-title"></h3><p></p><div class="wb-appt-dialog-when"></div><div class="wb-appt-dialog-actions"><button type="button" class="wb-appt-dialog-no"></button><button type="button" class="wb-appt-dialog-yes"></button></div></div>';
+    document.body.appendChild(modal);
+    var answer=null, back=null;
+    function closeModal(ok){ if(modal.hidden) return; modal.hidden=true; document.removeEventListener("keydown", onKey); var done=answer; answer=null; if(back&&back.focus) back.focus(); if(done) done(ok); }
+    function onKey(e){ if(e.key==="Escape") closeModal(false); }
+    modal.addEventListener("click", function(e){ if(e.target===modal||e.target.closest(".wb-appt-dialog-no")) closeModal(false); else if(e.target.closest(".wb-appt-dialog-yes")) closeModal(true); });
+    function ask(o){
+      modal.querySelector("h3").textContent=o.title; modal.querySelector("p").textContent=o.text||"";
+      modal.querySelector(".wb-appt-dialog-when").innerHTML=(o.rows||[]).map(function(r){ return '<div class="'+(r.old?"is-old":"")+'"><small>'+esc(r.label)+'</small>'+esc(r.value)+'</div>'; }).join("");
+      var no=modal.querySelector(".wb-appt-dialog-no"), yes=modal.querySelector(".wb-appt-dialog-yes");
+      no.textContent=o.no||"Go back"; yes.textContent=o.yes; yes.className="wb-appt-dialog-yes"+(o.danger?" is-danger":"");
+      back=document.activeElement; modal.hidden=false; document.addEventListener("keydown", onKey); yes.focus();
+      return new Promise(function(resolve){ answer=resolve; });
+    }
     function loadMonth(m){
       if(state.cache[m]) return Promise.resolve(state.cache[m]);
       var from=m===FIRST?TODAY:m+"-01";
@@ -171,11 +187,21 @@ export const APPOINTMENTS_SCRIPT = `(function(){
       if(t.hasAttribute("data-move")){ state.moving={ id:t.getAttribute("data-move"), label:t.getAttribute("data-label") }; state.slotId=""; say(""); draw(); box.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
       if(t===stop){ state.moving=null; state.slotId=""; draw(); return; }
       if(t.hasAttribute("data-cancel")){
-        if(!window.confirm("Cancel this appointment?\\n\\n"+t.getAttribute("data-label"))) return;
-        state.busy=true;
-        call("POST","/"+t.getAttribute("data-cancel")+"/cancel",{}).then(function(res){
-          state.busy=false; say(res.ok?"Your appointment is cancelled. We've emailed you a confirmation.":errOf(res), res.ok); return refresh();
-        }).catch(function(){ state.busy=false; say("Can't reach the server. Please try again.", false); });
+        var cancelId=t.getAttribute("data-cancel");
+        ask({ title:"Cancel this appointment?", text:"The time is freed for someone else. We'll email you a confirmation.", rows:[{ label:"Appointment", value:t.getAttribute("data-label") }], yes:"Yes, cancel it", no:"Keep it", danger:true }).then(function(ok){
+          if(!ok) return;
+          state.busy=true;
+          call("POST","/"+cancelId+"/cancel",{}).then(function(res){
+            state.busy=false; say(res.ok?"Your appointment is cancelled. We've emailed you a confirmation.":errOf(res), res.ok); return refresh();
+          }).catch(function(){ state.busy=false; say("Can't reach the server. Please try again.", false); });
+        });
+        return;
+      }
+      if(t===submit && state.slotId && state.moving && !t.hasAttribute("data-confirmed")){
+        var to=slot();
+        ask({ title:"Move your appointment?", text:"Your old time is freed once you move.", rows:[{ label:"From", value:state.moving.label, old:true }, { label:"To", value:to?dayLabel(to.date)+", "+clock(to.startTime)+" – "+clock(to.endTime):"" }], yes:"Yes, move it" }).then(function(ok){
+          if(!ok) return; submit.setAttribute("data-confirmed","1"); submit.click(); submit.removeAttribute("data-confirmed");
+        });
         return;
       }
       if(t===submit && state.slotId){
