@@ -83,6 +83,8 @@ export const APPOINTMENTS_CSS = `
 .wb-appt-field { display: grid; gap: 6px; margin-top: 10px; font-size: .88rem; color: var(--ink); }
 .wb-appt-field input, .wb-appt-field textarea { border: 1px solid var(--line); border-radius: var(--wb-acct-field-r, 10px); padding: 9px 12px; font: inherit; background: var(--wb-bg, #fff); color: inherit; }
 .wb-appt-actions { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+/* Booking: the Book / Move button sits on the right of the summary. */
+.wb-appt-summary .wb-appt-actions { justify-content: flex-end; }
 .wb-appt-btn { border: 0; border-radius: 999px; padding: 11px 22px; font: inherit; font-weight: 600; cursor: pointer; background: var(--a); color: #fff; }
 .wb-appt-btn[disabled] { opacity: .55; cursor: default; }
 .wb-appt-link { border: 0; background: none; padding: 0; font: inherit; font-size: .88rem; cursor: pointer; color: var(--a); text-decoration: underline; }

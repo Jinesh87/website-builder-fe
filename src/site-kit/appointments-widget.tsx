@@ -75,7 +75,7 @@ export function AppointmentsBox({ publicSite }: { publicSite?: PublicBooking } =
             <p className="wb-appt-wa-note">Confirmation, changes and a reminder. Reply STOP anytime to stop.</p>
             <label className="wb-appt-field" data-wb-appt-wa-phone hidden>WhatsApp number<input name="waphone" type="tel" maxLength={32} autoComplete="tel" placeholder="98765 43210" /></label>
           </div>
-          <details className="wb-appt-more" data-wb-appt-extra>
+          <details className="wb-appt-more" data-wb-appt-extra open>
             <summary data-wb-appt-extra-label>Add a phone number or note (optional)</summary>
             <label className="wb-appt-field" data-wb-appt-phone>Phone<input name="phone" type="tel" maxLength={32} autoComplete="tel" /></label>
             <label className="wb-appt-field">Note<textarea name="note" rows={2} maxLength={1000} placeholder="Anything we should know?" /></label>
@@ -311,7 +311,7 @@ export const APPOINTMENTS_SCRIPT = `(function(){
         return loadMonth(m).then(function(list){
           state.loading=false; state.month=m;
           var still=list.filter(function(s){ return s.id===back.slotId; })[0];
-          if(still){ state.day=still.date; state.slotId=still.id; draw(); say("You're signed in. Check the time below and confirm.", true); sumEl.scrollIntoView({ behavior:"smooth", block:"center" }); }
+          if(still){ state.day=still.date; state.slotId=still.id; draw(); say("You're signed in. Check your time and confirm.", true); sumEl.scrollIntoView({ behavior:"smooth", block:"center" }); }
           else { state.day=back.date; draw(); say("That time was just taken. Please pick another.", false); }
         });
       }
