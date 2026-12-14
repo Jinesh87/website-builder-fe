@@ -193,7 +193,7 @@ export default function DashboardPage() {
                 <span className="block text-sm text-ink-body">Edit, preview and manage all your websites.</span>
               </span>
             </Link>
-            <Link to="/media" className="flex items-center gap-4 rounded-xl border border-line bg-surface p-5 transition-colors hover:border-brand">
+            <Link to="/account?tab=media" className="flex items-center gap-4 rounded-xl border border-line bg-surface p-5 transition-colors hover:border-brand">
               <span className="grid size-10 place-items-center rounded-full bg-brand-soft text-brand">
                 <Image className="size-5" aria-hidden />
               </span>
