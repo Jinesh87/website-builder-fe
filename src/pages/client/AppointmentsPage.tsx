@@ -1,0 +1,26 @@
+import { CalendarClock } from "lucide-react";
+import WebsiteFeaturePage from "../../components/app/WebsiteFeaturePage.tsx";
+import AppointmentsPanel from "../../components/appointments/AppointmentsPanel.tsx";
+import { useAppointmentWebsites } from "../../hooks/use-appointment-websites.ts";
+
+/**
+ * Client "Appointments" page (sidebar): pick one of the client's websites that has appointments, then manage
+ * its bookings, time slots, settings and WhatsApp. The same panel is the Appointments tab on the website page.
+ */
+export default function AppointmentsPage() {
+  return (
+    <WebsiteFeaturePage
+      title="Appointments"
+      describeOne={(name) => `Bookings and time slots for ${name}.`}
+      describeMany="Choose a website to manage its appointments."
+      empty={{
+        icon: CalendarClock,
+        title: "No appointments yet",
+        text: "Appointments aren't available for your websites. Contact us to have them turned on.",
+      }}
+      picker={useAppointmentWebsites()}
+    >
+      {(website, setWebsite) => <AppointmentsPanel key={website.id} website={website} onChange={setWebsite} />}
+    </WebsiteFeaturePage>
+  );
+}

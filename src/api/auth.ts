@@ -24,6 +24,8 @@ export type AuthUser = {
     businessName: string;
     shopFeatureEnabled?: boolean;
     posEnabled?: boolean;
+    /** Super Admin switch: appointments (shows the Appointments menu). */
+    appointmentsFeatureEnabled?: boolean;
     supportTicketsFeatureEnabled?: boolean;
   } | null;
   createdAt: string;

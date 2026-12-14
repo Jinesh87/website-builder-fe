@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Label, Switch } from "@heroui/react";
 import { appointmentSlotsApi, type AppointmentSlot } from "../../api/appointments.ts";
 import { errorMessage } from "../../api/http.ts";
@@ -32,7 +33,19 @@ export default function AppointmentsPanel({
   const [slots, setSlots] = useState<AppointmentSlot[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [chosen, setView] = useState<View>("bookings");
+  // The sub-tab lives in ?section= so the sidebar links (Bookings, Time slots, …) open it directly.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const section = searchParams.get("section");
+  const chosen: View = VIEWS.some((item) => item.id === section) ? (section as View) : "bookings";
+  const setView = (next: View) =>
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        params.set("section", next);
+        return params;
+      },
+      { replace: true },
+    );
   // Bookings are hidden until release (APPOINTMENT_BOOKINGS_ENABLED): only Time slots show.
   const view: View = APPOINTMENT_BOOKINGS_ENABLED ? chosen : "slots";
 

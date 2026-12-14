@@ -1,4 +1,4 @@
-import { BarChart3, Bot, Coins, Globe, Image, Inbox, LayoutDashboard, LifeBuoy, Mail, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, Bot, CalendarClock, Coins, Globe, Image, Inbox, LayoutDashboard, LifeBuoy, Mail, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
 import { useSupportUnread } from "../hooks/use-support-unread.ts";
@@ -21,13 +21,23 @@ const POS_LINKS: ShellNavChild[] = [
   { label: "POS sales", to: "/shop/pos/sales" },
 ];
 
+/** Shown once the Super Admin turns appointments on for the company; Bookings is the page's default view. */
+const APPOINTMENT_LINKS: ShellNavChild[] = [
+  { label: "Bookings", to: "/appointments?section=bookings", isDefault: true },
+  { label: "Time slots", to: "/appointments?section=slots" },
+  { label: "Settings", to: "/appointments?section=settings" },
+  { label: "WhatsApp", to: "/appointments?section=whatsapp" },
+];
+
 /** Shown once the Super Admin turns support tickets on for the company. */
 const SUPPORT_LINKS: ShellNavChild[] = [
   { label: "Tickets", to: "/tickets" },
   { label: "Team", to: "/team" },
 ];
 
-function clientNav(shopOn: boolean, posOn: boolean, supportOn: boolean, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
+type NavFlags = { shopOn: boolean; posOn: boolean; appointmentsOn: boolean; supportOn: boolean };
+
+function clientNav({ shopOn, posOn, appointmentsOn, supportOn }: NavFlags, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
   const shopLinks = posOn ? [...SHOP_LINKS, ...POS_LINKS] : SHOP_LINKS;
   return [
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", end: true },
@@ -35,6 +45,9 @@ function clientNav(shopOn: boolean, posOn: boolean, supportOn: boolean, newEnqui
     { label: "Enquiries", icon: Inbox, to: "/enquiries", badge: newEnquiries },
     { label: "Analytics", icon: BarChart3, to: "/analytics" },
     { label: "Shop", icon: ShoppingBag, to: "/shop", ...(shopOn ? { children: shopLinks, collapsible: true } : {}) },
+    ...(appointmentsOn
+      ? [{ label: "Appointments", icon: CalendarClock, to: "/appointments", activePrefixes: ["/appointments"], children: APPOINTMENT_LINKS, collapsible: true }]
+      : []),
     { label: "AI Chatbot", icon: Bot, to: "/chatbot" },
     { label: "Newsletter", icon: Mail, to: "/newsletter" },
     ...(supportOn
@@ -52,9 +65,12 @@ export default function ClientLayout() {
   const supportOn = Boolean(user?.client?.supportTicketsFeatureEnabled);
   const unreadTickets = useSupportUnread(supportOn);
   const nav = clientNav(
-    Boolean(user?.client?.shopFeatureEnabled),
-    Boolean(user?.client?.posEnabled),
-    supportOn,
+    {
+      shopOn: Boolean(user?.client?.shopFeatureEnabled),
+      posOn: Boolean(user?.client?.posEnabled),
+      appointmentsOn: Boolean(user?.client?.appointmentsFeatureEnabled),
+      supportOn,
+    },
     enquiries.total,
     unreadTickets,
   );
