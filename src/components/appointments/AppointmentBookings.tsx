@@ -105,6 +105,7 @@ export default function AppointmentBookings({ websiteId }: { websiteId: string }
                 <p className="flex flex-wrap gap-x-4 text-ink-muted">
                   <a href={`mailto:${booking.email}`} className="inline-flex items-center gap-1 hover:text-brand"><Mail className="size-3.5" aria-hidden />{booking.email}</a>
                   {booking.phone && <a href={`tel:${booking.phone}`} className="inline-flex items-center gap-1 hover:text-brand"><Phone className="size-3.5" aria-hidden />{booking.phone}</a>}
+                  {booking.phone && booking.whatsappUpdates && <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">WhatsApp updates</span>}
                 </p>
                 {booking.note && <p className="mt-1 text-ink-body">“{booking.note}”</p>}
                 {booking.status === "cancelled" && (

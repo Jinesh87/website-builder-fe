@@ -16,6 +16,8 @@ export type AppointmentBooking = {
   fullName: string;
   email: string;
   phone: string | null;
+  /** The visitor asked for updates on WhatsApp. */
+  whatsappUpdates: boolean;
   note: string | null;
   cancelledBy: "customer" | "admin" | null;
   cancelReason: string | null;

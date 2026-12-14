@@ -34,9 +34,18 @@ export function AppointmentsBox() {
         </div>
         <div className="wb-appt-summary" data-wb-appt-summary hidden>
           <div className="wb-appt-summary-when" data-wb-appt-when />
+          <div className="wb-appt-wa" data-wb-appt-wa hidden>
+            <label className="wb-appt-check">
+              <input type="checkbox" name="whatsapp" />
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#25d366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.1.1.6-.1 1.2Z"/></svg>
+              <span>Send me updates on WhatsApp</span>
+            </label>
+            <p className="wb-appt-wa-note">Confirmation, changes and a reminder. Reply STOP anytime to stop.</p>
+            <label className="wb-appt-field" data-wb-appt-wa-phone hidden>WhatsApp number<input name="waphone" type="tel" maxLength={32} autoComplete="tel" placeholder="98765 43210" /></label>
+          </div>
           <details className="wb-appt-more" data-wb-appt-extra>
-            <summary>Add a phone number or note (optional)</summary>
-            <label className="wb-appt-field">Phone<input name="phone" type="tel" maxLength={32} autoComplete="tel" /></label>
+            <summary data-wb-appt-extra-label>Add a phone number or note (optional)</summary>
+            <label className="wb-appt-field" data-wb-appt-phone>Phone<input name="phone" type="tel" maxLength={32} autoComplete="tel" /></label>
             <label className="wb-appt-field">Note<textarea name="note" rows={2} maxLength={1000} placeholder="Anything we should know?" /></label>
           </details>
           <div className="wb-appt-actions">
@@ -81,7 +90,9 @@ export const APPOINTMENTS_SCRIPT = `(function(){
     var calEl=q("[data-wb-appt-cal]"), timesEl=q("[data-wb-appt-times]"), sumEl=q("[data-wb-appt-summary]"), submit=q("[data-wb-appt-submit]"), stop=q("[data-wb-appt-stop]");
     var msgEl=q("[data-wb-appt-msg]"), listEl=q("[data-wb-appt-list]"), noneEl=q("[data-wb-appt-none]");
     var TODAY=today(), FIRST=TODAY.slice(0,7), LAST=shift(FIRST,12);
-    var state={ month:FIRST, cache:{}, day:"", slotId:"", moving:null, busy:false, loading:false, none:false, tab:"upcoming", mine:[] };
+    var state={ month:FIRST, cache:{}, day:"", slotId:"", moving:null, busy:false, loading:false, none:false, tab:"upcoming", mine:[], wa:{ available:false, phone:"" } };
+    var waEl=q("[data-wb-appt-wa]"), waBox=q('input[name="whatsapp"]'), waPhone=q('input[name="waphone"]');
+    waBox.addEventListener("change", function(){ q("[data-wb-appt-wa-phone]").hidden=!waBox.checked; if(waBox.checked&&!waPhone.value) waPhone.focus(); });
     function call(method, path, body){
       function once(){ return fetch(base+path,{ method:method, headers:body?{ "Content-Type":"application/json" }:{}, credentials:"include", cache:"no-store", body:body?JSON.stringify(body):undefined })
         .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok:r.ok, status:r.status, json:j }; }); }); }
@@ -151,6 +162,8 @@ export const APPOINTMENTS_SCRIPT = `(function(){
       if(s) q("[data-wb-appt-when]").innerHTML=esc(longDay(s.date))+'<span>'+esc(clock(s.startTime))+" – "+esc(clock(s.endTime))+'</span>';
       submit.disabled=state.busy; submit.textContent=state.busy?"Please wait…":state.moving?"Move to this time":"Book appointment";
       stop.hidden=!state.moving; q("[data-wb-appt-extra]").hidden=!!state.moving;
+      waEl.hidden=!state.wa.available||!!state.moving; q("[data-wb-appt-phone]").hidden=state.wa.available;
+      q("[data-wb-appt-extra-label]").textContent=state.wa.available?"Add a note (optional)":"Add a phone number or note (optional)";
     }
     function draw(){
       q("[data-wb-appt-noslots]").hidden=!state.none; q("[data-wb-appt-picker]").hidden=state.none;
@@ -176,7 +189,10 @@ export const APPOINTMENTS_SCRIPT = `(function(){
       state.month=m; state.day=""; state.slotId=""; state.loading=!state.cache[m]; draw();
       return loadMonth(m).then(function(){ state.loading=false; draw(); }).catch(function(){ state.loading=false; draw(); say("Can't reach the server. Please try again.", false); });
     }
-    function loadMine(){ return call("GET","/mine").then(function(res){ if(res.status===401||res.status===404){ box.hidden=true; return false; } state.mine=(res.ok&&res.json.appointments)||[]; drawMine(); return true; }); }
+    function loadMine(){ return call("GET","/mine").then(function(res){ if(res.status===401||res.status===404){ box.hidden=true; return false; } state.mine=(res.ok&&res.json.appointments)||[];
+      var wa=(res.ok&&res.json.whatsapp)||{}; state.wa={ available:!!wa.available, phone:wa.phone||"" };
+      if(state.wa.available&&!waPhone.value&&state.wa.phone) waPhone.value=state.wa.phone;
+      drawMine(); return true; }); }
     function refresh(){ delete state.cache[state.month]; return Promise.all([loadMine(), goMonth(state.month)]); }
     box.addEventListener("click", function(e){
       var t=e.target.closest("button"); if(!t||state.busy) return;
@@ -205,16 +221,18 @@ export const APPOINTMENTS_SCRIPT = `(function(){
         return;
       }
       if(t===submit && state.slotId){
+        var waOn=state.wa.available&&!state.moving&&waBox.checked;
+        if(waOn&&(waPhone.value||"").replace(/[^0-9]/g,"").length<10){ say("Enter your WhatsApp number to get updates there.", false); q("[data-wb-appt-wa-phone]").hidden=false; waPhone.focus(); return; }
         state.busy=true; draw(); say("");
         var moving=state.moving;
         var req=moving?call("POST","/"+moving.id+"/reschedule",{ slotId:state.slotId })
-          :call("POST","",{ slotId:state.slotId, phone:(q('input[name="phone"]').value||"").trim(), note:(q('textarea[name="note"]').value||"").trim() });
+          :call("POST","",{ slotId:state.slotId, phone:(waOn?waPhone.value:state.wa.available?"":q('input[name="phone"]').value||"").trim(), whatsappUpdates:waOn, note:(q('textarea[name="note"]').value||"").trim() });
         req.then(function(res){
           state.busy=false;
           if(!res.ok){ say(errOf(res), false); return refresh(); }
           var a=res.json.appointment; state.moving=null; state.slotId=""; state.tab="upcoming";
           if(!moving) q('textarea[name="note"]').value="";
-          say((moving?"Your appointment is moved to ":"Booked for ")+dayLabel(a.date)+", "+clock(a.startTime)+". "+(a.status==="confirmed"?"It's confirmed and we've emailed you the details.":"We'll email you once it's confirmed."), true);
+          say((moving?"Your appointment is moved to ":"Booked for ")+dayLabel(a.date)+", "+clock(a.startTime)+". "+(a.status==="confirmed"?(waOn?"It's confirmed; we've sent the details by email and WhatsApp.":"It's confirmed and we've emailed you the details."):(waOn?"We'll let you know on WhatsApp and by email once it's confirmed.":"We'll email you once it's confirmed.")), true);
           return refresh();
         }).catch(function(){ state.busy=false; draw(); say("Can't reach the server. Please try again.", false); });
       }

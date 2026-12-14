@@ -8,13 +8,15 @@ import AppointmentSlotList from "./AppointmentSlotList.tsx";
 import AppointmentSlotPlanner from "./AppointmentSlotPlanner.tsx";
 import AppointmentBookings from "./AppointmentBookings.tsx";
 import AppointmentRules from "./AppointmentRules.tsx";
+import AppointmentWhatsApp from "./AppointmentWhatsApp.tsx";
 import { APPOINTMENT_BOOKINGS_ENABLED } from "../../config/features.ts";
 
-type View = "bookings" | "slots" | "settings";
+type View = "bookings" | "slots" | "settings" | "whatsapp";
 const VIEWS: { id: View; label: string }[] = [
   { id: "bookings", label: "Bookings" },
   { id: "slots", label: "Time slots" },
   { id: "settings", label: "Settings" },
+  { id: "whatsapp", label: "WhatsApp" },
 ];
 
 /** Website → Appointments: turn booking on, add the slots visitors can book, and manage them. */
@@ -106,6 +108,7 @@ export default function AppointmentsPanel({
       )}
       {on && view === "bookings" && <AppointmentBookings websiteId={website.id} />}
       {on && view === "settings" && <AppointmentRules websiteId={website.id} />}
+      {on && view === "whatsapp" && <AppointmentWhatsApp websiteId={website.id} />}
       {on && view === "slots" && (
         <>
           <AppointmentSlotPlanner websiteId={website.id} onCreated={() => void load()} />

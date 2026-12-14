@@ -22,16 +22,22 @@ function toForm(view: ShopWhatsApp): ShopWhatsAppInput {
   };
 }
 
-/** The shop's own WhatsApp number: IDs and keys copied from the owner's Meta app. */
+/**
+ * The website's own WhatsApp number: IDs and keys copied from the owner's Meta app. Shops use it for offers;
+ * booking websites (purpose "bookings") use the same connection for appointment updates.
+ */
 export default function ShopWhatsAppConnectCard({
   websiteId,
   view,
   onChange,
+  purpose = "offers",
 }: {
   websiteId: string;
   view: ShopWhatsApp;
   onChange: (view: ShopWhatsApp) => void;
+  purpose?: "offers" | "bookings";
 }) {
+  const bookings = purpose === "bookings";
   const [form, setForm] = useState<ShopWhatsAppInput>(() => toForm(view));
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
@@ -72,7 +78,10 @@ export default function ShopWhatsAppConnectCard({
   }
 
   async function disconnect() {
-    if (!window.confirm("Disconnect this WhatsApp number? Shoppers' choices are kept; offers stop until you connect again.")) return;
+    const warning = bookings
+      ? "Disconnect this WhatsApp number? Booking updates on WhatsApp stop until you connect again."
+      : "Disconnect this WhatsApp number? Shoppers' choices are kept; offers stop until you connect again.";
+    if (!window.confirm(warning)) return;
     setRemoving(true);
     try {
       const cleared = await shopWhatsAppApi.disconnect(websiteId);
@@ -98,11 +107,21 @@ export default function ShopWhatsAppConnectCard({
             <p className="text-xs text-ink-muted">
               {view.configured
                 ? `${view.displayPhone}${view.verifiedName ? ` · ${view.verifiedName}` : ""}`
-                : "Connect the shop's WhatsApp Business number from your Meta app to send offers."}
+                : bookings
+                  ? "Connect your WhatsApp Business number from your Meta app to send booking updates."
+                  : "Connect the shop's WhatsApp Business number from your Meta app to send offers."}
             </p>
           </div>
         </div>
-        {!view.configured ? <Chip color="warning">Not connected</Chip> : view.enabled ? <Chip color="success">On</Chip> : <Chip>Off</Chip>}
+        {!view.configured ? (
+          <Chip color="warning">Not connected</Chip>
+        ) : bookings ? (
+          <Chip color="success">Connected</Chip>
+        ) : view.enabled ? (
+          <Chip color="success">On</Chip>
+        ) : (
+          <Chip>Off</Chip>
+        )}
       </div>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -139,7 +158,7 @@ export default function ShopWhatsAppConnectCard({
         </div>
       </div>
 
-      <div className="mt-5 border-t border-line pt-5">
+      <div className="mt-5 border-t border-line pt-5" hidden={bookings}>
         <Switch isSelected={form.enabled} onChange={set("enabled")}>
           <Switch.Content>
             <Switch.Control>
