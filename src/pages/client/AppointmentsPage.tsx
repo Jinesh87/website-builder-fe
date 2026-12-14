@@ -15,8 +15,9 @@ export default function AppointmentsPage() {
       describeMany="Choose a website to manage its appointments."
       empty={{
         icon: CalendarClock,
-        title: "No appointments yet",
-        text: "Appointments aren't available for your websites. Contact us to have them turned on.",
+        // The menu only shows when the company has appointments, so an empty list means no website yet.
+        title: "Create a website first",
+        text: "You don't have a website yet. Create one in My websites, then come back here to turn appointments on and add your time slots.",
       }}
       picker={useAppointmentWebsites()}
     >
