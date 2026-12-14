@@ -16,11 +16,11 @@ export const APPOINTMENTS_CSS = `
 @media (max-width: 720px) { .wb-appt-grid { grid-template-columns: 1fr; } .wb-appt-card { padding: 16px; } }
 .wb-appt-month { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .wb-appt-month strong { font-size: 1rem; }
-.wb-appt-nav { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.wb-appt-nav { display: inline-grid; place-items: center; flex: none; padding: 0; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 1.1rem; line-height: 1; cursor: pointer; }
 .wb-appt-nav[disabled] { opacity: .35; cursor: default; }
 .wb-appt-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
-.wb-appt-wd { font-size: .72rem; color: var(--soft); padding: 4px 0; text-transform: uppercase; letter-spacing: .04em; }
-.wb-appt-day { position: relative; height: 42px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--soft); font: inherit; font-size: .9rem; opacity: .45; cursor: default; }
+.wb-appt-wd { display: block; font-size: .72rem; color: var(--soft); padding: 4px 0; text-transform: uppercase; letter-spacing: .04em; }
+.wb-appt-day { position: relative; display: grid; place-items: center; height: 42px; padding: 0 0 4px; box-sizing: border-box; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--soft); font: inherit; font-size: .9rem; opacity: .45; cursor: default; }
 .wb-appt-day.is-open { opacity: 1; color: var(--ink); font-weight: 600; cursor: pointer; background: color-mix(in srgb, var(--a) 8%, transparent); }
 .wb-appt-day.is-open::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--a); }
 .wb-appt-day.is-open:hover { border-color: var(--a); }
@@ -33,7 +33,7 @@ export const APPOINTMENTS_CSS = `
 .wb-appt-group { margin-bottom: 14px; }
 .wb-appt-group h4 { margin: 0 0 8px; font-size: .78rem; font-weight: 600; color: var(--soft); text-transform: uppercase; letter-spacing: .05em; }
 .wb-appt-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
-.wb-appt-time { border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 10px; padding: 10px 6px; font: inherit; font-size: .9rem; cursor: pointer; }
+.wb-appt-time { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-sizing: border-box; min-height: 46px; border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 10px; padding: 10px 6px; font: inherit; font-size: .9rem; cursor: pointer; }
 .wb-appt-time small { display: block; font-size: .7rem; color: #b45309; margin-top: 2px; }
 .wb-appt-time:hover { border-color: var(--a); }
 .wb-appt-time.is-on { background: var(--a); border-color: var(--a); color: #fff; font-weight: 600; }
