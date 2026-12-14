@@ -90,6 +90,7 @@ export const SUPPORT_TICKETS_SCRIPT = `(function(){
     }
     function contactUrl(){ return document.body&&document.body.getAttribute("data-wb-contact"); }
     form.addEventListener("focusin", function(){ if(!signedIn&&window.wbContactProof) window.wbContactProof.prime(contactUrl()); });
+    if(!inAccount&&window.wbContactProof) window.wbContactProof.prime(contactUrl());
     form.addEventListener("submit", function(e){
       e.preventDefault(); if(busy) return;
       var get=function(n){ var el=form.elements.namedItem(n); return el&&"value" in el?String(el.value||"").trim():""; };
@@ -186,6 +187,7 @@ export const SUPPORT_TICKETS_SCRIPT = `(function(){
     if(!api){ showSignin(); say(emailMsg,"Support tickets aren't available on this website yet.",false); return; }
     api.me().then(function(res){ if(res.ok&&res.json.visitor) showMember(res.json.visitor); else showSignin(); }).catch(showSignin);
     emailForm.addEventListener("focusin", function(){ if(window.wbContactProof) window.wbContactProof.prime(contactUrl()); });
+    if(window.wbContactProof) window.wbContactProof.prime(contactUrl());
     function askCode(msg){
       if(busy) return; busy=true; say(msg,"Sending…",true);
       var proof=window.wbContactProof?window.wbContactProof.take(contactUrl()):Promise.resolve(null);
