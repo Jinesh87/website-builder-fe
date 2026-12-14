@@ -35,9 +35,9 @@ const SUPPORT_LINKS: ShellNavChild[] = [
   { label: "Team", to: "/team" },
 ];
 
-type NavFlags = { shopOn: boolean; posOn: boolean; appointmentsOn: boolean; supportOn: boolean };
+type NavFlags = { shopOn: boolean; posOn: boolean; appointmentsOn: boolean; supportOn: boolean; chatbotOn: boolean; newsletterOn: boolean };
 
-function clientNav({ shopOn, posOn, appointmentsOn, supportOn }: NavFlags, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
+function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsletterOn }: NavFlags, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
   const shopLinks = posOn ? [...SHOP_LINKS, ...POS_LINKS] : SHOP_LINKS;
   return [
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", end: true },
@@ -49,8 +49,8 @@ function clientNav({ shopOn, posOn, appointmentsOn, supportOn }: NavFlags, newEn
     ...(appointmentsOn
       ? [{ label: "Appointments", icon: CalendarClock, to: "/appointments", activePrefixes: ["/appointments"], children: APPOINTMENT_LINKS, collapsible: true }]
       : []),
-    { label: "AI Chatbot", icon: Bot, to: "/chatbot" },
-    { label: "Newsletter", icon: Mail, to: "/newsletter" },
+    ...(chatbotOn ? [{ label: "AI Chatbot", icon: Bot, to: "/chatbot" }] : []),
+    ...(newsletterOn ? [{ label: "Newsletter", icon: Mail, to: "/newsletter" }] : []),
     ...(supportOn
       ? [{ label: "Support", icon: LifeBuoy, to: "/tickets", activePrefixes: ["/tickets", "/team"], badge: unreadTickets, children: SUPPORT_LINKS, collapsible: true }]
       : []),
@@ -70,6 +70,8 @@ export default function ClientLayout() {
       shopOn: Boolean(user?.client?.shopFeatureEnabled),
       posOn: Boolean(user?.client?.posEnabled),
       appointmentsOn: Boolean(user?.client?.appointmentsFeatureEnabled),
+      chatbotOn: Boolean(user?.client?.chatbotFeatureEnabled),
+      newsletterOn: Boolean(user?.client?.newsletterFeatureEnabled),
       supportOn,
     },
     enquiries.total,

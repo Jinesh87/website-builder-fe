@@ -27,6 +27,9 @@ export type AuthUser = {
     /** Super Admin switch: appointments (shows the Appointments menu). */
     appointmentsFeatureEnabled?: boolean;
     supportTicketsFeatureEnabled?: boolean;
+    /** Super Admin switches: AI chatbot and newsletter (show their menus). */
+    chatbotFeatureEnabled?: boolean;
+    newsletterFeatureEnabled?: boolean;
   } | null;
   createdAt: string;
 };
