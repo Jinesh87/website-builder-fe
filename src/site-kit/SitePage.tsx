@@ -33,6 +33,7 @@ import ProductDetailSection from "./sections/ProductDetailSection.tsx";
 import AccountSection from "./sections/AccountSection.tsx";
 import SupportTicketsSection from "./sections/SupportTicketsSection.tsx";
 import SupportTrackSection from "./sections/SupportTrackSection.tsx";
+import BookingSection from "./sections/BookingSection.tsx";
 import SupportPortalSection from "./sections/SupportPortalSection.tsx";
 import ImportedHtmlSection from "./sections/ImportedHtmlSection.tsx";
 import { useShopCatalog } from "./shop-catalog.tsx";
@@ -106,6 +107,8 @@ export const SectionView = memo(function SectionView({ section }: { section: Sec
       return <SupportTicketsSection section={section} />;
     case "support_track":
       return <SupportTrackSection section={section} />;
+    case "booking":
+      return <BookingSection section={section} />;
     case "support_portal":
       return <SupportPortalSection section={section} />;
     case "imported_html":

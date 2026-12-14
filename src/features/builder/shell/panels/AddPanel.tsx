@@ -12,6 +12,7 @@ import {
 import { Drawer } from "@puckeditor/core";
 import {
   BookOpen,
+  CalendarClock,
   Package,
   ShoppingBag,
   Briefcase,
@@ -215,6 +216,13 @@ const CATEGORIES: CategoryItem[] = [
     icon: UserCircle,
   },
   {
+    id: "appointments",
+    category: "Appointments",
+    label: "Appointments",
+    shortLabel: "Booking",
+    icon: CalendarClock,
+  },
+  {
     id: "blog",
     category: "Blog",
     label: "Blog",
@@ -245,6 +253,8 @@ const CATEGORIES: CategoryItem[] = [
 ];
 
 export const VISIBLE_CATEGORIES = CATEGORIES;
+/** The Appointments category (Booking calendar) only shows on websites that take appointments. */
+const NO_BOOKING_CATEGORIES = CATEGORIES.filter((c) => c.category !== "Appointments");
 
 const PREVIEW_WIDTH = 1040;
 const PREVIEW_SCALE = 0.27;
@@ -481,10 +491,12 @@ const PresetsList = memo(function PresetsList({
 });
 
 const CategoryRail = memo(function CategoryRail({
+  categories,
   selectedId,
   isSearching,
   onSelect,
 }: {
+  categories: CategoryItem[];
   selectedId: string;
   isSearching: boolean;
   onSelect: (id: string) => void;
@@ -494,7 +506,7 @@ const CategoryRail = memo(function CategoryRail({
       aria-label="Section categories"
       className="flex w-17.5 shrink-0 flex-col gap-1 border-r border-ed-border bg-ed-subtle/40 p-1 overflow-y-auto overscroll-contain"
     >
-      {VISIBLE_CATEGORIES.map(({ id, shortLabel, label, icon: Icon }) => {
+      {categories.map(({ id, shortLabel, label, icon: Icon }) => {
         const isSelected = selectedId === id && !isSearching;
         return (
           <AppTooltip key={id} content={label} placement="right" offset={8}>
@@ -533,7 +545,9 @@ const CategoryRail = memo(function CategoryRail({
 });
 
 export default function AddPanel() {
-  const { notify, draft, page, editDraft } = useEditor();
+  const { notify, draft, page, editDraft, website } = useEditor();
+  const bookingOn = Boolean(website.appointmentsFeatureEnabled && website.appointmentsEnabled);
+  const categories = bookingOn ? VISIBLE_CATEGORIES : NO_BOOKING_CATEGORIES;
   const dispatch = useBuilderPuck((state) => state.dispatch);
   const selectedIndex = useBuilderPuck(
     (state) => state.appState.ui.itemSelector?.index ?? null,
@@ -549,21 +563,21 @@ export default function AddPanel() {
   const [selectedCategoryId, setSelectedCategoryId] = useState("hero");
 
   const selectedCategory =
-    VISIBLE_CATEGORIES.find((c) => c.id === selectedCategoryId) ??
-    VISIBLE_CATEGORIES[0]!;
+    categories.find((c) => c.id === selectedCategoryId) ??
+    categories[0]!;
 
   const filteredPresets = useMemo(() => {
     const trimmed = deferredQuery.trim();
     if (trimmed) {
-      return SECTION_PRESETS.filter((preset) => matches(preset, trimmed));
+      return SECTION_PRESETS.filter((preset) => (bookingOn || preset.category !== "Appointments") && matches(preset, trimmed));
     }
     if (selectedCategory.category === "All") {
-      return SECTION_PRESETS;
+      return bookingOn ? SECTION_PRESETS : SECTION_PRESETS.filter((preset) => preset.category !== "Appointments");
     }
     return SECTION_PRESETS.filter(
       (preset) => preset.category === selectedCategory.category,
     );
-  }, [deferredQuery, selectedCategory]);
+  }, [deferredQuery, selectedCategory, bookingOn]);
 
   const full = count >= LIMITS.sectionsPerPage;
   const insertAt = selectedIndex === null ? (endsWithFooter ? count - 1 : count) : selectedIndex + 1;
@@ -653,6 +667,7 @@ export default function AddPanel() {
       <div className="flex min-h-0 flex-1 overflow-hidden border-t border-ed-border">
         {/* Compact Category Icons Left Sub-Sidebar */}
         <CategoryRail
+          categories={categories}
           selectedId={selectedCategoryId}
           isSearching={Boolean(query.trim())}
           onSelect={handleSelectCategory}

@@ -43,6 +43,12 @@ export const APPOINTMENTS_CSS = `
 .wb-appt-summary-when { font-weight: 600; font-size: 1rem; }
 .wb-appt-summary-when span { display: block; font-weight: 400; font-size: .85rem; color: var(--soft); }
 .wb-appt-more summary { cursor: pointer; font-size: .88rem; color: var(--a); }
+.wb-appt.is-public { max-width: 1040px; margin: 0 auto; }
+.wb-appt.is-stacked { max-width: 600px; }
+.wb-appt.is-stacked .wb-appt-grid { grid-template-columns: 1fr; }
+.wb-appt-mylink { display: inline-block; margin: 0 0 12px; font-size: .9rem; font-weight: 600; color: var(--a); text-decoration: none; }
+.wb-appt-mylink[hidden], .wb-appt-signin[hidden] { display: none !important; }
+.wb-appt-signin { margin: 8px 0 0; font-size: .85rem; color: var(--soft); }
 .wb-appt-wa { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, #25d366 35%, var(--line)); background: color-mix(in srgb, #25d366 7%, transparent); }
 .wb-appt-wa[hidden], .wb-appt-field[hidden] { display: none !important; }
 .wb-appt-check { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: .92rem; font-weight: 600; color: var(--ink); }

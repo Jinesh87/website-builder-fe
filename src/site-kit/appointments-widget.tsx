@@ -6,14 +6,46 @@
  */
 import { APPOINTMENTS_CSS } from "./appointments-widget-styles.ts";
 
-/** The empty box; live pages fill it with APPOINTMENTS_SCRIPT. */
-export function AppointmentsBox() {
+/**
+ * The public "Booking calendar" section: every visitor sees the open times; signing in is asked for only when
+ * they book, and they come back to this page with the time still picked.
+ */
+export type PublicBooking = {
+  websiteId: string;
+  /** Site paths such as "/login" and "/account"; the script adds the /live/<site> prefix on preview links. */
+  loginHref: string;
+  accountHref: string;
+  heading?: string;
+  text?: string;
+  myLinkLabel?: string;
+  variant?: "split" | "stacked";
+};
+
+const HEADING = "Book an appointment";
+const SUB = "Choose a date, then a time. Times are India time.";
+
+/** The empty box; live pages fill it with APPOINTMENTS_SCRIPT. Without `publicSite` it sits in the account. */
+export function AppointmentsBox({ publicSite }: { publicSite?: PublicBooking } = {}) {
+  const pub = publicSite;
+  const rootProps = pub
+    ? {
+        "data-wb-appt-public": "",
+        "data-wb-appt-site": pub.websiteId,
+        "data-wb-appt-login": pub.loginHref,
+        "data-wb-appt-account": pub.accountHref,
+      }
+    : { hidden: true };
   return (
-    <div className="wb-appt" data-wb-appts hidden>
+    <div className={`wb-appt${pub ? ` is-public is-${pub.variant === "stacked" ? "stacked" : "split"}` : ""}`} data-wb-appts {...rootProps}>
       <style dangerouslySetInnerHTML={{ __html: APPOINTMENTS_CSS }} />
       <section className="wb-appt-card" aria-labelledby="wb-appt-book-title">
-        <h2 className="wb-appt-title" id="wb-appt-book-title" data-wb-appt-heading>Book an appointment</h2>
-        <p className="wb-appt-sub" data-wb-appt-sub>Choose a date, then a time. Times are India time.</p>
+        <h2 className="wb-appt-title" id="wb-appt-book-title" data-wb-appt-heading>{pub?.heading?.trim() || HEADING}</h2>
+        <p className="wb-appt-sub" data-wb-appt-sub>{pub?.text?.trim() || SUB}</p>
+        {pub?.myLinkLabel?.trim() && (
+          <a className="wb-appt-mylink" href={pub.accountHref} data-wb-appt-mylink hidden>
+            {pub.myLinkLabel.trim()} →
+          </a>
+        )}
         <ol className="wb-appt-steps" data-wb-appt-steps>
           <li data-step="1"><b>1</b>Date</li>
           <li data-step="2"><b>2</b>Time</li>
@@ -48,6 +80,7 @@ export function AppointmentsBox() {
             <label className="wb-appt-field" data-wb-appt-phone>Phone<input name="phone" type="tel" maxLength={32} autoComplete="tel" /></label>
             <label className="wb-appt-field">Note<textarea name="note" rows={2} maxLength={1000} placeholder="Anything we should know?" /></label>
           </details>
+          {pub && <p className="wb-appt-signin" data-wb-appt-signin hidden>You'll sign in or create an account, then come back here to confirm this time.</p>}
           <div className="wb-appt-actions">
             <button type="button" className="wb-appt-btn" data-wb-appt-submit>Book appointment</button>
             <button type="button" className="wb-appt-link" data-wb-appt-stop hidden>Keep the current time</button>
@@ -55,6 +88,7 @@ export function AppointmentsBox() {
         </div>
         <p className="wb-appt-msg" role="status" data-wb-appt-msg hidden />
       </section>
+      {!pub && (
       <section className="wb-appt-card" aria-labelledby="wb-appt-mine-title">
         <h2 className="wb-appt-title" id="wb-appt-mine-title">My appointments</h2>
         <div className="wb-appt-tabs" role="tablist" aria-label="My appointments">
@@ -64,6 +98,7 @@ export function AppointmentsBox() {
         <p className="wb-appt-empty" data-wb-appt-none />
         <ul className="wb-appt-list" data-wb-appt-list />
       </section>
+      )}
     </div>
   );
 }
@@ -83,14 +118,22 @@ export const APPOINTMENTS_SCRIPT = `(function(){
   var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
   var STATUS={ pending:"Waiting for confirmation", confirmed:"Confirmed", completed:"Completed", cancelled:"Cancelled" };
   function setup(box){
-    var root=box.closest("[data-wb-account]"); var id=root&&root.getAttribute("data-wb-account");
+    var isPublic=box.hasAttribute("data-wb-appt-public");
+    var root=box.closest("[data-wb-account]"); var id=box.getAttribute("data-wb-appt-site")||(root&&root.getAttribute("data-wb-account"));
     if(!id || box.getAttribute("data-wb-appt-ready")) return; box.setAttribute("data-wb-appt-ready","1");
     var base=apiBase()+"/shop/"+id+"/appointments", auth=apiBase()+"/shop/"+id+"/auth";
     function q(s){ return box.querySelector(s); }
     var calEl=q("[data-wb-appt-cal]"), timesEl=q("[data-wb-appt-times]"), sumEl=q("[data-wb-appt-summary]"), submit=q("[data-wb-appt-submit]"), stop=q("[data-wb-appt-stop]");
     var msgEl=q("[data-wb-appt-msg]"), listEl=q("[data-wb-appt-list]"), noneEl=q("[data-wb-appt-none]");
     var TODAY=today(), FIRST=TODAY.slice(0,7), LAST=shift(FIRST,12);
-    var state={ month:FIRST, cache:{}, day:"", slotId:"", moving:null, busy:false, loading:false, none:false, tab:"upcoming", mine:[], wa:{ available:false, phone:"" } };
+    var state={ month:FIRST, cache:{}, day:"", slotId:"", moving:null, busy:false, loading:false, none:false, tab:"upcoming", mine:[], wa:{ available:false, phone:"" }, signedIn:!isPublic, off:false };
+    var HEAD=q("[data-wb-appt-heading]").textContent, SUBTEXT=q("[data-wb-appt-sub]").textContent;
+    var PENDING="wb_appt_pending", RETURN="wb_return_to", MAX_WAIT=30*60*1000;
+    // Site paths ("/login") on preview links live under /live/<site>/.
+    function sitePath(raw){ raw=raw||"/"; if(raw.indexOf("http")===0) return raw; if(raw.charAt(0)!=="/") raw="/"+raw; if(raw.indexOf("/live/")===0) return raw; var p=window.location.pathname||""; return p.indexOf("/live/")===0?"/live/"+p.split("/")[2]+raw:raw; }
+    var myLink=q("[data-wb-appt-mylink]"); if(myLink) myLink.setAttribute("href", sitePath(myLink.getAttribute("href")));
+    function store(k,v){ try{ if(v==null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); }catch(_s){} }
+    function stored(k){ try{ var v=JSON.parse(sessionStorage.getItem(k)||"null"); return v&&Date.now()-(+v.at||0)<MAX_WAIT?v:null; }catch(_s){ return null; } }
     var waEl=q("[data-wb-appt-wa]"), waBox=q('input[name="whatsapp"]'), waPhone=q('input[name="waphone"]');
     waBox.addEventListener("change", function(){ q("[data-wb-appt-wa-phone]").hidden=!waBox.checked; if(waBox.checked&&!waPhone.value) waPhone.focus(); });
     function call(method, path, body){
@@ -160,18 +203,23 @@ export const APPOINTMENTS_SCRIPT = `(function(){
     function drawSummary(){
       var s=slot(); sumEl.hidden=!s;
       if(s) q("[data-wb-appt-when]").innerHTML=esc(longDay(s.date))+'<span>'+esc(clock(s.startTime))+" – "+esc(clock(s.endTime))+'</span>';
-      submit.disabled=state.busy; submit.textContent=state.busy?"Please wait…":state.moving?"Move to this time":"Book appointment";
-      stop.hidden=!state.moving; q("[data-wb-appt-extra]").hidden=!!state.moving;
+      var guest=isPublic&&!state.signedIn;
+      submit.disabled=state.busy; submit.textContent=state.busy?"Please wait…":state.moving?"Move to this time":guest?"Sign in to book":"Book appointment";
+      var signNote=q("[data-wb-appt-signin]"); if(signNote) signNote.hidden=!guest;
+      stop.hidden=!state.moving; q("[data-wb-appt-extra]").hidden=!!state.moving||guest;
       waEl.hidden=!state.wa.available||!!state.moving; q("[data-wb-appt-phone]").hidden=state.wa.available;
       q("[data-wb-appt-extra-label]").textContent=state.wa.available?"Add a note (optional)":"Add a phone number or note (optional)";
     }
     function draw(){
-      q("[data-wb-appt-noslots]").hidden=!state.none; q("[data-wb-appt-picker]").hidden=state.none;
-      q("[data-wb-appt-heading]").textContent=state.moving?"Pick a new time":"Book an appointment";
-      q("[data-wb-appt-sub]").textContent=state.moving?"Moving your appointment on "+state.moving.label+". Your old time is freed once you move.":"Choose a date, then a time. Times are India time.";
+      var hint=q("[data-wb-appt-noslots]"); hint.hidden=!(state.none||state.off); q("[data-wb-appt-picker]").hidden=state.none||state.off;
+      if(state.off) hint.textContent="Online booking isn't open right now.";
+      var my=q("[data-wb-appt-mylink]"); if(my) my.hidden=!(isPublic&&state.signedIn);
+      q("[data-wb-appt-heading]").textContent=state.moving?"Pick a new time":HEAD;
+      q("[data-wb-appt-sub]").textContent=state.moving?"Moving your appointment on "+state.moving.label+". Your old time is freed once you move.":SUBTEXT;
       drawSteps(); drawCal(); drawTimes(); drawSummary();
     }
     function drawMine(){
+      if(!listEl) return;
       var up=state.tab==="upcoming";
       box.querySelectorAll("[data-tab]").forEach(function(b){ var on=b.getAttribute("data-tab")===state.tab; b.className=on?"is-on":""; b.setAttribute("aria-selected", on?"true":"false"); });
       var items=state.mine.filter(function(a){ var live=a.status==="pending"||a.status==="confirmed"; return up?live:!live; });
@@ -189,7 +237,13 @@ export const APPOINTMENTS_SCRIPT = `(function(){
       state.month=m; state.day=""; state.slotId=""; state.loading=!state.cache[m]; draw();
       return loadMonth(m).then(function(){ state.loading=false; draw(); }).catch(function(){ state.loading=false; draw(); say("Can't reach the server. Please try again.", false); });
     }
-    function loadMine(){ return call("GET","/mine").then(function(res){ if(res.status===401||res.status===404){ box.hidden=true; return false; } state.mine=(res.ok&&res.json.appointments)||[];
+    function loadMine(){ return call("GET","/mine").then(function(res){
+      if(res.status===401||res.status===404){
+        if(!isPublic){ box.hidden=true; return false; }
+        // Visitors who aren't signed in still see the open times; 404 means booking is switched off.
+        state.signedIn=false; state.off=res.status===404; return true;
+      }
+      state.signedIn=true; state.mine=(res.ok&&res.json.appointments)||[];
       var wa=(res.ok&&res.json.whatsapp)||{}; state.wa={ available:!!wa.available, phone:wa.phone||"" };
       if(state.wa.available&&!waPhone.value&&state.wa.phone) waPhone.value=state.wa.phone;
       drawMine(); return true; }); }
@@ -220,6 +274,13 @@ export const APPOINTMENTS_SCRIPT = `(function(){
         });
         return;
       }
+      if(t===submit && state.slotId && isPublic && !state.signedIn){
+        // Remember the time and this page; the login page sends the visitor back here afterwards.
+        var picked=slot(); store(PENDING, { site:id, slotId:state.slotId, date:picked?picked.date:state.day, at:Date.now() });
+        store(RETURN, { path:(window.location.pathname||"/")+(window.location.search||""), at:Date.now() });
+        window.location.href=sitePath(box.getAttribute("data-wb-appt-login")||"/login");
+        return;
+      }
       if(t===submit && state.slotId){
         var waOn=state.wa.available&&!state.moving&&waBox.checked;
         if(waOn&&(waPhone.value||"").replace(/[^0-9]/g,"").length<10){ say("Enter your WhatsApp number to get updates there.", false); q("[data-wb-appt-wa-phone]").hidden=false; waPhone.focus(); return; }
@@ -240,6 +301,20 @@ export const APPOINTMENTS_SCRIPT = `(function(){
     loadMine().then(function(ok){
       if(!ok) return;
       box.hidden=false; state.loading=true; draw();
+      if(state.off){ state.loading=false; draw(); return; }
+      // Back from signing in: open the month of the time they picked and select it again.
+      var back=state.signedIn?stored(PENDING):null;
+      if(state.signedIn){ store(RETURN, null); }
+      if(back&&back.site===id&&back.date){
+        store(PENDING, null);
+        var m=String(back.date).slice(0,7);
+        return loadMonth(m).then(function(list){
+          state.loading=false; state.month=m;
+          var still=list.filter(function(s){ return s.id===back.slotId; })[0];
+          if(still){ state.day=still.date; state.slotId=still.id; draw(); say("You're signed in. Check the time below and confirm.", true); sumEl.scrollIntoView({ behavior:"smooth", block:"center" }); }
+          else { state.day=back.date; draw(); say("That time was just taken. Please pick another.", false); }
+        });
+      }
       return firstOpen(FIRST, 6).then(function(m){ state.loading=false; state.none=!m; state.month=m||FIRST; draw(); });
     }).catch(function(){ box.hidden=false; state.loading=false; draw(); say("Can't reach the server. Please try again.", false); });
   }

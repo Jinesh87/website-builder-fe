@@ -4,6 +4,7 @@
  */
 
 import type { SupportPortalData, SupportTicketsData, SupportTrackData } from "./support-tickets-types.ts";
+import type { BookingData } from "./booking-types.ts";
 import type { FontKey } from "./fonts.ts";
 import type { ShowcaseData } from "./showcase-types.ts";
 
@@ -1839,6 +1840,7 @@ export type SectionDataMap = {
   support_tickets: SupportTicketsData;
   support_track: SupportTrackData;
   support_portal: SupportPortalData;
+  booking: BookingData;
   imported_html: ImportedHtmlData;
   showcase: ShowcaseData;
 };
