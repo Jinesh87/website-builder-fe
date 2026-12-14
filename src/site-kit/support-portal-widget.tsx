@@ -137,7 +137,9 @@ function SignIn({
               Email me a code
             </button>
           </div>
-          <input name="_wb_hp" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-9999px" }} />
+          <div hidden aria-hidden="true">
+            <input name="_wb_hp" tabIndex={-1} autoComplete="off" />
+          </div>
           <p className="wb-tk-msg" role="status" data-wb-portal-msg hidden />
         </form>
         <form className="wb-tkp-code" data-wb-portal-code noValidate hidden={!codeStep}>

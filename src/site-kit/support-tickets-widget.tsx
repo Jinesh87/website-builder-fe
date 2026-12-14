@@ -126,7 +126,11 @@ export function TicketForm({ heading, text, submitLabel, successHeading, success
           <input name="files" type="file" multiple accept={FILE_ACCEPT} />
           <span className="wb-tkf-hint">Photos, videos, PDF, Word, Excel or ZIP. Up to 5 files, 15 MB each.</span>
         </label>
-        {!signedInOnly && <input name="_wb_hp" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-9999px" }} />}
+        {!signedInOnly && (
+          <div hidden aria-hidden="true">
+            <input name="_wb_hp" tabIndex={-1} autoComplete="off" />
+          </div>
+        )}
       </div>
       <div className="wb-tk-actions" data-wb-tk-submitrow>
         <button type="submit" className="wb-tk-btn">
