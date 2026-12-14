@@ -2,6 +2,8 @@ import { useEffect, useRef } from "react";
 import { Button } from "@heroui/react";
 import { RotateCcw } from "lucide-react";
 import { chatbotApi, type ChatbotSettings } from "../../api/chatbot.ts";
+// Voice first: the widget picks up window.WbChatVoice when it mounts.
+import "../../features/chat-widget/chat-voice.js";
 import "../../features/chat-widget/chat-widget.js";
 import type { ChatWidgetConfig, ChatWidgetHandle } from "../../features/chat-widget/chat-widget.js";
 

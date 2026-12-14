@@ -24,6 +24,7 @@ const config: ChatWidgetConfig = {
     avatarUrl: "",
     suggestions: ["Opening hours?"],
     hideOnMobile: false,
+    voiceInput: true,
   },
   basePath: "/live/acme",
   messageUrl: "/live/acme/_wb/chat/message",
