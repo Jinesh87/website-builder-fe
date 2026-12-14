@@ -20,7 +20,7 @@ export const APPOINTMENTS_CSS = `
 .wb-appt-nav[disabled] { opacity: .35; cursor: default; }
 .wb-appt-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
 .wb-appt-wd { font-size: .72rem; color: var(--soft); padding: 4px 0; text-transform: uppercase; letter-spacing: .04em; }
-.wb-appt-day { position: relative; aspect-ratio: 1; min-height: 36px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--soft); font: inherit; font-size: .9rem; opacity: .45; cursor: default; }
+.wb-appt-day { position: relative; height: 42px; padding: 0; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--soft); font: inherit; font-size: .9rem; opacity: .45; cursor: default; }
 .wb-appt-day.is-open { opacity: 1; color: var(--ink); font-weight: 600; cursor: pointer; background: color-mix(in srgb, var(--a) 8%, transparent); }
 .wb-appt-day.is-open::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--a); }
 .wb-appt-day.is-open:hover { border-color: var(--a); }
@@ -43,8 +43,32 @@ export const APPOINTMENTS_CSS = `
 .wb-appt-summary-when { font-weight: 600; font-size: 1rem; }
 .wb-appt-summary-when span { display: block; font-weight: 400; font-size: .85rem; color: var(--soft); }
 .wb-appt-more summary { cursor: pointer; font-size: .88rem; color: var(--a); }
-.wb-appt.is-public { max-width: 1040px; margin: 0 auto; }
-.wb-appt.is-stacked { max-width: 600px; }
+/* Public "Booking calendar" section: follows the section's container width, like the site's other sections. */
+.wb-appt.is-public { margin: 0 auto; width: 100%; }
+.wb-appt.is-public .wb-appt-card { padding: clamp(20px, 3.2vw, 40px); border-radius: calc(var(--wb-radius, 12px) + 8px);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 18px 40px -24px rgba(15, 23, 42, .18); }
+.wb-appt.is-public .wb-appt-title { font-size: clamp(1.5rem, 2.4vw, 2.1rem); line-height: 1.15; letter-spacing: -.01em; margin-bottom: 8px; }
+.wb-appt.is-public .wb-appt-sub { font-size: 1rem; margin-bottom: 20px; max-width: 60ch; }
+.wb-appt.is-public .wb-appt-steps { margin-bottom: 22px; font-size: .85rem; }
+.wb-appt.is-public .wb-appt-hint { padding: 28px 16px; }
+/* Split: calendar and times as two panels of one box; the times panel fills its column. */
+.wb-appt.is-split .wb-appt-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0; align-items: stretch;
+  border: 1px solid var(--line); border-radius: calc(var(--wb-radius, 12px) + 4px); overflow: hidden; }
+.wb-appt.is-split .wb-appt-grid > div { padding: clamp(16px, 2vw, 24px); min-width: 0; }
+.wb-appt.is-split .wb-appt-grid > div + div { border-left: 1px solid var(--line); background: color-mix(in srgb, var(--a) 3%, transparent);
+  display: flex; flex-direction: column; }
+.wb-appt.is-split [data-wb-appt-times] > .wb-appt-hint { flex: 1; display: grid; place-items: center; min-height: 240px; border: 0; background: transparent; }
+.wb-appt.is-split .wb-appt-times { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.wb-appt.is-public .wb-appt-time { padding: 12px 8px; background: var(--wb-bg, #fff); }
+.wb-appt.is-public .wb-appt-time.is-on { background: var(--a); }
+.wb-appt.is-public .wb-appt-summary { margin-top: 22px; padding: 18px 20px; }
+@media (max-width: 860px) {
+  .wb-appt.is-split .wb-appt-grid { grid-template-columns: 1fr; }
+  .wb-appt.is-split .wb-appt-grid > div + div { border-left: 0; border-top: 1px solid var(--line); }
+  .wb-appt.is-split [data-wb-appt-times] > .wb-appt-hint { min-height: 0; }
+}
+/* Stacked: one narrow centred column. */
+.wb-appt.is-stacked { max-width: 640px; }
 .wb-appt.is-stacked .wb-appt-grid { grid-template-columns: 1fr; }
 .wb-appt-mylink { display: inline-block; margin: 0 0 12px; font-size: .9rem; font-weight: 600; color: var(--a); text-decoration: none; }
 .wb-appt-mylink[hidden], .wb-appt-signin[hidden] { display: none !important; }
