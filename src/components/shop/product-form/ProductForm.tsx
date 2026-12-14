@@ -12,6 +12,7 @@ import TextInput from "../../ui/TextInput.tsx";
 import ImageStrip, { type PhotoUpload } from "./ImageStrip.tsx";
 import DetailsTable from "./DetailsTable.tsx";
 import ProductSettings from "./ProductSettings.tsx";
+import ProductSeoPanel from "./ProductSeoPanel.tsx";
 import VariantGroupEditor from "./VariantGroupEditor.tsx";
 import {
   MAX_PRODUCT_IMAGES,
@@ -371,6 +372,13 @@ export default function ProductForm({
           shopGstPercent={shopGstPercent}
           shopPriceIncludesGst={shopPriceIncludesGst}
           shopReturnDays={shopReturnDays}
+        />
+
+        <ProductSeoPanel
+          websiteId={websiteId}
+          draft={draft}
+          categoryName={categories.find((category) => category.id === draft.categoryId)?.name ?? ""}
+          onChange={patch}
         />
 
         {draft.id && (
