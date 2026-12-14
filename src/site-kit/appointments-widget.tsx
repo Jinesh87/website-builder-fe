@@ -101,8 +101,8 @@ export function AppointmentsBox({ publicSite }: { publicSite?: PublicBooking } =
         </div>
         <p className="wb-appt-msg" role="status" data-wb-appt-msg hidden />
       </section>
-      {!pub && (
-      <section className="wb-appt-card" aria-labelledby="wb-appt-mine-title">
+      {/* Booking calendar section: the signed-in visitor's appointments sit right below the calendar. */}
+      <section className="wb-appt-card" aria-labelledby="wb-appt-mine-title" {...(pub ? { "data-wb-appt-mine": "", hidden: true } : {})}>
         <h2 className="wb-appt-title" id="wb-appt-mine-title">My appointments</h2>
         <div className="wb-appt-tabs" role="tablist" aria-label="My appointments">
           <button type="button" role="tab" data-tab="upcoming">Upcoming</button>
@@ -111,7 +111,6 @@ export function AppointmentsBox({ publicSite }: { publicSite?: PublicBooking } =
         <p className="wb-appt-empty" data-wb-appt-none />
         <ul className="wb-appt-list" data-wb-appt-list />
       </section>
-      )}
     </div>
   );
 }
@@ -144,7 +143,17 @@ export const APPOINTMENTS_SCRIPT = `(function(){
     var PENDING="wb_appt_pending", RETURN="wb_return_to", MAX_WAIT=30*60*1000;
     // Site paths ("/login") on preview links live under /live/<site>/.
     function sitePath(raw){ raw=raw||"/"; if(raw.indexOf("http")===0) return raw; if(raw.charAt(0)!=="/") raw="/"+raw; if(raw.indexOf("/live/")===0) return raw; var p=window.location.pathname||""; return p.indexOf("/live/")===0?"/live/"+p.split("/")[2]+raw:raw; }
-    var myLink=q("[data-wb-appt-mylink]"); if(myLink) myLink.setAttribute("href", sitePath(myLink.getAttribute("href")));
+    var myLink=q("[data-wb-appt-mylink]"), mineEl=q("[data-wb-appt-mine]");
+    if(myLink){
+      myLink.setAttribute("href", sitePath(myLink.getAttribute("href")));
+      // Signed in: jump to the list below. Not signed in: sign in, then come back to this page.
+      myLink.addEventListener("click", function(e){
+        if(!isPublic) return; e.preventDefault();
+        if(state.signedIn){ if(mineEl) mineEl.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+        store(RETURN, { path:(window.location.pathname||"/")+(window.location.search||""), at:Date.now() });
+        window.location.href=sitePath(box.getAttribute("data-wb-appt-login")||"/login");
+      });
+    }
     function store(k,v){ try{ if(v==null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, JSON.stringify(v)); }catch(_s){} }
     function stored(k){ try{ var v=JSON.parse(sessionStorage.getItem(k)||"null"); return v&&Date.now()-(+v.at||0)<MAX_WAIT?v:null; }catch(_s){ return null; } }
     var waEl=q("[data-wb-appt-wa]"), waBox=q('input[name="whatsapp"]'), waPhone=q('input[name="waphone"]');
@@ -228,6 +237,7 @@ export const APPOINTMENTS_SCRIPT = `(function(){
       if(state.off) hint.textContent="Online booking isn't open right now.";
       q("[data-wb-appt-heading]").textContent=state.moving?"Pick a new time":HEAD;
       q("[data-wb-appt-sub]").textContent=state.moving?"Moving your appointment on "+state.moving.label+". Your old time is freed once you move.":SUBTEXT;
+      if(mineEl) mineEl.hidden=!state.signedIn;
       drawSteps(); drawCal(); drawTimes(); drawSummary();
     }
     function drawMine(){

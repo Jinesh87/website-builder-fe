@@ -98,8 +98,8 @@ export const APPOINTMENTS_CSS = `
 .wb-appt-msg.is-ok { color: #15803d; background: color-mix(in srgb, #16a34a 10%, transparent); }
 .wb-appt-msg.is-error { color: #b91c1c; background: color-mix(in srgb, #dc2626 9%, transparent); }
 .wb-appt-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--line); margin-bottom: 14px; }
-.wb-appt-tabs button { border: 0; background: transparent; color: var(--soft); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .85rem; cursor: pointer; }
-.wb-appt-tabs button.is-on { background: var(--a); color: #fff; font-weight: 600; }
+.wb-appt-tabs > * { border: 0; background: transparent; color: var(--soft); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: .85rem; cursor: pointer; }
+.wb-appt-tabs > .is-on { background: var(--a); color: #fff; font-weight: 600; }
 .wb-appt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .wb-appt-item { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .wb-appt-date { width: 52px; flex: none; text-align: center; border-radius: 10px; padding: 6px 0; background: color-mix(in srgb, var(--a) 10%, transparent); }
@@ -107,6 +107,8 @@ export const APPOINTMENTS_CSS = `
 .wb-appt-date span { font-size: .7rem; text-transform: uppercase; color: var(--soft); }
 .wb-appt-info { flex: 1 1 160px; min-width: 0; }
 .wb-appt-when { font-weight: 600; } .wb-appt-meta { font-size: .82rem; color: var(--soft); }
+.wb-appt .wb-acct-badge { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: #fef3c7; color: #b45309; }
+.wb-appt .wb-acct-badge.is-cancelled { background: color-mix(in srgb, #dc2626 10%, transparent); color: #b91c1c; }
 .wb-acct-badge.is-confirmed { background: color-mix(in srgb, #16a34a 14%, transparent); color: #15803d; }
 .wb-acct-badge.is-completed { background: color-mix(in srgb, #64748b 14%, transparent); color: #475569; }
 .wb-appt-empty { color: var(--soft); font-size: .92rem; margin: 0; }

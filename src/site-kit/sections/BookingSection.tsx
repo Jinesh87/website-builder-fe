@@ -12,6 +12,12 @@ const MY_LINK = "My appointments";
 
 /** Sample month for the editor: the live page loads the real open times. */
 const PREVIEW_OPEN = new Set([3, 5, 8, 10, 12, 15, 17, 19, 22, 24, 26]);
+/** Sample "My appointments" rows for the editor; signed-in visitors see their own on the live page. */
+const PREVIEW_MINE = [
+  { day: 12, month: "Dec", weekday: "Saturday", time: "10:30 am – 11:00 am", status: "confirmed", label: "Confirmed", change: true },
+  { day: 19, month: "Dec", weekday: "Saturday", time: "2:00 pm – 2:30 pm", status: "pending", label: "Waiting for confirmation", change: true },
+];
+
 const PREVIEW_TIMES = [
   { group: "Morning", times: ["10:00 am", "10:30 am", "11:00 am"] },
   { group: "Afternoon", times: ["2:00 pm", "2:30 pm"] },
@@ -68,6 +74,30 @@ function BookingPreview({ data }: { data: BookingData }) {
           </div>
         </div>
         <p className="wb-appt-signin">Preview: the published page shows your real open times from Appointments → Time slots.</p>
+      </section>
+      <section className="wb-appt-card">
+        <h2 className="wb-appt-title">My appointments</h2>
+        <div className="wb-appt-tabs">
+          <span className="is-on">Upcoming</span>
+          <span>Past</span>
+        </div>
+        <ul className="wb-appt-list">
+          {PREVIEW_MINE.map((item) => (
+            <li key={item.day} className="wb-appt-item">
+              <div className="wb-appt-date"><b>{item.day}</b><span>{item.month}</span></div>
+              <div className="wb-appt-info">
+                <div className="wb-appt-when">{item.weekday}</div>
+                <div className="wb-appt-meta">{item.time}</div>
+              </div>
+              <div className="wb-appt-actions">
+                <span className={`wb-acct-badge is-${item.status}`}>{item.label}</span>
+                {item.change && <span className="wb-appt-link">Reschedule</span>}
+                {item.change && <span className="wb-appt-link is-danger">Cancel</span>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className="wb-appt-signin">Preview: shown to signed-in visitors, with their own appointments.</p>
       </section>
     </div>
   );
