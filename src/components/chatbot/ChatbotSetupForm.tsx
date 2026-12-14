@@ -3,6 +3,7 @@ import { CHATBOT_LIMITS, type ChatbotSettings, type ChatbotTone } from "../../ap
 import SelectInput from "../ui/SelectInput.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
+import ChatbotVoiceSwitch from "./ChatbotVoiceSwitch.tsx";
 
 const TONES: { value: ChatbotTone; label: string }[] = [
   { value: "friendly", label: "Friendly" },
@@ -79,6 +80,7 @@ export default function ChatbotSetupForm({ value, onChange, pages, errors }: Pro
         description={`Visitor messages a day before the chat says it's busy (${CHATBOT_LIMITS.dailyMin}–${CHATBOT_LIMITS.dailyMax.toLocaleString()}). Keeps your connects safe.`}
         error={errors.dailyMessageLimit}
       />
+      <ChatbotVoiceSwitch value={value} onChange={onChange} />
       {pages.length > 0 && (
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-ink">Show the chat on</legend>

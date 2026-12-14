@@ -77,6 +77,10 @@ export function chatbotApi(websiteId: string) {
     transcript: (sessionId: string) =>
       request<{ messages: ChatbotTranscriptMessage[] }>(`${base}/conversations/${sessionId}`).then((data) => data.messages),
     /** Full URLs the preview widget posts to for the owner's test chat (cookie auth). */
-    testUrls: () => ({ messageUrl: `${env.apiUrl}${base}/test/message`, historyUrl: `${env.apiUrl}${base}/test/history` }),
+    testUrls: () => ({
+      messageUrl: `${env.apiUrl}${base}/test/message`,
+      historyUrl: `${env.apiUrl}${base}/test/history`,
+      voiceUrl: `${env.apiUrl}${base}/test/voice`,
+    }),
   };
 }

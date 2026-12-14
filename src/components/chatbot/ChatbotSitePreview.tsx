@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { chatbotApi, type ChatbotSettings } from "../../api/chatbot.ts";
+// Voice first: the widget picks up window.WbChatVoice when it mounts.
+import "../../features/chat-widget/chat-voice.js";
 import "../../features/chat-widget/chat-widget.js";
 import type { ChatWidgetConfig } from "../../features/chat-widget/chat-widget.js";
 
