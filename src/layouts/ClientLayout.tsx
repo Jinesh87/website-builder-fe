@@ -44,7 +44,8 @@ function clientNav({ shopOn, posOn, appointmentsOn, supportOn }: NavFlags, newEn
     { label: "My websites", icon: Globe, to: "/websites", activePrefixes: ["/websites"] },
     { label: "Enquiries", icon: Inbox, to: "/enquiries", badge: newEnquiries },
     { label: "Analytics", icon: BarChart3, to: "/analytics" },
-    { label: "Shop", icon: ShoppingBag, to: "/shop", ...(shopOn ? { children: shopLinks, collapsible: true } : {}) },
+    // Like Appointments: only companies the Super Admin gave the shop see it.
+    ...(shopOn ? [{ label: "Shop", icon: ShoppingBag, to: "/shop", children: shopLinks, collapsible: true }] : []),
     ...(appointmentsOn
       ? [{ label: "Appointments", icon: CalendarClock, to: "/appointments", activePrefixes: ["/appointments"], children: APPOINTMENT_LINKS, collapsible: true }]
       : []),
