@@ -10,6 +10,8 @@ export type ChatWidgetAppearance = {
   avatarUrl: string;
   suggestions: string[];
   hideOnMobile: boolean;
+  /** Mic button for voice messages (shown only when the config also has a voiceUrl). */
+  voiceInput: boolean;
 };
 
 export type ChatWidgetConfig = {
@@ -19,6 +21,8 @@ export type ChatWidgetConfig = {
   basePath: string;
   messageUrl: string;
   historyUrl: string;
+  /** Where recordings go to be turned into text; absent = no mic button. */
+  voiceUrl?: string;
   storageKey: string;
 };
 

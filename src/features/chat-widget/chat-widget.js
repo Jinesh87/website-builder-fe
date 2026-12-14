@@ -4,6 +4,7 @@
  * the dashboard imports the same file for its live preview and test chat.
  *
  * Exposes window.WbChat = { mount(config, options), renderMarkdown(text, basePath) }.
+ * Voice messages come from chat-voice.js (window.WbChatVoice) when it is loaded first.
  * Plain JS in a Shadow DOM so the site's CSS can't reach it. No dependencies.
  */
 (function () {
@@ -11,7 +12,7 @@
   if (typeof window === "undefined" || window.WbChat) return;
 
   var IDLE_MS = 30 * 60 * 1000;
-  var MAX_CHARS = 500;
+  var MAX_CHARS = 4000;
 
   var ICONS = {
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
@@ -225,7 +226,7 @@
   /* ---------- widget ---------- */
 
   /**
-   * config:  { botName, welcomeMessage, appearance, basePath, messageUrl, historyUrl, storageKey }
+   * config:  { botName, welcomeMessage, appearance, basePath, messageUrl, historyUrl, voiceUrl?, storageKey }
    * options: { container?: HTMLElement (preview inside an element instead of the page corner),
    *            credentials?: RequestCredentials, open?: boolean }
    */
@@ -235,6 +236,8 @@
     host.setAttribute("data-wb-chat", "");
     var root = host.attachShadow ? host.attachShadow({ mode: "open" }) : host;
     root.appendChild(el("style", "", CSS));
+    var Voice = window.WbChatVoice;
+    if (Voice) root.appendChild(el("style", "", Voice.CSS));
 
     var wrap = el("div", "wbc");
     var panel = el("div", "panel");
@@ -259,6 +262,26 @@
     sendButton.type = "submit";
     sendButton.setAttribute("aria-label", "Send");
     form.append(input, sendButton);
+    var voice = Voice
+      ? Voice.attach({
+          form: form,
+          input: input,
+          before: sendButton,
+          credentials: options.credentials,
+          onText: function (text) {
+            input.value = input.value.trim() ? input.value.trim() + " " + text : text;
+            input.value = input.value.slice(0, MAX_CHARS);
+            resize();
+            input.focus({ preventScroll: Boolean(options.container) });
+          },
+          onError: function (message) {
+            addBubble("err").textContent = message;
+          },
+          onBusy: function (busy) {
+            sendButton.disabled = busy || Boolean(state && state.busy);
+          },
+        })
+      : null;
     panel.append(header, log, chips, form);
     var launcher = el("button", "launcher");
     launcher.type = "button";
@@ -280,6 +303,7 @@
       wrap.classList.toggle("hide-mobile", Boolean(look.hideOnMobile));
       // No message URL (a look-only preview): nothing to send to, so no message box.
       form.style.display = config.messageUrl ? "" : "none";
+      if (voice) voice.setUrl(look.voiceInput === false ? "" : config.voiceUrl);
       panel.setAttribute("aria-label", "Chat with " + (config.botName || "Assistant"));
       avatar.innerHTML = avatarHtml(look.avatarUrl);
       who.innerHTML = "<b>" + escapeHtml(config.botName || "Assistant") + "</b>" + (look.subtitle ? "<small>" + escapeHtml(look.subtitle) + "</small>" : "");
@@ -392,7 +416,7 @@
 
     function send(text) {
       var message = String(text || "").trim();
-      if (!message || state.busy) return;
+      if (!message || state.busy || (voice && voice.busy())) return;
       if (message.length > MAX_CHARS) message = message.slice(0, MAX_CHARS);
       state.busy = true;
       state.userSent = true;
