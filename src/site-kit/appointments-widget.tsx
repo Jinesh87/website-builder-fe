@@ -5,6 +5,7 @@
  * Booking reads like a calendar: month → date → time (morning / afternoon / evening) → confirm.
  */
 import { APPOINTMENTS_CSS } from "./appointments-widget-styles.ts";
+import { parseRichText } from "./rich-text.tsx";
 
 /**
  * The public "Booking calendar" section: every visitor sees the open times; signing in is asked for only when
@@ -53,7 +54,7 @@ export function AppointmentsBox({ publicSite }: { publicSite?: PublicBooking } =
       <section className="wb-appt-card" aria-labelledby="wb-appt-book-title">
         <div className="wb-appt-head">
           <div>
-            <h2 className="wb-appt-title" id="wb-appt-book-title" data-wb-appt-heading>{pub?.heading?.trim() || HEADING}</h2>
+            <h2 className="wb-appt-title" id="wb-appt-book-title" data-wb-appt-heading>{parseRichText(pub?.heading?.trim() || HEADING)}</h2>
             <p className="wb-appt-sub" data-wb-appt-sub>{pub?.text?.trim() || SUB}</p>
           </div>
           {/* Top right for every visitor; signed-out visitors sign in first on the account page. */}
@@ -150,7 +151,7 @@ export const APPOINTMENTS_SCRIPT = `(function(){
     var msgEl=q("[data-wb-appt-msg]"), listEl=q("[data-wb-appt-list]"), noneEl=q("[data-wb-appt-none]");
     var TODAY=today(), FIRST=TODAY.slice(0,7), LAST=shift(FIRST,12);
     var state={ month:FIRST, cache:{}, day:"", slotId:"", moving:null, busy:false, loading:false, none:false, tab:"upcoming", mine:[], wa:{ available:false, phone:"" }, signedIn:!isPublic, off:false };
-    var HEAD=q("[data-wb-appt-heading]").textContent, SUBTEXT=q("[data-wb-appt-sub]").textContent;
+    var HEAD=q("[data-wb-appt-heading]").innerHTML, SUBTEXT=q("[data-wb-appt-sub]").textContent;
     var PENDING="wb_appt_pending", RETURN="wb_return_to", MAX_WAIT=30*60*1000;
     // Site paths ("/login") on preview links live under /live/<site>/.
     function sitePath(raw){ raw=raw||"/"; if(raw.indexOf("http")===0) return raw; if(raw.charAt(0)!=="/") raw="/"+raw; if(raw.indexOf("/live/")===0) return raw; var p=window.location.pathname||""; return p.indexOf("/live/")===0?"/live/"+p.split("/")[2]+raw:raw; }
@@ -248,7 +249,7 @@ export const APPOINTMENTS_SCRIPT = `(function(){
     function draw(){
       var hint=q("[data-wb-appt-noslots]"); hint.hidden=!(state.none||state.off); q("[data-wb-appt-picker]").hidden=state.none||state.off;
       if(state.off) hint.textContent="Online booking isn't open right now.";
-      q("[data-wb-appt-heading]").textContent=state.moving?"Pick a new time":HEAD;
+      var headEl=q("[data-wb-appt-heading]"); if(state.moving) headEl.textContent="Pick a new time"; else headEl.innerHTML=HEAD;
       q("[data-wb-appt-sub]").textContent=state.moving?"Choose the new date and time for this appointment.":SUBTEXT;
       if(mineEl) mineEl.hidden=!state.signedIn;
       box.classList.toggle("is-moving", !!state.moving);

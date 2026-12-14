@@ -247,6 +247,8 @@ export const STYLE_SUPPORT: Record<string, Record<string, readonly StyleControl[
   },
   "booking": {
     "*": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=split": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "variant=stacked": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
   },
   "support_track": {
     "*": ["background","spacing","containerWidth","font","fontSize","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorBorder"],

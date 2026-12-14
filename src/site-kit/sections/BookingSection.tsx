@@ -2,6 +2,7 @@ import { APPOINTMENTS_CSS } from "../appointments-widget-styles.ts";
 import { APPOINTMENTS_SCRIPT, AppointmentsBox, MyAppointmentsLink } from "../appointments-widget.tsx";
 import type { BookingData } from "../booking-types.ts";
 import { SectionShell } from "../primitives.tsx";
+import { parseRichText } from "../rich-text.tsx";
 import { useStaticRender } from "../render-mode.tsx";
 import { useShopCatalog } from "../shop-catalog.tsx";
 import type { SectionOf } from "../types.ts";
@@ -32,7 +33,7 @@ function BookingPreview({ data }: { data: BookingData }) {
       <section className="wb-appt-card">
         <div className="wb-appt-head">
           <div>
-            <h2 className="wb-appt-title">{data.heading?.trim() || HEADING}</h2>
+            <h2 className="wb-appt-title">{parseRichText(data.heading?.trim() || HEADING)}</h2>
             <p className="wb-appt-sub">{data.text?.trim() || TEXT}</p>
           </div>
           {(data.myLinkLabel ?? MY_LINK).trim() && <MyAppointmentsLink href="#" label={(data.myLinkLabel ?? MY_LINK).trim()} />}
@@ -134,7 +135,7 @@ export default function BookingSection({ section }: { section: SectionOf<"bookin
         <div className="wb-appt is-public is-stacked">
           <style dangerouslySetInnerHTML={{ __html: APPOINTMENTS_CSS }} />
           <section className="wb-appt-card">
-            <h2 className="wb-appt-title">{data.heading?.trim() || HEADING}</h2>
+            <h2 className="wb-appt-title">{parseRichText(data.heading?.trim() || HEADING)}</h2>
             <p className="wb-appt-sub">Online booking isn't open right now. Please contact us to book.</p>
           </section>
         </div>
