@@ -49,6 +49,10 @@ export type ProductDraft = {
   originalCategoryId?: string | null;
   name: string;
   description: string;
+  /** Search engine title and description; blank = built from the name and description. */
+  seoTitle: string;
+  seoDescription: string;
+  seoKeywords: string[];
   categoryId: string;
   listed: boolean;
   /** When false, the product uses the shop GST defaults. */
@@ -108,6 +112,9 @@ export function blankProduct(categoryId = ""): ProductDraft {
   return {
     name: "",
     description: "",
+    seoTitle: "",
+    seoDescription: "",
+    seoKeywords: [],
     categoryId,
     listed: true,
     gstOverride: false,
@@ -269,6 +276,9 @@ export function toInput(draft: ProductDraft): ProductParseResult {
     input: {
       name: draft.name.trim(),
       description: draft.description.trim(),
+      seoTitle: draft.seoTitle.trim(),
+      seoDescription: draft.seoDescription.trim(),
+      seoKeywords: draft.seoKeywords,
       categoryId: draft.categoryId || null,
       listed: draft.listed,
       gstPercent,
@@ -333,6 +343,9 @@ export function draftFromProduct(product: ShopProduct, shopGstPercent: number, s
     originalCategoryId: product.categoryId,
     name: product.name,
     description: product.description ?? "",
+    seoTitle: product.seoTitle ?? "",
+    seoDescription: product.seoDescription ?? "",
+    seoKeywords: product.seoKeywords ?? [],
     categoryId: product.categoryId ?? "",
     listed: product.listed !== false,
     gstOverride: product.gstPercent != null || product.priceIncludesGst != null,

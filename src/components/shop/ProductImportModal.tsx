@@ -5,6 +5,8 @@ import { errorMessage } from "../../api/http.ts";
 import {
   productImportTemplate,
   shopImportApi,
+  type ImportSeoStatus,
+  type ProductImportPreview,
   type ProductImportResult,
   type ProductImportSummary,
 } from "../../api/shop-import.ts";
@@ -12,6 +14,8 @@ import { downloadBlob } from "../../utils/download.ts";
 import { CommonModal } from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import IssueList from "./ImportIssueList.tsx";
+import ImportSeoOption from "./ImportSeoOption.tsx";
+import ImportSeoProgress from "./ImportSeoProgress.tsx";
 
 const ACCEPT = ".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const PREVIEW_ITEMS = 50;
@@ -53,7 +57,10 @@ export default function ProductImportModal({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<ProductImportSummary | null>(null);
+  const [preview, setPreview] = useState<ProductImportPreview | null>(null);
+  const [aiSeo, setAiSeo] = useState(false);
+  const [seoStart, setSeoStart] = useState<ImportSeoStatus | null>(null);
+  const [seoError, setSeoError] = useState<string | null>(null);
   const [result, setResult] = useState<ProductImportResult | null>(null);
   const [checking, setChecking] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -81,11 +88,14 @@ export default function ProductImportModal({
     setImporting(true);
     setError(null);
     try {
-      const done = await shopImportApi.apply(websiteId, file);
+      const sent = await shopImportApi.apply(websiteId, file, aiSeo && (preview?.seoMissing ?? 0) > 0);
+      const done = sent.import;
       if (done.applied) {
         setResult(done);
+        setSeoStart(sent.seo);
+        setSeoError(sent.seoError);
         onImported();
-      } else setPreview(done);
+      } else setPreview((current) => (current ? { ...current, ...done } : null));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -130,6 +140,8 @@ export default function ProductImportModal({
               </div>
             </div>
             {result.failures.length > 0 && <IssueList title="Some products couldn't be saved" issues={result.failures} />}
+            {seoError && <FormAlert status="warning">SEO wasn't written: {seoError}</FormAlert>}
+            {seoStart && <ImportSeoProgress websiteId={websiteId} start={seoStart} />}
           </>
         ) : (
           <>
@@ -141,6 +153,10 @@ export default function ProductImportModal({
               <li>
                 To update products you already have, fill in each variant's <strong>SKU</strong>. Its price, base price, barcode
                 and stock are updated, and blank cells are left as they are.
+              </li>
+              <li>
+                Optional: fill <strong>SEO title</strong>, <strong>SEO description</strong> and <strong>SEO keywords</strong>{" "}
+                (separated by commas) on a product's first row for how it shows in Google. Blank keeps what the product has.
               </li>
               <li>Upload the file, check the summary, then import. Add photos afterwards in each product.</li>
             </ol>
@@ -162,6 +178,7 @@ export default function ProductImportModal({
               />
             </div>
 
+            {!file && <ImportSeoProgress websiteId={websiteId} start={null} />}
             {file && <p className="text-xs text-ink-muted">File: {file.name}</p>}
             {error && <FormAlert status="danger">{error}</FormAlert>}
             {checking && (
@@ -173,6 +190,9 @@ export default function ProductImportModal({
             {preview && (
               <>
                 <SummaryTiles summary={preview} />
+                {preview.issues.length === 0 && (
+                  <ImportSeoOption count={preview.seoMissing} connectsEach={preview.seoConnectsEach} checked={aiSeo} onChange={setAiSeo} />
+                )}
                 {preview.issues.length > 0 && (
                   <IssueList
                     title={`Fix ${plural(preview.issues.length, "problem")} in the file and upload it again. Nothing has been imported.`}

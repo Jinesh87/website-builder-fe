@@ -35,6 +35,7 @@ import {
 } from "../utils/site-chrome.ts";
 import { CheckboxField } from "../../../pages/websites/editor/fields.tsx";
 import { Tabs, ToolButton } from "./ui.tsx";
+import SiteSeoCheck from "../../../components/websites/SiteSeoCheck.tsx";
 
 type SectionTab = "content" | "style" | "responsive" | "advanced";
 
@@ -314,6 +315,18 @@ function SiteInspector() {
               }}
               onSeoToolsChange={setSeoTools}
             />
+
+            {website?.seoToolsEnabled && (
+              <div className="flex flex-col gap-2 border-t border-ed-border/70 px-4 py-4">
+                <p className="text-ed-xs font-semibold uppercase tracking-wider text-ed-muted">Whole site</p>
+                <p className="text-ed-xs text-ed-muted">Find pages and products with missing or weak SEO, and fix them with AI.</p>
+                <SiteSeoCheck
+                  website={website}
+                  pages={draft.pages}
+                  onApplyPage={(pageId, patch) => editDraft((current) => updatePageMeta(current, pageId, patch))}
+                />
+              </div>
+            )}
 
             <div className="flex flex-col gap-2.5 border-t border-ed-border/70 px-4 py-4">
               <p className="text-ed-xs font-semibold uppercase tracking-wider text-ed-muted">Header and footer</p>

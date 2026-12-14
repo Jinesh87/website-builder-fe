@@ -1,4 +1,5 @@
 import { request } from "./http.ts";
+import type { ProductSeo } from "./shop-product-seo.ts";
 
 export type ShopCategory = {
   id: string;
@@ -42,7 +43,7 @@ export type ShopVariant = {
 /** One row of a product's details table, e.g. { label: "Metal", value: "18k gold" }. */
 export type ProductDetail = { label: string; value: string };
 
-export type ShopProduct = {
+export type ShopProduct = ProductSeo & {
   id: string;
   name: string;
   slug: string;
@@ -96,7 +97,7 @@ export type ShopImage = {
   alt: string;
 };
 
-export type ShopProductInput = {
+export type ShopProductInput = Partial<ProductSeo> & {
   name: string;
   description?: string;
   categoryId?: string | null;
