@@ -22,6 +22,18 @@ export type PublicBooking = {
 };
 
 const HEADING = "Book an appointment";
+
+/** "My appointments" link at the top right of the public Booking calendar (also drawn in the editor preview). */
+export function MyAppointmentsLink({ href, label }: { href: string; label: string }) {
+  return (
+    <a className="wb-appt-mylink" href={href} data-wb-appt-mylink>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
+      </svg>
+      {label}
+    </a>
+  );
+}
 const SUB = "Choose a date, then a time. Times are India time.";
 
 /** The empty box; live pages fill it with APPOINTMENTS_SCRIPT. Without `publicSite` it sits in the account. */
@@ -39,13 +51,14 @@ export function AppointmentsBox({ publicSite }: { publicSite?: PublicBooking } =
     <div className={`wb-appt${pub ? ` is-public is-${pub.variant === "stacked" ? "stacked" : "split"}` : ""}`} data-wb-appts {...rootProps}>
       <style dangerouslySetInnerHTML={{ __html: APPOINTMENTS_CSS }} />
       <section className="wb-appt-card" aria-labelledby="wb-appt-book-title">
-        <h2 className="wb-appt-title" id="wb-appt-book-title" data-wb-appt-heading>{pub?.heading?.trim() || HEADING}</h2>
-        <p className="wb-appt-sub" data-wb-appt-sub>{pub?.text?.trim() || SUB}</p>
-        {pub?.myLinkLabel?.trim() && (
-          <a className="wb-appt-mylink" href={pub.accountHref} data-wb-appt-mylink hidden>
-            {pub.myLinkLabel.trim()} →
-          </a>
-        )}
+        <div className="wb-appt-head">
+          <div>
+            <h2 className="wb-appt-title" id="wb-appt-book-title" data-wb-appt-heading>{pub?.heading?.trim() || HEADING}</h2>
+            <p className="wb-appt-sub" data-wb-appt-sub>{pub?.text?.trim() || SUB}</p>
+          </div>
+          {/* Top right for every visitor; signed-out visitors sign in first on the account page. */}
+          {pub?.myLinkLabel?.trim() && <MyAppointmentsLink href={pub.accountHref} label={pub.myLinkLabel.trim()} />}
+        </div>
         <ol className="wb-appt-steps" data-wb-appt-steps>
           <li data-step="1"><b>1</b>Date</li>
           <li data-step="2"><b>2</b>Time</li>
@@ -213,7 +226,6 @@ export const APPOINTMENTS_SCRIPT = `(function(){
     function draw(){
       var hint=q("[data-wb-appt-noslots]"); hint.hidden=!(state.none||state.off); q("[data-wb-appt-picker]").hidden=state.none||state.off;
       if(state.off) hint.textContent="Online booking isn't open right now.";
-      var my=q("[data-wb-appt-mylink]"); if(my) my.hidden=!(isPublic&&state.signedIn);
       q("[data-wb-appt-heading]").textContent=state.moving?"Pick a new time":HEAD;
       q("[data-wb-appt-sub]").textContent=state.moving?"Moving your appointment on "+state.moving.label+". Your old time is freed once you move.":SUBTEXT;
       drawSteps(); drawCal(); drawTimes(); drawSummary();

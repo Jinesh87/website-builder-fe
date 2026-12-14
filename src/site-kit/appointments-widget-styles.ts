@@ -48,7 +48,8 @@ export const APPOINTMENTS_CSS = `
 .wb-appt.is-public .wb-appt-card { padding: clamp(20px, 3.2vw, 40px); border-radius: calc(var(--wb-radius, 12px) + 8px);
   box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 18px 40px -24px rgba(15, 23, 42, .18); }
 .wb-appt.is-public .wb-appt-title { font-size: clamp(1.5rem, 2.4vw, 2.1rem); line-height: 1.15; letter-spacing: -.01em; margin-bottom: 8px; }
-.wb-appt.is-public .wb-appt-sub { font-size: 1rem; margin-bottom: 20px; max-width: 60ch; }
+.wb-appt.is-public .wb-appt-sub { font-size: 1rem; margin-bottom: 0; max-width: 60ch; }
+.wb-appt.is-public .wb-appt-head { margin-bottom: 22px; }
 .wb-appt.is-public .wb-appt-steps { margin-bottom: 22px; font-size: .85rem; }
 .wb-appt.is-public .wb-appt-hint { padding: 28px 16px; }
 /* Split: calendar and times as two panels of one box; the times panel fills its column. */
@@ -70,8 +71,12 @@ export const APPOINTMENTS_CSS = `
 /* Stacked: one narrow centred column. */
 .wb-appt.is-stacked { max-width: 640px; }
 .wb-appt.is-stacked .wb-appt-grid { grid-template-columns: 1fr; }
-.wb-appt-mylink { display: inline-block; margin: 0 0 12px; font-size: .9rem; font-weight: 600; color: var(--a); text-decoration: none; }
-.wb-appt-mylink[hidden], .wb-appt-signin[hidden] { display: none !important; }
+.wb-appt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+.wb-appt-head > div { min-width: 0; flex: 1 1 280px; }
+.wb-appt-mylink { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--a) 35%, var(--line));
+  background: var(--wb-bg, #fff); color: var(--a); font-size: .9rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.wb-appt-mylink:hover { background: color-mix(in srgb, var(--a) 8%, var(--wb-bg, #fff)); }
+.wb-appt-signin[hidden] { display: none !important; }
 .wb-appt-signin { margin: 8px 0 0; font-size: .85rem; color: var(--soft); }
 .wb-appt-wa { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, #25d366 35%, var(--line)); background: color-mix(in srgb, #25d366 7%, transparent); }
 .wb-appt-wa[hidden], .wb-appt-field[hidden] { display: none !important; }

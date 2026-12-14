@@ -1,5 +1,5 @@
 import { APPOINTMENTS_CSS } from "../appointments-widget-styles.ts";
-import { APPOINTMENTS_SCRIPT, AppointmentsBox } from "../appointments-widget.tsx";
+import { APPOINTMENTS_SCRIPT, AppointmentsBox, MyAppointmentsLink } from "../appointments-widget.tsx";
 import type { BookingData } from "../booking-types.ts";
 import { SectionShell } from "../primitives.tsx";
 import { useStaticRender } from "../render-mode.tsx";
@@ -24,8 +24,13 @@ function BookingPreview({ data }: { data: BookingData }) {
     <div className={`wb-appt is-public is-${stacked ? "stacked" : "split"}`}>
       <style dangerouslySetInnerHTML={{ __html: APPOINTMENTS_CSS }} />
       <section className="wb-appt-card">
-        <h2 className="wb-appt-title">{data.heading?.trim() || HEADING}</h2>
-        <p className="wb-appt-sub">{data.text?.trim() || TEXT}</p>
+        <div className="wb-appt-head">
+          <div>
+            <h2 className="wb-appt-title">{data.heading?.trim() || HEADING}</h2>
+            <p className="wb-appt-sub">{data.text?.trim() || TEXT}</p>
+          </div>
+          {(data.myLinkLabel ?? MY_LINK).trim() && <MyAppointmentsLink href="#" label={(data.myLinkLabel ?? MY_LINK).trim()} />}
+        </div>
         <ol className="wb-appt-steps">
           <li className="is-done"><b>1</b>Date</li>
           <li className="is-on"><b>2</b>Time</li>
