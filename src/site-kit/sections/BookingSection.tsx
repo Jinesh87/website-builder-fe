@@ -2,6 +2,7 @@ import { APPOINTMENTS_CSS } from "../appointments-widget-styles.ts";
 import { APPOINTMENTS_SCRIPT, AppointmentsBox } from "../appointments-widget.tsx";
 import type { BookingData } from "../booking-types.ts";
 import { SectionShell } from "../primitives.tsx";
+import { useStaticRender } from "../render-mode.tsx";
 import { useShopCatalog } from "../shop-catalog.tsx";
 import type { SectionOf } from "../types.ts";
 
@@ -74,7 +75,9 @@ function BookingPreview({ data }: { data: BookingData }) {
 export default function BookingSection({ section }: { section: SectionOf<"booking"> }) {
   const catalog = useShopCatalog();
   const data = section.data;
-  const live = Boolean(catalog?.live && catalog.websiteId);
+  // Published pages (and the HTML export) render statically; only the editor shows the sample month,
+  // so a template's booking section never shows sample times to real visitors.
+  const live = useStaticRender() || Boolean(catalog?.live);
   return (
     <SectionShell sectionId={section.id} settings={section.settings} className="wb-booking" label={data.heading || HEADING}>
       {live && catalog?.appointments && catalog.websiteId ? (
