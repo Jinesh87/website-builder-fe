@@ -388,6 +388,7 @@ const baseComponents: { [T in SectionType]: ComponentConfig<SectionProps<T>> } =
   account: sectionComponent("account"),
   support_tickets: sectionComponent("support_tickets"),
   support_track: sectionComponent("support_track"),
+  booking: sectionComponent("booking"),
   support_portal: sectionComponent("support_portal"),
   imported_html: sectionComponent("imported_html"),
 };

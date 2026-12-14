@@ -2,7 +2,9 @@ import { Check, ExternalLink } from "lucide-react";
 import type { ShopWhatsApp } from "../../../api/shop-whatsapp.ts";
 import CopyField from "../../admin/whatsapp/CopyField.tsx";
 
-const STEPS: { text: string; href?: string; link?: string }[] = [
+type Step = { text: string; href?: string; link?: string };
+
+const STEPS: Step[] = [
   { text: "Create a Meta Business account for the shop and a Meta developer app with WhatsApp added.", href: "https://developers.facebook.com/apps/", link: "My apps" },
   { text: "Add the shop's number in WhatsApp Manager. It can't stay on the normal WhatsApp app.", href: "https://business.facebook.com/wa/manage/phone-numbers/", link: "Phone numbers" },
   { text: "Make a system user, assign it the app and WhatsApp account, and generate a permanent token.", href: "https://business.facebook.com/settings/system-users", link: "System users" },
@@ -10,14 +12,24 @@ const STEPS: { text: string; href?: string; link?: string }[] = [
   { text: "Paste the IDs and keys here, then point the app's webhook at the address below." },
 ];
 
-/** How a shop owner gets their keys, and where Meta's webhook should point. */
-export default function ShopWhatsAppSetupCard({ view }: { view: ShopWhatsApp }) {
+/** The same steps for a booking website: its own number, billed at Meta's utility rate. */
+const BOOKING_STEPS: Step[] = [
+  { ...STEPS[0], text: "Create a Meta Business account for the business and a Meta developer app with WhatsApp added." },
+  { ...STEPS[1], text: "Add the business number in WhatsApp Manager. It can't stay on the normal WhatsApp app." },
+  STEPS[2],
+  { ...STEPS[3], text: "Add a payment card. Meta bills each booking update to you at its utility rate, which is lower than offers." },
+  STEPS[4],
+];
+
+/** How an owner gets their keys, and where Meta's webhook should point. */
+export default function ShopWhatsAppSetupCard({ view, purpose = "offers" }: { view: ShopWhatsApp; purpose?: "offers" | "bookings" }) {
+  const steps = purpose === "bookings" ? BOOKING_STEPS : STEPS;
   return (
     <div className="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-xs">
       <div>
         <h3 className="text-sm font-semibold text-ink">Setting up</h3>
         <ol className="mt-3 space-y-2.5">
-          {STEPS.map((step, index) => (
+          {steps.map((step, index) => (
             <li key={step.text} className="flex gap-2.5 text-xs leading-relaxed text-ink-body">
               <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-canvas text-[11px] font-semibold text-ink">{index + 1}</span>
               <span>
@@ -47,8 +59,7 @@ export default function ShopWhatsAppSetupCard({ view }: { view: ShopWhatsApp }) 
         </div>
         <p className="text-xs leading-relaxed text-ink-muted">
           In the Meta app: <strong>WhatsApp → Configuration → Webhook</strong>. Enter these, then subscribe to{" "}
-          <code className="font-mono text-ink">messages</code>. It reports delivered and read, and turns offers off for anyone who
-          taps Stop offers.
+          <code className="font-mono text-ink">messages</code>. It reports delivered and read, and {purpose === "bookings" ? "stops booking updates for anyone who replies STOP" : "turns offers off for anyone who taps Stop offers"}.
         </p>
         <CopyField label="Callback URL" value={view.webhookUrl} />
         {view.webhookVerifyToken ? (

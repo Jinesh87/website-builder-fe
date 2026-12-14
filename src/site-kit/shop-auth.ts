@@ -3152,6 +3152,11 @@ export const SHOP_AUTH_SCRIPT = `(function(){
     });
   }
   function successHref(root){
+    // A page that sent the visitor here to sign in (such as a Booking calendar) gets them back afterwards.
+    try{
+      var back=JSON.parse(sessionStorage.getItem("wb_return_to")||"null");
+      if(back&&typeof back.path==="string"&&back.path.charAt(0)==="/"&&back.path.charAt(1)!=="/"&&Date.now()-(+back.at||0)<1800000) return back.path;
+    }catch(_back){}
     var raw=(root.getAttribute("data-wb-shop-success-href")||"/account").trim();
     if(!raw || raw==="/") raw="/account";
     if(/^https?:\\/\\//i.test(raw) || raw.startsWith("#")) return raw;

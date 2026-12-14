@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Label, Switch } from "@heroui/react";
 import { appointmentSlotsApi, type AppointmentSlot } from "../../api/appointments.ts";
 import { errorMessage } from "../../api/http.ts";
@@ -8,13 +9,15 @@ import AppointmentSlotList from "./AppointmentSlotList.tsx";
 import AppointmentSlotPlanner from "./AppointmentSlotPlanner.tsx";
 import AppointmentBookings from "./AppointmentBookings.tsx";
 import AppointmentRules from "./AppointmentRules.tsx";
+import AppointmentWhatsApp from "./AppointmentWhatsApp.tsx";
 import { APPOINTMENT_BOOKINGS_ENABLED } from "../../config/features.ts";
 
-type View = "bookings" | "slots" | "settings";
+type View = "bookings" | "slots" | "settings" | "whatsapp";
 const VIEWS: { id: View; label: string }[] = [
   { id: "bookings", label: "Bookings" },
   { id: "slots", label: "Time slots" },
   { id: "settings", label: "Settings" },
+  { id: "whatsapp", label: "WhatsApp" },
 ];
 
 /** Website → Appointments: turn booking on, add the slots visitors can book, and manage them. */
@@ -30,7 +33,19 @@ export default function AppointmentsPanel({
   const [slots, setSlots] = useState<AppointmentSlot[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [chosen, setView] = useState<View>("bookings");
+  // The sub-tab lives in ?section= so the sidebar links (Bookings, Time slots, …) open it directly.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const section = searchParams.get("section");
+  const chosen: View = VIEWS.some((item) => item.id === section) ? (section as View) : "bookings";
+  const setView = (next: View) =>
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        params.set("section", next);
+        return params;
+      },
+      { replace: true },
+    );
   // Bookings are hidden until release (APPOINTMENT_BOOKINGS_ENABLED): only Time slots show.
   const view: View = APPOINTMENT_BOOKINGS_ENABLED ? chosen : "slots";
 
@@ -106,6 +121,7 @@ export default function AppointmentsPanel({
       )}
       {on && view === "bookings" && <AppointmentBookings websiteId={website.id} />}
       {on && view === "settings" && <AppointmentRules websiteId={website.id} />}
+      {on && view === "whatsapp" && <AppointmentWhatsApp websiteId={website.id} />}
       {on && view === "slots" && (
         <>
           <AppointmentSlotPlanner websiteId={website.id} onCreated={() => void load()} />

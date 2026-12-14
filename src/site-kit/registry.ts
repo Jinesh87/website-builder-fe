@@ -1,4 +1,5 @@
 import { AUTH_PRESETS, createAuthData } from "./auth-defaults.ts";
+import type { BookingData } from "./booking-types.ts";
 import { insetBlogData } from "./blog-inset-defaults.ts";
 import { CARDS_PRESETS, createCardsData } from "./cards-defaults.ts";
 import { createShowcaseData, SHOWCASE_PRESETS } from "./showcase-defaults.ts";
@@ -40,6 +41,7 @@ export type SectionCategory =
   | "Marquee"
   | "Auth"
   | "Account"
+  | "Appointments"
   | "Support"
   | "Blog"
   | "Showcase"
@@ -155,6 +157,13 @@ const SUPPORT_PORTAL_PRESETS: { key: string; variant: SupportPortalVariant; labe
   { key: "support-portal-timeline", variant: "timeline", label: "My tickets: timeline", description: "Each ticket with its progress (raised, in progress, resolved) and latest reply." },
   { key: "support-portal-minimal", variant: "minimal", label: "My tickets: minimal", description: "A plain list without cards, for simple websites." },
 ];
+
+const BOOKING_DEFAULTS: BookingData = {
+  variant: "split",
+  heading: "Book an appointment",
+  text: "Choose a date, then a time. You only sign in when you book.",
+  myLinkLabel: "My appointments",
+};
 
 const SUPPORT_TRACK_DEFAULTS: SupportTrackData = {
   variant: "light",
@@ -914,6 +923,13 @@ export const SECTION_DEFINITIONS: { [T in SectionType]: SectionDefinition<T> } =
       category: "Support",
       description: "A slim band linking visitors to My tickets in the Support portal.",
       createData: () => ({ ...SUPPORT_TRACK_DEFAULTS }),
+    },
+    booking: {
+      type: "booking",
+      label: "Booking calendar",
+      category: "Appointments",
+      description: "Your open appointment times for every visitor. They sign in only when they book, then come straight back to confirm.",
+      createData: () => ({ ...BOOKING_DEFAULTS }),
     },
     showcase: {
       type: "showcase",
@@ -5292,6 +5308,22 @@ export const SECTION_PRESETS: SectionPreset[] = [
     description: preset.description,
     create: () => createSection("support_portal", { data: { ...SUPPORT_PORTAL_DEFAULTS, variant: preset.variant } }),
   })),
+  {
+    key: "booking-split",
+    type: "booking",
+    label: "Booking calendar: side by side",
+    category: "Appointments",
+    description: "Month calendar beside the open times. Visitors sign in only to book.",
+    create: () => createSection("booking", { data: { ...BOOKING_DEFAULTS } }),
+  },
+  {
+    key: "booking-stacked",
+    type: "booking",
+    label: "Booking calendar: stacked",
+    category: "Appointments",
+    description: "Calendar above the times in one narrow column.",
+    create: () => createSection("booking", { data: { ...BOOKING_DEFAULTS, variant: "stacked" } }),
+  },
   {
     key: "support-track-light",
     type: "support_track",

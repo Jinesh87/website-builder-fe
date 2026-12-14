@@ -31,6 +31,7 @@ import {
   UserCircle,
   LifeBuoy,
   Users,
+  CalendarClock,
   type LucideProps,
 } from "lucide-react";
 import { SECTION_DEFINITIONS, SECTION_TYPES, type SectionType } from "../../../../site-kit/index.ts";
@@ -67,6 +68,7 @@ const SECTION_ICONS: Record<SectionType, ComponentType<LucideProps>> = {
   support_tickets: LifeBuoy,
   support_track: LifeBuoy,
   support_portal: LifeBuoy,
+  booking: CalendarClock,
   imported_html: FileCode2,
   showcase: Package,
 };
