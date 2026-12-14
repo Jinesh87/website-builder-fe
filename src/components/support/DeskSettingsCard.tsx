@@ -66,7 +66,7 @@ export default function DeskSettingsCard({ website, onChanged }: { website: { id
           <p className="mt-1 max-w-xl text-sm text-ink-muted">
             {desk.enabled
               ? "Visitors can raise tickets, then sign in at /my-tickets with a code we email them to follow their tickets. Add a Support section to a page so they can find the form."
-              : "Turn on to let visitors raise tickets. Visitors also get sign-in and an account page to follow their tickets."}
+              : "Turn on to let visitors raise tickets. They also get a My tickets page (/my-tickets) to follow them."}
           </p>
         </div>
         <Switch isSelected={desk.enabled} onChange={toggle} isDisabled={busy}>
