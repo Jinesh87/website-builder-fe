@@ -5,6 +5,7 @@ import { authApi, type AuthUser, type LoginOtpChallenge } from "../../api/auth.t
 import { ApiError, errorMessage } from "../../api/http.ts";
 import { formatCountdown, useCountdown } from "../../hooks/use-countdown.ts";
 import FormAlert from "../ui/FormAlert.tsx";
+import LoginOtpRecipientPicker from "./LoginOtpRecipientPicker.tsx";
 
 const CODE_LENGTH = 6;
 
@@ -19,7 +20,7 @@ type Props = {
   onBack: (error?: string) => void;
 };
 
-/** Second login step: the 6-digit code emailed after a correct password. */
+/** Second login step: the 6-digit code emailed after a correct password (first, for accounts with several inboxes, which inbox gets it). */
 export default function LoginOtpStep({ challenge: initial, onVerified, onBack }: Props) {
   const [challenge, setChallenge] = useState(initial);
   const [code, setCode] = useState("");
@@ -28,6 +29,9 @@ export default function LoginOtpStep({ challenge: initial, onVerified, onBack }:
   const [notice, setNotice] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [resending, setResending] = useState(false);
+  const [picking, setPicking] = useState(initial.chooseRecipient);
+  const [sending, setSending] = useState(false);
+  const [pickError, setPickError] = useState<string | null>(null);
 
   async function verify(value: string) {
     if (value.length !== CODE_LENGTH || verifying) return;
@@ -72,6 +76,46 @@ export default function LoginOtpStep({ challenge: initial, onVerified, onBack }:
     } finally {
       setResending(false);
     }
+  }
+
+  async function sendTo(optionId: number) {
+    setSending(true);
+    setPickError(null);
+    try {
+      const next = await authApi.sendLoginOtp(challenge.challengeId, optionId);
+      setChallenge(next);
+      setCooldown(next.resendAvailableInSeconds);
+      setCode("");
+      setError(null);
+      setNotice(null);
+      setPicking(false);
+    } catch (err) {
+      if (err instanceof ApiError && RESTART_CODES.has(err.code)) {
+        onBack(err.message);
+        return;
+      }
+      if (err instanceof ApiError && err.code === "RESEND_COOLDOWN") {
+        const details = err.details as { retryAfterSeconds?: number } | undefined;
+        setCooldown(details?.retryAfterSeconds ?? 0);
+      }
+      setPickError(errorMessage(err));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (picking) {
+    return (
+      <LoginOtpRecipientPicker
+        options={challenge.options}
+        currentId={challenge.chosenId}
+        sending={sending}
+        cooldown={challenge.chooseRecipient ? 0 : cooldown}
+        error={pickError}
+        onSend={(optionId) => void sendTo(optionId)}
+        onCancel={challenge.chooseRecipient ? undefined : () => setPicking(false)}
+      />
+    );
   }
 
   const recipients = challenge.sentTo;
@@ -139,6 +183,14 @@ export default function LoginOtpStep({ challenge: initial, onVerified, onBack }:
           Resend code
         </button>
         {cooldown > 0 && <> (available in {formatCountdown(cooldown)})</>}
+        {challenge.options.length > 1 && (
+          <>
+            {" · "}
+            <button type="button" className="font-medium text-brand hover:underline" onClick={() => setPicking(true)}>
+              Send to a different email
+            </button>
+          </>
+        )}
         {" · "}
         <button type="button" className="font-medium text-brand hover:underline" onClick={() => onBack()}>
           Use a different account

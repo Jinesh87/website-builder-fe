@@ -49,6 +49,7 @@ const SKIP_REFRESH_PATHS = new Set([
   "/auth/login",
   "/auth/login/verify-otp",
   "/auth/login/resend-otp",
+  "/auth/login/send-otp",
   "/auth/signup",
   "/auth/verify-email",
   "/auth/resend-verification",

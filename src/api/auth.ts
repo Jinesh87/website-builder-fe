@@ -54,11 +54,19 @@ export type LoginInput = {
   remember: boolean;
 };
 
+/** An inbox the login code can go to (email partly hidden). */
+export type LoginOtpOption = { id: number; email: string; label: string | null; isAccount: boolean };
+
 /** Login answered with "check your email" instead of a session. */
 export type LoginOtpChallenge = {
   otpRequired: true;
   challengeId: string;
-  /** Masked inboxes the code was sent to. */
+  /** True until the user picks which inbox gets the code (accounts with several inboxes). */
+  chooseRecipient: boolean;
+  options: LoginOtpOption[];
+  /** Id of the option the code went to; null until one is chosen. */
+  chosenId: number | null;
+  /** Masked inbox the code was sent to; empty until one is chosen. */
   sentTo: string[];
   expiresInMinutes: number;
   resendAvailableInSeconds: number;
@@ -87,6 +95,8 @@ export const authApi = {
 
   resendLoginOtp: (challengeId: string) =>
     request<LoginOtpChallenge>("/auth/login/resend-otp", { method: "POST", body: { challengeId } }),
+  sendLoginOtp: (challengeId: string, optionId: number) =>
+    request<LoginOtpChallenge>("/auth/login/send-otp", { method: "POST", body: { challengeId, optionId } }),
 
   logout: () => request<void>("/auth/logout", { method: "POST" }),
 
