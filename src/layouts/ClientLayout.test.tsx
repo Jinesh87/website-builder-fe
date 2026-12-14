@@ -52,3 +52,11 @@ describe("client sidebar analytics", () => {
     expect(links(render(false, "/dashboard"))).toContain("/analytics");
   });
 });
+
+describe("client sidebar media library", () => {
+  it("leaves it out of the sidebar (it lives in Account settings)", () => {
+    const hrefs = links(render(false, "/dashboard"));
+    expect(hrefs).not.toContain("/media");
+    expect(hrefs).toContain("/account");
+  });
+});

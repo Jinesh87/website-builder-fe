@@ -150,7 +150,8 @@ export default function App() {
                 <Route path="chatbot" element={<ChatbotPage />} />
                 <Route path="newsletter" element={<NewsletterPage />} />
                 <Route path="team" element={<TeamPage />} />
-                <Route path="media" element={<MediaLibraryPage />} />
+                {/* The media library lives in Account settings now; old links land on that tab. */}
+                <Route path="media" element={<Navigate to="/account?tab=media" replace />} />
                 <Route path="account" element={<AccountSettingsPage />} />
                 <Route path="connects" element={<ConnectsPage />} />
                 <Route path="wallet" element={<Navigate to="/connects" replace />} />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button, Chip, Spinner } from "@heroui/react";
-import { Check, Info, Mail, UserCog } from "lucide-react";
+import { Check, Image, Info, Mail, UserCog } from "lucide-react";
 import { clientAiSettingsApi, type ClientAiSettings } from "../../api/ai-models.ts";
 import { errorMessage } from "../../api/http.ts";
 import ChangePasswordSection from "../../components/account/ChangePasswordSection.tsx";
@@ -11,11 +11,19 @@ import AiModelPicker from "../../components/ai/AiModelPicker.tsx";
 import AiSparklesIcon from "../../components/icons/AiSparklesIcon.tsx";
 import PageHeader from "../../components/app/PageHeader.tsx";
 import ClientEmailPanel from "../../components/client/ClientEmailPanel.tsx";
+import MediaLibrary from "../../components/media/MediaLibrary.tsx";
 import FormAlert from "../../components/ui/FormAlert.tsx";
 
 type Feedback = { status: "success" | "danger"; message: string } | null;
-type AccountTab = "general" | "ai" | "email";
-const ACCOUNT_TABS: readonly AccountTab[] = ["general", "ai", "email"];
+type AccountTab = "general" | "ai" | "email" | "media";
+const ACCOUNT_TABS: readonly AccountTab[] = ["general", "ai", "email", "media"];
+
+const TAB_DESCRIPTIONS: Record<AccountTab, string> = {
+  general: "Manage your contact details and account password.",
+  ai: "Choose the AI model used for AI website building and editor copilot.",
+  email: "Configure how contact forms on your published websites send email.",
+  media: "Images, videos and documents for your websites. Add them to any page from the editor.",
+};
 
 function parseTab(param: string | null): AccountTab {
   return ACCOUNT_TABS.find((tab) => tab === param) ?? "general";
@@ -80,16 +88,10 @@ export default function AccountSettingsPage() {
   const dirty = settings !== null && selected !== settings.model;
 
   return (
-    <div className="px-6 py-8 sm:px-8 max-w-5xl">
+    <div className={`px-6 py-8 sm:px-8 ${activeTab === "media" ? "" : "max-w-5xl"}`}>
       <PageHeader
         title="Account settings"
-        description={
-          activeTab === "general"
-            ? "Manage your contact details and account password."
-            : activeTab === "ai"
-              ? "Choose the AI model used for AI website building and editor copilot."
-              : "Configure how contact forms on your published websites send email."
-        }
+        description={TAB_DESCRIPTIONS[activeTab]}
         actions={
           activeTab === "ai" && settings ? (
             <Chip color="success">Active: {settings.effectiveModel}</Chip>
@@ -98,7 +100,7 @@ export default function AccountSettingsPage() {
       />
 
       {/* Tabs Bar */}
-      <div className="mt-6 flex items-center gap-2 border-b border-line pb-px" role="tablist" aria-label="Account settings tabs">
+      <div className="mt-6 flex items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-line pb-px" role="tablist" aria-label="Account settings tabs">
         <button
           type="button"
           role="tab"
@@ -142,6 +144,21 @@ export default function AccountSettingsPage() {
         >
           <Mail className="size-4 shrink-0" />
           <span>Email</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "media"}
+          onClick={() => setTab("media")}
+          className={`flex items-center gap-2 px-4 py-2.5 text-sm transition-all rounded-t-lg border-b-2 -mb-px cursor-pointer ${
+            activeTab === "media"
+              ? "border-brand text-brand bg-brand-soft/40 shadow-xs font-semibold"
+              : "border-transparent text-ink-muted hover:text-ink hover:bg-surface/50 font-medium"
+          }`}
+        >
+          <Image className="size-4 shrink-0" />
+          <span>Media library</span>
         </button>
       </div>
 
@@ -266,6 +283,12 @@ export default function AccountSettingsPage() {
       )}
 
       {activeTab === "email" && <ClientEmailPanel />}
+
+      {activeTab === "media" && (
+        <div className="mt-6">
+          <MediaLibrary />
+        </div>
+      )}
     </div>
   );
 }
