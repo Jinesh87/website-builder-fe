@@ -1,7 +1,8 @@
 import { request, requestBlob } from "./http.ts";
 
 export type SubscriberStatus = "SUBSCRIBED" | "UNSUBSCRIBED";
-export type CampaignStatus = "DRAFT" | "SENDING" | "SENT" | "FAILED";
+export type CampaignStatus = "DRAFT" | "SCHEDULED" | "SENDING" | "SENT" | "FAILED";
+export type NewsletterDesign = "newsletter" | "personal" | "promotion" | "announcement" | "event" | "custom";
 
 export type Subscriber = {
   id: string;
@@ -29,17 +30,28 @@ export type SubscriberList = {
 export type SubscriberListParams = { status?: SubscriberStatus; search?: string; page: number; pageSize: number };
 
 export type CampaignContent = {
+  design: NewsletterDesign;
   subject: string;
   heading: string | null;
   body: string;
   imageUrl: string | null;
   buttonLabel: string | null;
   buttonUrl: string | null;
+  /** Promotion design: the code in the dashed box. */
+  couponCode: string | null;
+  /** Event design: date, time and place. */
+  eventDetails: string | null;
+  /** Custom HTML design: the owner's own email HTML. */
+  customHtml: string | null;
 };
 
 export type Campaign = CampaignContent & {
   id: string;
   status: CampaignStatus;
+  /** When a scheduled newsletter goes out (ISO). */
+  scheduledAt: string | null;
+  /** People who unsubscribed after this went out and before the next one; null until sent. */
+  unsubscribedAfter: number | null;
   /** Whose email account sent it: the client's own (free) or the platform's (counts toward the plan). */
   sender: "PLATFORM" | "OWN_ACCOUNT" | null;
   recipientCount: number;
@@ -51,6 +63,9 @@ export type Campaign = CampaignContent & {
   createdAt: string;
   updatedAt: string;
 };
+
+/** A newsletter the owner saved to start new ones from. */
+export type NewsletterTemplate = CampaignContent & { id: string; name: string; createdAt: string };
 
 export type NewsletterQuota = {
   /** The company's own Resend/Brevo account is on: sending is free and unlimited. */
@@ -97,6 +112,23 @@ export function newsletterApi(websiteId: string) {
     sendTest: (id: string) => request<{ sentTo: string }>(`${base}/campaigns/${id}/test`, { method: "POST" }).then((data) => data.sentTo),
     send: (id: string) =>
       request<{ campaign: Campaign }>(`${base}/campaigns/${id}/send`, { method: "POST" }).then((data) => data.campaign),
+    /** The email exactly as it will be sent, for the live preview. */
+    preview: (content: CampaignContent) =>
+      request<{ html: string }>(`${base}/campaigns/preview`, { method: "POST", body: content }).then((data) => data.html),
+    schedule: (id: string, sendAt: Date) =>
+      request<{ campaign: Campaign }>(`${base}/campaigns/${id}/schedule`, {
+        method: "POST",
+        body: { sendAt: sendAt.toISOString() },
+      }).then((data) => data.campaign),
+    unschedule: (id: string) =>
+      request<{ campaign: Campaign }>(`${base}/campaigns/${id}/unschedule`, { method: "POST" }).then((data) => data.campaign),
+
+    templates: () => request<{ templates: NewsletterTemplate[] }>(`${base}/templates`).then((data) => data.templates),
+    createTemplate: (name: string, content: CampaignContent) =>
+      request<{ template: NewsletterTemplate }>(`${base}/templates`, { method: "POST", body: { ...content, name } }).then(
+        (data) => data.template,
+      ),
+    removeTemplate: (id: string) => request<void>(`${base}/templates/${id}`, { method: "DELETE" }),
   };
 }
 

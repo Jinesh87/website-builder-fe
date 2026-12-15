@@ -9,6 +9,7 @@ export const SUBSCRIBER_STATUS: Record<SubscriberStatus, Meta & { hint: string }
 
 export const CAMPAIGN_STATUS: Record<CampaignStatus, Meta> = {
   DRAFT: { label: "Draft", pill: "border-line bg-canvas text-ink-muted" },
+  SCHEDULED: { label: "Scheduled", pill: "border-amber-200 bg-amber-50 text-amber-800" },
   SENDING: { label: "Sending", pill: "border-brand/25 bg-brand-soft text-brand" },
   SENT: { label: "Sent", pill: "border-emerald-200 bg-emerald-50 text-emerald-700" },
   FAILED: { label: "Stopped", pill: "border-red-200 bg-red-50 text-red-700" },

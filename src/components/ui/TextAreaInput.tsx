@@ -11,6 +11,8 @@ type TextAreaInputProps = {
   rows?: number;
   isRequired?: boolean;
   isDisabled?: boolean;
+  /** For code, such as HTML: fixed-width letters and no spell-check. */
+  monospace?: boolean;
 };
 
 export default function TextAreaInput({
@@ -19,6 +21,7 @@ export default function TextAreaInput({
   description,
   placeholder,
   rows = 3,
+  monospace = false,
   ...fieldProps
 }: TextAreaInputProps) {
   return (
@@ -27,7 +30,8 @@ export default function TextAreaInput({
       <TextArea
         placeholder={placeholder}
         rows={rows}
-        className="w-full rounded-lg border border-ed-border bg-surface p-3 text-sm text-ink placeholder:text-ink-muted/50 shadow-ed-xs transition-all duration-150 hover:border-ed-border-strong focus:border-ed-accent focus:outline-none focus:ring-2 focus:ring-ed-accent/15 aria-invalid:border-ed-danger aria-invalid:focus:ring-ed-danger/15 disabled:bg-canvas disabled:text-ink-muted disabled:cursor-not-allowed resize-y"
+        spellCheck={monospace ? false : undefined}
+        className={`${monospace ? "font-mono text-xs leading-relaxed " : ""}w-full rounded-lg border border-ed-border bg-surface p-3 text-sm text-ink placeholder:text-ink-muted/50 shadow-ed-xs transition-all duration-150 hover:border-ed-border-strong focus:border-ed-accent focus:outline-none focus:ring-2 focus:ring-ed-accent/15 aria-invalid:border-ed-danger aria-invalid:focus:ring-ed-danger/15 disabled:bg-canvas disabled:text-ink-muted disabled:cursor-not-allowed resize-y`}
       />
       {description && !error && <Description className="mt-1 block text-xs text-ink-muted">{description}</Description>}
       <FieldError className="mt-1 block text-xs text-ed-danger">{error}</FieldError>

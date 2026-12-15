@@ -13,6 +13,7 @@ type SelectInputProps<T extends string> = {
   /** Shows the same red asterisk as required text fields. */
   isRequired?: boolean;
   error?: string;
+  isDisabled?: boolean;
 };
 
 export default function SelectInput<T extends string>({
@@ -24,6 +25,7 @@ export default function SelectInput<T extends string>({
   className = "",
   isRequired = false,
   error,
+  isDisabled = false,
 }: SelectInputProps<T>) {
   const selectedOption =
     options.find((opt) => opt.value === value) ?? options[0];
@@ -44,6 +46,7 @@ export default function SelectInput<T extends string>({
         <Button
           aria-label={label ?? ariaLabel ?? "Select option"}
           aria-invalid={error ? true : undefined}
+          isDisabled={isDisabled}
           variant="secondary"
           className={`flex h-9 w-full items-center justify-between rounded-lg border bg-surface px-3 text-left text-sm font-normal text-ink shadow-ed-xs transition-all duration-150 hover:border-ed-border-strong hover:bg-surface focus-visible:border-ed-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ed-accent/15 ${
             error ? "border-ed-danger" : "border-ed-border"

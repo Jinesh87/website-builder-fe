@@ -1,54 +1,51 @@
 import { useEffect, useState } from "react";
 import { Button, Spinner } from "@heroui/react";
-import { ArrowLeft, ImagePlus, Send, X } from "lucide-react";
+import { ArrowLeft, BookmarkPlus, CalendarClock, Send } from "lucide-react";
 import { ApiError, errorMessage } from "../../api/http.ts";
 import type { Campaign, CampaignContent, NewsletterApi } from "../../api/newsletter.ts";
 import type { WebsiteDetail } from "../../api/websites.ts";
-import MediaPickerDialog from "../media/MediaPickerDialog.tsx";
 import ConfirmDialog from "../ui/ConfirmDialog.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
-import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
+import CustomHtmlFields from "./CustomHtmlFields.tsx";
+import DesignFields from "./DesignFields.tsx";
+import EmailHtmlPreview from "./EmailHtmlPreview.tsx";
+import { EMPTY_CONTENT, contentOf } from "./newsletter-designs.ts";
 import { CAMPAIGN_STATUS, plural } from "./newsletter-labels.ts";
-import NewsletterPreview from "./NewsletterPreview.tsx";
-
-const EMPTY: CampaignContent = { subject: "", heading: "", body: "", imageUrl: null, buttonLabel: "", buttonUrl: "" };
+import SaveTemplateDialog from "./SaveTemplateDialog.tsx";
+import StandardContentFields from "./StandardContentFields.tsx";
+import ScheduleDialog, { formatSendTime } from "./ScheduleDialog.tsx";
 
 type Feedback = { status: "success" | "danger" | "warning"; message: string } | null;
+type Busy = "save" | "test" | "send" | "schedule" | "unschedule" | "template" | null;
 
-function contentOf(campaign: Campaign): CampaignContent {
-  return {
-    subject: campaign.subject,
-    heading: campaign.heading ?? "",
-    body: campaign.body,
-    imageUrl: campaign.imageUrl,
-    buttonLabel: campaign.buttonLabel ?? "",
-    buttonUrl: campaign.buttonUrl ?? "",
-  };
-}
-
-/** Write a newsletter, see a preview, email a test to yourself, then send it to every subscriber. */
+/** Write a newsletter in one of the designs, see the real email, test it, then send it now or schedule it. */
 export default function CampaignEditor({
   api,
   website,
   campaignId,
+  initial,
   subscribed,
   onClose,
 }: {
   api: NewsletterApi;
   website: WebsiteDetail;
   campaignId: string | null;
+  /** What a new newsletter starts with (the design picked). */
+  initial?: CampaignContent;
   subscribed: number;
   onClose: () => void;
 }) {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
-  const [draft, setDraft] = useState<CampaignContent>(EMPTY);
+  const [draft, setDraft] = useState<CampaignContent>(initial ?? EMPTY_CONTENT);
   const [loading, setLoading] = useState(campaignId !== null);
-  const [busy, setBusy] = useState<"save" | "test" | "send" | null>(null);
+  const [busy, setBusy] = useState<Busy>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [picking, setPicking] = useState(false);
   const [confirmSend, setConfirmSend] = useState(false);
+  const [scheduling, setScheduling] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [dialogError, setDialogError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!campaignId) return;
@@ -62,9 +59,9 @@ export default function CampaignEditor({
       .finally(() => setLoading(false));
   }, [api, campaignId]);
 
-  const readOnly = Boolean(campaign && campaign.status !== "DRAFT");
+  const scheduled = campaign?.status === "SCHEDULED";
+  const readOnly = Boolean(campaign && campaign.status !== "DRAFT" && !scheduled);
   const dirty = !campaign || JSON.stringify(contentOf(campaign)) !== JSON.stringify(draft);
-  const siteName = website.info.businessName?.trim() || website.name;
 
   const set = (change: Partial<CampaignContent>) => setDraft((current) => ({ ...current, ...change }));
 
@@ -84,7 +81,7 @@ export default function CampaignEditor({
     }
   }
 
-  async function run(kind: "save" | "test" | "send", action: (saved: Campaign) => Promise<void>) {
+  async function run(kind: Exclude<Busy, null>, action: (saved: Campaign) => Promise<void>) {
     setBusy(kind);
     setFeedback(null);
     try {
@@ -110,6 +107,47 @@ export default function CampaignEditor({
       onClose();
     });
 
+  /** Dialog actions keep their error inside the dialog, so it stays open to fix. */
+  async function inDialog(kind: "schedule" | "template", action: () => Promise<void>) {
+    setBusy(kind);
+    setDialogError(null);
+    try {
+      await action();
+    } catch (err) {
+      setDialogError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const schedule = (sendAt: Date) =>
+    inDialog("schedule", async () => {
+      const saved = await save();
+      if (!saved) return setScheduling(false);
+      await api.schedule(saved.id, sendAt);
+      setScheduling(false);
+      onClose();
+    });
+
+  const saveTemplate = (name: string) =>
+    inDialog("template", async () => {
+      await api.createTemplate(name, draft);
+      setSavingTemplate(false);
+      setFeedback({ status: "success", message: `Saved as "${name}". Find it under New newsletter → My templates.` });
+    });
+
+  const unschedule = () =>
+    run("unschedule", async (saved) => {
+      const back = await api.unschedule(saved.id);
+      setCampaign(back);
+      setFeedback({ status: "success", message: "Schedule cancelled. It's a draft again; nothing was sent." });
+    });
+
+  const openDialog = (open: (value: boolean) => void) => {
+    setDialogError(null);
+    open(true);
+  };
+
   if (loading) return <Spinner size="sm" />;
 
   const meta = campaign ? CAMPAIGN_STATUS[campaign.status] : null;
@@ -127,9 +165,21 @@ export default function CampaignEditor({
       {readOnly && (
         <FormAlert status="warning">This newsletter was already sent, so it can't be changed. Make a copy to send an updated version.</FormAlert>
       )}
+      {scheduled && campaign?.scheduledAt && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-brand/25 bg-brand-soft px-4 py-3 text-sm text-ink">
+          <CalendarClock className="size-4 text-brand" aria-hidden />
+          <span className="flex-1">
+            Scheduled to go out on <strong>{formatSendTime(campaign.scheduledAt)}</strong>. Changes you save here go out then.
+          </span>
+          <Button size="sm" variant="outline" onPress={() => void unschedule()} isPending={busy === "unschedule"} isDisabled={busy !== null}>
+            Cancel schedule
+          </Button>
+        </div>
+      )}
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <section className="space-y-4 rounded-xl border border-line bg-surface p-6">
+          <DesignFields draft={draft} errors={errors} readOnly={readOnly} onChange={set} />
           <TextInput
             label="Subject"
             name="subject"
@@ -141,105 +191,64 @@ export default function CampaignEditor({
             isRequired
             isDisabled={readOnly}
           />
-          <TextInput
-            label="Heading (optional)"
-            name="heading"
-            value={draft.heading ?? ""}
-            onChange={(heading) => set({ heading })}
-            placeholder="A big title at the top of the email"
-            error={errors.heading}
-            isDisabled={readOnly}
-          />
-          <TextAreaInput
-            label="Message"
-            name="body"
-            value={draft.body}
-            onChange={(body) => set({ body })}
-            rows={10}
-            placeholder="Write your news here. Leave an empty line between paragraphs."
-            error={errors.body}
-            isRequired
-            isDisabled={readOnly}
-          />
-
-          <div>
-            <p className="text-sm font-medium text-ink">Picture (optional)</p>
-            {draft.imageUrl ? (
-              <div className="mt-2 flex items-start gap-3">
-                <img src={draft.imageUrl} alt="" className="h-24 w-40 rounded-md border border-line object-cover" />
-                {!readOnly && (
-                  <div className="flex flex-col gap-1">
-                    <Button size="sm" variant="outline" onPress={() => setPicking(true)}>
-                      Change
-                    </Button>
-                    <Button size="sm" variant="ghost" onPress={() => set({ imageUrl: null })}>
-                      <X className="size-4" aria-hidden />
-                      Remove
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <Button size="sm" variant="outline" className="mt-2" onPress={() => setPicking(true)} isDisabled={readOnly}>
-                <ImagePlus className="size-4" aria-hidden />
-                Choose a picture
-              </Button>
-            )}
-            {errors.imageUrl && <p className="mt-1 text-xs text-ed-danger">{errors.imageUrl}</p>}
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextInput
-              label="Button text (optional)"
-              name="buttonLabel"
-              value={draft.buttonLabel ?? ""}
-              onChange={(buttonLabel) => set({ buttonLabel })}
-              placeholder="e.g. Shop now"
-              error={errors.buttonLabel}
-              isDisabled={readOnly}
-            />
-            <TextInput
-              label="Button link"
-              name="buttonUrl"
-              value={draft.buttonUrl ?? ""}
-              onChange={(buttonUrl) => set({ buttonUrl })}
-              placeholder="https://"
-              error={errors.buttonUrl}
-              isDisabled={readOnly}
-            />
-          </div>
+          {draft.design === "custom" ? (
+            <CustomHtmlFields website={website} draft={draft} errors={errors} readOnly={readOnly} onChange={set} />
+          ) : (
+            <StandardContentFields website={website} draft={draft} errors={errors} readOnly={readOnly} onChange={set} />
+          )}
 
           {!readOnly && (
-            <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
-              <Button size="sm" variant="outline" onPress={() => void saveDraft()} isPending={busy === "save"} isDisabled={busy !== null || !dirty}>
-                Save draft
-              </Button>
-              <Button size="sm" variant="outline" onPress={() => void sendTest()} isPending={busy === "test"} isDisabled={busy !== null}>
-                Send me a test
-              </Button>
-              <Button size="sm" onPress={() => setConfirmSend(true)} isDisabled={busy !== null || subscribed === 0}>
-                <Send className="size-4" aria-hidden />
-                {subscribed > 0 ? `Send to ${plural(subscribed, "subscriber")}` : "No subscribers yet"}
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" onPress={() => void saveDraft()} isPending={busy === "save"} isDisabled={busy !== null || !dirty}>
+                  Save draft
+                </Button>
+                <Button size="sm" variant="outline" onPress={() => void sendTest()} isPending={busy === "test"} isDisabled={busy !== null}>
+                  Send me a test
+                </Button>
+                <Button size="sm" variant="ghost" onPress={() => openDialog(setSavingTemplate)} isDisabled={busy !== null}>
+                  <BookmarkPlus className="size-4" aria-hidden />
+                  Save as my template
+                </Button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" onPress={() => openDialog(setScheduling)} isDisabled={busy !== null || subscribed === 0}>
+                  <CalendarClock className="size-4" aria-hidden />
+                  {scheduled ? "Change time" : "Schedule"}
+                </Button>
+                <Button size="sm" onPress={() => setConfirmSend(true)} isDisabled={busy !== null || subscribed === 0}>
+                  <Send className="size-4" aria-hidden />
+                  {subscribed > 0 ? `Send now to ${plural(subscribed, "subscriber")}` : "No subscribers yet"}
+                </Button>
+              </div>
             </div>
           )}
         </section>
 
         <div className="xl:sticky xl:top-4">
-          <NewsletterPreview content={draft} siteName={siteName} />
+          <EmailHtmlPreview api={api} content={draft} />
         </div>
       </div>
 
-      {picking && (
-        <MediaPickerDialog
-          clientId={website.clientId}
-          websiteId={website.id}
-          kind="IMAGE"
-          onPick={(file) => {
-            set({ imageUrl: file.url });
-            setPicking(false);
-          }}
-          onClose={() => setPicking(false)}
+      {scheduling && (
+        <ScheduleDialog
+          isOpen
+          current={campaign?.scheduledAt ?? null}
+          subscribed={subscribed}
+          isPending={busy === "schedule"}
+          error={dialogError}
+          onSchedule={(sendAt) => void schedule(sendAt)}
+          onClose={() => setScheduling(false)}
+        />
+      )}
+      {savingTemplate && (
+        <SaveTemplateDialog
+          isOpen
+          suggestedName={draft.subject.trim() || "My newsletter"}
+          isPending={busy === "template"}
+          error={dialogError}
+          onSave={(name) => void saveTemplate(name)}
+          onClose={() => setSavingTemplate(false)}
         />
       )}
 
