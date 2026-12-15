@@ -1,4 +1,4 @@
-import { BarChart3, Bot, CalendarClock, Coins, Globe, Inbox, LayoutDashboard, LifeBuoy, Mail, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, Bot, CalendarClock, Coins, Globe, Inbox, LayoutDashboard, LifeBuoy, Mail, QrCode, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
 import { useSupportUnread } from "../hooks/use-support-unread.ts";
@@ -51,6 +51,7 @@ function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsle
       : []),
     ...(chatbotOn ? [{ label: "AI Chatbot", icon: Bot, to: "/chatbot" }] : []),
     ...(newsletterOn ? [{ label: "Newsletter", icon: Mail, to: "/newsletter" }] : []),
+    { label: "QR codes", icon: QrCode, to: "/qr-codes" },
     ...(supportOn
       ? [{ label: "Support", icon: LifeBuoy, to: "/tickets", activePrefixes: ["/tickets", "/team"], badge: unreadTickets, children: SUPPORT_LINKS, collapsible: true }]
       : []),

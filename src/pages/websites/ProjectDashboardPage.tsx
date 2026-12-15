@@ -42,6 +42,7 @@ import AppointmentsPanel from "../../components/appointments/AppointmentsPanel.t
 import ChatbotPanel from "../../components/chatbot/ChatbotPanel.tsx";
 import LanguagesPanel from "../../components/languages/LanguagesPanel.tsx";
 import NewsletterPanel from "../../components/newsletter/NewsletterPanel.tsx";
+import QrCodesPanel from "../../components/qr-codes/QrCodesPanel.tsx";
 import SitePreviewCard from "../../components/dashboard/SitePreviewCard.tsx";
 import HostingAlert, { hostingAlertFromWebsite } from "../../components/hosting/HostingAlert.tsx";
 import HostingCheckoutModal from "../../components/hosting/HostingCheckoutModal.tsx";
@@ -136,7 +137,9 @@ export default function ProjectDashboardPage() {
   const showLanguages = Boolean(website?.languagesFeatureEnabled);
   // Like the chatbot: clients use their sidebar Newsletter page, admins and partners this tab.
   const showNewsletter = user?.role !== "CLIENT" && Boolean(website?.newsletterFeatureEnabled);
-  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages, showNewsletter);
+  // Clients use their sidebar QR codes page, admins and partners this tab.
+  const showQr = user?.role !== "CLIENT";
+  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages, showNewsletter, showQr);
   const [hosting, setHosting] = useState<WebsiteHosting | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [success, setSuccess] = useState<{ title?: string } | null>(null);
@@ -439,6 +442,7 @@ export default function ProjectDashboardPage() {
           showChatbot={showChatbot}
           showLanguages={showLanguages}
           showNewsletter={showNewsletter}
+          showQr={showQr}
         />
 
         {tab === "overview" && (
@@ -613,6 +617,7 @@ export default function ProjectDashboardPage() {
         {tab === "chatbot" && <ChatbotPanel website={website} />}
         {tab === "languages" && <LanguagesPanel website={website} />}
         {tab === "newsletter" && <NewsletterPanel website={website} />}
+        {tab === "qr" && <QrCodesPanel website={website} />}
 
         {tab === "settings" && (
           <ProjectSettingsPanel

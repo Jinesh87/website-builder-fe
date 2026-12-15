@@ -39,6 +39,7 @@ const ShopPage = lazy(() => import("./pages/client/ShopPage.tsx"));
 const AppointmentsPage = lazy(() => import("./pages/client/AppointmentsPage.tsx"));
 const ChatbotPage = lazy(() => import("./pages/client/ChatbotPage.tsx"));
 const NewsletterPage = lazy(() => import("./pages/client/NewsletterPage.tsx"));
+const QrCodesPage = lazy(() => import("./pages/client/QrCodesPage.tsx"));
 const TeamPage = lazy(() => import("./pages/client/TeamPage.tsx"));
 const TicketsPage = lazy(() => import("./pages/support/TicketsPage.tsx"));
 const StaffAccountPage = lazy(() => import("./pages/staff/StaffAccountPage.tsx"));
@@ -149,6 +150,7 @@ export default function App() {
                 <Route path="appointments" element={<AppointmentsPage />} />
                 <Route path="chatbot" element={<ChatbotPage />} />
                 <Route path="newsletter" element={<NewsletterPage />} />
+                <Route path="qr-codes" element={<QrCodesPage />} />
                 <Route path="team" element={<TeamPage />} />
                 {/* The media library lives in Account settings now; old links land on that tab. */}
                 <Route path="media" element={<Navigate to="/account?tab=media" replace />} />
