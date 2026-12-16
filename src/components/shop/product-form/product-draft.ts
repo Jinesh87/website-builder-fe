@@ -1,4 +1,4 @@
-import type { ProductDetail, ShopImage, ShopProduct, ShopProductInput } from "../../../api/shop.ts";
+import type { PriceMode, ProductDetail, ShopImage, ShopProduct, ShopProductInput } from "../../../api/shop.ts";
 import { combinations } from "../product-variants.ts";
 
 /**
@@ -64,6 +64,8 @@ export type ProductDraft = {
   returnsEnabled: boolean;
   /** False: nothing to deliver (course fee, workshop seat). */
   needsDelivery: boolean;
+  /** Price on the website: "" = the shop setting, "show", or "request" (Request a price button). */
+  priceMode: "" | PriceMode;
   /** Details table rows, as typed (blank rows are dropped when saving). */
   details: ProductDetail[];
   /** Empty string = use the shop default. */
@@ -122,6 +124,7 @@ export function blankProduct(categoryId = ""): ProductDraft {
     priceIncludesGst: true,
     returnsEnabled: true,
     needsDelivery: true,
+    priceMode: "",
     details: [],
     returnDays: "",
     diet: "",
@@ -285,6 +288,7 @@ export function toInput(draft: ProductDraft): ProductParseResult {
       priceIncludesGst,
       returnsEnabled: draft.returnsEnabled,
       needsDelivery: draft.needsDelivery,
+      priceMode: draft.priceMode || null,
       details: draft.details.map((d) => ({ label: d.label.trim(), value: d.value.trim() })).filter((d) => d.label && d.value),
       returnDays,
       diet: draft.diet || null,
@@ -353,6 +357,7 @@ export function draftFromProduct(product: ShopProduct, shopGstPercent: number, s
     priceIncludesGst: product.priceIncludesGst ?? shopPriceIncludesGst,
     returnsEnabled: product.returnsEnabled !== false,
     needsDelivery: product.needsDelivery !== false,
+    priceMode: product.priceMode === "show" || product.priceMode === "request" ? product.priceMode : "",
     details: product.details ?? [],
     returnDays: product.returnDays != null ? String(product.returnDays) : "",
     diet: product.diet === "veg" || product.diet === "nonveg" ? product.diet : "",

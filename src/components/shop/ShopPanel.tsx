@@ -22,6 +22,8 @@ import CategoryRow from "./CategoryRow.tsx";
 import CategoryGroupsBar from "./CategoryGroupsBar.tsx";
 import DeliverySettingsCard from "./DeliverySettingsCard.tsx";
 import StockCountCard from "./StockCountCard.tsx";
+import PriceRequestCard from "./PriceRequestCard.tsx";
+import StockAlertsPanel from "./StockAlertsPanel.tsx";
 import DeliveryAreasCard from "./DeliveryAreasCard.tsx";
 import ShopRazorpayPanel from "./ShopRazorpayPanel.tsx";
 import ShopWhatsAppPanel from "./whatsapp/ShopWhatsAppPanel.tsx";
@@ -291,6 +293,8 @@ export default function ShopPanel({
 
           {website.shopEnabled && <StockCountCard website={website} onChange={onChange} />}
 
+          {website.shopEnabled && <PriceRequestCard website={website} onChange={onChange} />}
+
           {website.shopEnabled && <PosSettingsCard website={website} onChange={onChange} />}
 
           {website.shopEnabled && (
@@ -500,6 +504,7 @@ export default function ShopPanel({
         section === "order-emails" ||
         section === "inventory" ||
         section === "inventory-log" ||
+        section === "stock-alerts" ||
         section === "razorpay-logs") &&
         !website.shopEnabled && (
         <section className="rounded-xl border border-line bg-surface px-6 py-12 text-center">
@@ -535,6 +540,7 @@ export default function ShopPanel({
         </>
       )}
       {section === "inventory-log" && website.shopEnabled && <ShopInventoryLogPanel websiteId={website.id} />}
+      {section === "stock-alerts" && website.shopEnabled && <StockAlertsPanel websiteId={website.id} />}
 
       {(section === "category" || section === "products") && website.shopEnabled && (
         <ShopCatalog
@@ -544,6 +550,7 @@ export default function ShopPanel({
           shopReturnDays={website.shopReturnDays}
           shopGstPercent={website.shopGstPercent ?? 0}
           shopPriceIncludesGst={website.shopPriceIncludesGst !== false}
+          shopPriceRequest={website.shopPriceRequest === true}
           templateExtras={website.shopDeliveryOptions === true}
           templeGroups={website.hasTempleSchedule}
           jewelleryDetails={website.hasJewellery === true}
@@ -560,6 +567,7 @@ function ShopCatalog({
   shopReturnDays,
   shopGstPercent,
   shopPriceIncludesGst,
+  shopPriceRequest,
   templateExtras,
   templeGroups,
   jewelleryDetails,
@@ -570,6 +578,8 @@ function ShopCatalog({
   shopReturnDays: number | null;
   shopGstPercent: number;
   shopPriceIncludesGst: boolean;
+  /** Shop settings hide prices (Request a price) unless a product says otherwise. */
+  shopPriceRequest: boolean;
   /** ARA-type shops: category group / note / photo and the Veg / Non-veg field. */
   templateExtras: boolean;
   /** Temple Connect: the three fixed groups (Poojas & Seva / Temple store / Donations) that feed its pages. */
@@ -934,6 +944,7 @@ function ShopCatalog({
             shopReturnDays={shopReturnDays}
             shopGstPercent={shopGstPercent}
             shopPriceIncludesGst={shopPriceIncludesGst}
+            shopPriceRequest={shopPriceRequest}
             showDiet={templateExtras && !templeGroups}
             showBirthStar={templeGroups}
             showDetails={jewelleryDetails}

@@ -9,6 +9,7 @@ import AppShell, { type ShellNavChild, type ShellNavItem } from "./AppShell.tsx"
 const SHOP_LINKS: ShellNavChild[] = [
   { label: "Products", to: "/shop?section=products", isDefault: true },
   { label: "Inventory", to: "/shop?section=inventory" },
+  { label: "Stock alerts", to: "/shop?section=stock-alerts" },
   { label: "Orders", to: "/shop?section=orders" },
   { label: "Sales summary", to: "/shop/sales" },
   // Shop settings, Invoice template, Order emails, Razorpay, Razorpay logs, WhatsApp offers.

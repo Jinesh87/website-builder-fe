@@ -41,6 +41,7 @@ export default function ProductForm({
   shopReturnDays,
   shopGstPercent,
   shopPriceIncludesGst,
+  shopPriceRequest = false,
   showDiet = false,
   showBirthStar = false,
   showDetails = false,
@@ -56,6 +57,8 @@ export default function ProductForm({
   shopReturnDays: number | null;
   shopGstPercent: number;
   shopPriceIncludesGst: boolean;
+  /** Shop settings hide prices (Request a price). */
+  shopPriceRequest?: boolean;
   /** Show the Veg / Non-veg field (food templates such as ARA Shops). */
   showDiet?: boolean;
   /** Offer the one-click Birth Star (27 nakshatras) option (Temple Connect poojas). */
@@ -372,6 +375,7 @@ export default function ProductForm({
           shopGstPercent={shopGstPercent}
           shopPriceIncludesGst={shopPriceIncludesGst}
           shopReturnDays={shopReturnDays}
+          shopPriceRequest={shopPriceRequest}
         />
 
         <ProductSeoPanel

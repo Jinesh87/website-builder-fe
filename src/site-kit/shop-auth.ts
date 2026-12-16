@@ -124,6 +124,8 @@ export type ShopWishlistItemSummary = {
   productSlug: string;
   categoryName: string;
   pricePaise: number;
+  /** The shop hides this product's price. */
+  priceOnRequest?: boolean;
   imageUrl?: string;
   addedAt: string;
 };
@@ -954,7 +956,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
         var subParts=[item.variantName, item.categoryName].filter(Boolean);
         main.appendChild(el("span","wb-acct-row-sub", subParts.length?subParts.join(" · "):"Product"));
         row.appendChild(main);
-        row.appendChild(el("strong","wb-acct-row-amount",money(item.pricePaise)));
+        row.appendChild(el("strong","wb-acct-row-amount",item.priceOnRequest?"Price on request":money(item.pricePaise)));
         var actions=el("div","wb-acct-address-actions");
         var add=el("button","wb-acct-cart-add","Add to cart");
         add.type="button";
@@ -962,7 +964,8 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
         var remove=el("button","wb-acct-cart-remove","Remove");
         remove.type="button";
         remove.setAttribute("data-wb-wishlist-remove", String(item.variantId||""));
-        actions.appendChild(add);
+        // Price on request can't go in the cart; the product page has the request button.
+        if(!item.priceOnRequest) actions.appendChild(add);
         actions.appendChild(remove);
         row.appendChild(actions);
         wishlistList.appendChild(row);

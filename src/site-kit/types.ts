@@ -1927,6 +1927,10 @@ export type ShopCatalogProduct = {
   variants: ShopCatalogVariant[];
   /** The shop hides stock numbers: say "In stock" instead of "12 in stock". */
   hideStockCount?: boolean;
+  /** Price on request: prices are hidden (0) and this button replaces Add to cart. */
+  priceRequest?: { label: string };
+  /** Daily slot stock refills every day: no "Notify me when it's back". */
+  noStockAlerts?: boolean;
 };
 
 /** Real shop catalogue. `live` means empty is "no products", not "show samples". */

@@ -1378,7 +1378,7 @@ function WishlistPanel({
                 {[item.variantName, item.categoryName].filter(Boolean).join(" · ") || "Product"}
               </span>
             </div>
-            <strong className="wb-acct-row-amount">{formatInr(item.pricePaise)}</strong>
+            <strong className="wb-acct-row-amount">{item.priceOnRequest ? "Price on request" : formatInr(item.pricePaise)}</strong>
             <div className="wb-acct-address-actions">
               <button
                 type="button"

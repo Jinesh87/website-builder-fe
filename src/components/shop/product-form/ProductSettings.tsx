@@ -13,6 +13,7 @@ export default function ProductSettings({
   shopGstPercent,
   shopPriceIncludesGst,
   shopReturnDays,
+  shopPriceRequest = false,
 }: {
   draft: ProductDraft;
   onChange: (patch: Partial<ProductDraft>) => void;
@@ -20,6 +21,8 @@ export default function ProductSettings({
   shopGstPercent: number;
   shopPriceIncludesGst: boolean;
   shopReturnDays: number | null;
+  /** Shop settings hide prices (Request a price). */
+  shopPriceRequest?: boolean;
 }) {
   const hasError = Boolean(fieldErrors.gstPercent || fieldErrors.returnDays);
   const [open, setOpen] = useState(false);
@@ -29,8 +32,10 @@ export default function ProductSettings({
   const includesGst = draft.gstOverride ? draft.priceIncludesGst : shopPriceIncludesGst;
   const gstSummary = `GST ${gstPercent}%${gstPercent > 0 ? (includesGst ? " incl." : " extra") : ""}${draft.gstOverride ? "" : " (shop default)"}`;
   const returnSummary = !shopReturnDays || !draft.returnsEnabled ? "No returns" : `Returns ${draft.returnDays.trim() || shopReturnDays} days`;
+  const asksPrice = draft.priceMode === "request" || (draft.priceMode === "" && shopPriceRequest);
   const summary = [
     draft.listed ? "Visible in shop" : "Hidden from shop",
+    ...(asksPrice ? ["Price on request"] : []),
     gstSummary,
     returnSummary,
     ...(draft.needsDelivery ? [] : ["No delivery"]),
@@ -67,6 +72,22 @@ export default function ProductSettings({
             isSelected={draft.listed}
             onChange={(listed) => onChange({ listed })}
           />
+
+          <fieldset className="px-4 py-3">
+            <legend className="text-sm font-medium text-ink">Price on the website</legend>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              “Request a price” hides the price and swaps Add to cart for a button that sends you an enquiry.
+            </p>
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
+              <Radio
+                checked={draft.priceMode === ""}
+                onSelect={() => onChange({ priceMode: "" })}
+                label={`Shop setting (${shopPriceRequest ? "request a price" : "show price"})`}
+              />
+              <Radio checked={draft.priceMode === "show"} onSelect={() => onChange({ priceMode: "show" })} label="Always show the price" />
+              <Radio checked={draft.priceMode === "request"} onSelect={() => onChange({ priceMode: "request" })} label="Request a price" />
+            </div>
+          </fieldset>
 
           <SettingRow
             title="Use a custom GST rate"

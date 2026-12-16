@@ -8,6 +8,7 @@ import { coverImage, formatInr, shopCancelPolicyText, shopReturnPolicyText, SHOP
 import { SHOP_CART_SCRIPT, SHOP_TRACK_SCRIPT } from "../shop-auth.ts";
 import { useStaticRender } from "../render-mode.tsx";
 import { previewSampleProducts, usePreviewProductSlug } from "../preview-products.tsx";
+import { shownPrice } from "../product-ask.ts";
 import type {
   ProductDetailData,
   SectionOf,
@@ -217,7 +218,7 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
         return {
           id: variant.id,
           name: variant.name || "",
-          price: formatInr(variant.pricePaise),
+          price: shownPrice(product, variant.pricePaise),
           pricePaise: variant.pricePaise,
           stock: variant.quantity <= 0 ? "Out of stock" : product.hideStockCount ? "In stock" : `${variant.quantity} in stock`,
           stockQty: variant.quantity,
@@ -315,7 +316,7 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
     );
     const priceMeta = (
       <div className="wb-product-buy-meta">
-        <p className="wb-product-price" data-wb-price="">{formatInr(selected.pricePaise)}</p>
+        <p className={`wb-product-price${product.priceRequest ? " is-on-request" : ""}`} data-wb-price="">{shownPrice(product, selected.pricePaise)}</p>
         {showStock && (
           <p className={`wb-product-stock${selected.quantity > 0 ? "" : " is-out"}`} data-wb-stock="">
             {selected.quantity <= 0 ? "Out of stock" : product.hideStockCount ? "In stock" : `${selected.quantity} in stock`}
@@ -336,6 +337,8 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
           hideStockCount={product.hideStockCount}
           stockBadge={!showStock}
           interactive={interactive}
+          product={product}
+          optionName={selected.name}
           loginPromptVariant={loginVariant}
           {...(moreDesign || design !== "split" ? { cartLabel: "Add to cart", buyLabel: "Buy now" } : {})}
         />

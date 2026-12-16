@@ -227,6 +227,11 @@ export const SHOP_DETAIL_SCRIPT = `(function(){
         else btn.removeAttribute("aria-disabled");
       });
       root.querySelectorAll("[data-wb-stock-badge]").forEach(function(badge){ badge.hidden=!soldOut; });
+      root.querySelectorAll("[data-wb-ask]").forEach(function(btn){
+        if(variant.id) btn.setAttribute("data-wb-variant-id", variant.id);
+        btn.setAttribute("data-wb-option-name", String(variant.name||""));
+      });
+      root.querySelectorAll("[data-wb-notify]").forEach(function(btn){ btn.hidden=!soldOut; });
       root.querySelectorAll("[data-wb-wishlist-toggle]").forEach(function(btn){
         if(variant.id) btn.setAttribute("data-wb-variant-id", variant.id);
         if(variant.name!=null) btn.setAttribute("data-wb-variant-name", String(variant.name||""));

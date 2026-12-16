@@ -10,6 +10,7 @@ export type ShopSection =
   | "order-emails"
   | "inventory"
   | "inventory-log"
+  | "stock-alerts"
   | "coupons"
   | "delivery"
   | "razorpay"
@@ -46,6 +47,7 @@ export const MAIN_SECTIONS: Tab[] = [
   { id: "delivery", label: "Delivery" },
   { id: "inventory", label: "Inventory" },
   { id: "inventory-log", label: "Inventory log" },
+  { id: "stock-alerts", label: "Stock alerts" },
 ];
 
 /** Client Shop page, Shop → Settings: their own tab row. */
@@ -83,6 +85,7 @@ export const ALL_SECTIONS: Tab[] = (
     "order-emails",
     "inventory",
     "inventory-log",
+    "stock-alerts",
     "razorpay",
     "razorpay-logs",
     "whatsapp",

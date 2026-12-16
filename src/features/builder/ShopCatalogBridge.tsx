@@ -27,7 +27,13 @@ function isPublicCoupon(coupon: ShopCoupon): boolean {
 
 function toCatalogProduct(
   product: ShopProduct,
-  shop: { shopReturnDays?: number | null; shopGstPercent?: number; shopPriceIncludesGst?: boolean },
+  shop: {
+    shopReturnDays?: number | null;
+    shopGstPercent?: number;
+    shopPriceIncludesGst?: boolean;
+    shopPriceRequest?: boolean;
+    shopPriceRequestLabel?: string;
+  },
 ): ShopCatalogProduct {
   const shopReturnDays = shop.shopReturnDays;
   const returnDays =
@@ -36,6 +42,8 @@ function toCatalogProduct(
       : product.returnDays ?? shopReturnDays;
   const gstPercent = product.gstPercent ?? shop.shopGstPercent ?? 0;
   const priceIncludesGst = (product.priceIncludesGst ?? shop.shopPriceIncludesGst) !== false;
+  // Same rule as the live site: the product's own choice, else the shop's.
+  const onRequest = product.priceMode === "request" || (product.priceMode !== "show" && shop.shopPriceRequest === true);
   return {
     id: product.id,
     name: product.name,
@@ -51,12 +59,13 @@ function toCatalogProduct(
       return {
         id: variant.id,
         name: variant.name,
-        pricePaise: payablePaise(variant.pricePaise, gstPercent, priceIncludesGst),
+        pricePaise: onRequest ? 0 : payablePaise(variant.pricePaise, gstPercent, priceIncludesGst),
         quantity: variant.quantity,
         images: own.length > 0 ? own : sharedValuePhotos(product, variant.name).map(({ url, alt }) => ({ url, alt })),
         options: variantOptions(product, variant.name),
       };
     }),
+    ...(onRequest ? { priceRequest: { label: shop.shopPriceRequestLabel === "enquire" ? "Enquire now" : "Request a price" } } : {}),
   };
 }
 
@@ -69,6 +78,8 @@ type ShopWebsite = {
   shopReturnGuidelines?: string[];
   shopGstPercent?: number;
   shopPriceIncludesGst?: boolean;
+  shopPriceRequest?: boolean;
+  shopPriceRequestLabel?: string;
 };
 
 /** Loads a website’s shop catalogue for editor canvas and draft preview. */

@@ -136,7 +136,7 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
       var c=proto.cloneNode(true);
       setText(c,"name",product.name);
       setText(c,"desc",product.description||"");
-      setText(c,"price",inr(lowest(product)));
+      setText(c,"price",product.priceRequest?"Price on request":inr(lowest(product)));
       setText(c,"category",product.categoryName||"");
       var href=siteHref(detail.replace(/\\/$/,"")+"/"+product.slug);
       c.querySelectorAll("[data-wb-product-link]").forEach(function(a){ a.setAttribute("href",href); });
@@ -153,7 +153,8 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
         b.addEventListener("click",function(e){
           e.preventDefault();
           var variants=product.variants||[];
-          if(variants.length===1) addToCart(variants[0].id,1,"",product.name);
+          // Price on request: the product page has the Request a price button.
+          if(variants.length===1&&!product.priceRequest) addToCart(variants[0].id,1,"",product.name);
           else window.location.href=href;
         });
       });

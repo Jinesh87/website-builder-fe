@@ -1,6 +1,9 @@
 import { request } from "./http.ts";
 import type { ProductSeo } from "./shop-product-seo.ts";
 
+/** Price on the live site for one product; null follows Shop settings. */
+export type PriceMode = "show" | "request";
+
 export type ShopCategory = {
   id: string;
   name: string;
@@ -58,6 +61,8 @@ export type ShopProduct = ProductSeo & {
   returnsEnabled: boolean;
   /** False for course fees, workshop seats and the like: no address or delivery at checkout. */
   needsDelivery: boolean;
+  /** Price on the live site: "show", "request" (hidden, Request a price button) or null = the shop setting. */
+  priceMode?: PriceMode | null;
   /** Details table on the product page (Jewellery Brand: metal, purity, gemstone…). */
   details?: ProductDetail[];
   /** Null = use the shop default return window. */
@@ -108,6 +113,7 @@ export type ShopProductInput = Partial<ProductSeo> & {
   priceIncludesGst?: boolean | null;
   returnsEnabled?: boolean;
   needsDelivery?: boolean;
+  priceMode?: PriceMode | null;
   details?: ProductDetail[];
   returnDays?: number | null;
   diet?: "veg" | "nonveg" | null;

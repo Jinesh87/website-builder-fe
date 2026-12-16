@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { accountPanelHref, shopAuthApi, siteHref, type ShopAuthError } from "./shop-auth.ts";
+import { ASK_EDITOR_NOTE } from "./product-ask.ts";
+import { useStaticRender } from "./render-mode.tsx";
+import type { ShopCatalogProduct } from "./types.ts";
 
 type Props = {
   variantId?: string;
@@ -25,6 +28,10 @@ type Props = {
   showBuy?: boolean;
   /** Text of the buy button; defaults to "Buy". */
   buyLabel?: string;
+  /** The product: a hidden price swaps the buttons for Request a price; out of stock adds "Notify me". */
+  product?: Pick<ShopCatalogProduct, "id" | "name" | "priceRequest" | "noStockAlerts">;
+  /** The chosen option's name ("M / Blue"), for the request form. */
+  optionName?: string;
 };
 
 type PendingAction = "add" | "buy";
@@ -52,7 +59,10 @@ export default function ShopCartActions({
   cartLabel = "Cart",
   showBuy = true,
   buyLabel = "Buy",
+  product,
+  optionName = "",
 }: Props) {
+  const stat = useStaticRender();
   const [busy, setBusy] = useState<"add" | "buy" | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text?: string } | null>(null);
   const [showLoginPopup, setShowLoginPopup] = useState(false);
@@ -133,6 +143,16 @@ export default function ShopCartActions({
       setBusy(null);
     }
   };
+
+  // Published pages: product-ask-runtime.js opens the form. Editor canvas: say where it works.
+  const askAttrs = (kind: "price" | "stock") => ({
+    "data-wb-ask": kind,
+    "data-wb-product-id": product?.id,
+    "data-wb-product-name": product?.name,
+    "data-wb-variant-id": variantId || undefined,
+    "data-wb-option-name": optionName || undefined,
+    onClick: stat ? undefined : () => setMessage({ kind: "ok" as const, text: ASK_EDITOR_NOTE }),
+  });
 
   const applyTheme = (node: HTMLDivElement | null) => {
     const themeVars = themeStyle(actionsRef.current);
@@ -241,6 +261,21 @@ export default function ShopCartActions({
         )
       : null;
 
+  if (product?.priceRequest) {
+    return (
+      <div ref={actionsRef} className={`wb-shop-actions${compact ? " is-compact" : ""}`}>
+        <div className="wb-shop-action-row">
+          <button type="button" className="wb-shop-btn is-buy is-ask" {...askAttrs("price")}>
+            {product.priceRequest.label}
+          </button>
+        </div>
+        <p className={`wb-shop-cart-msg${message ? ` is-${message.kind}` : ""}`} data-wb-cart-msg="" hidden={!message}>
+          {message?.text}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <>
       <div ref={actionsRef} className={`wb-shop-actions${compact ? " is-compact" : ""}`}>
@@ -279,6 +314,11 @@ export default function ShopCartActions({
           </button>
           )}
         </div>
+        {product && !product.noStockAlerts && (
+          <button type="button" className="wb-shop-notify" data-wb-notify="" hidden={!soldOut} {...askAttrs("stock")}>
+            Notify me when it’s back
+          </button>
+        )}
         <p
           className={`wb-shop-cart-msg${message ? ` is-${message.kind}` : ""}`}
           data-wb-cart-msg=""

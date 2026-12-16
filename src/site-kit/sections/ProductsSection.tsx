@@ -6,6 +6,7 @@ import { accountPanelHref, SHOP_CART_SCRIPT, SHOP_TRACK_SCRIPT, siteHref } from 
 import { useStaticRender } from "../render-mode.tsx";
 import { previewSampleProducts } from "../preview-products.tsx";
 import type { ProductsData, SectionOf, ShopCatalogProduct } from "../types.ts";
+import { PRICE_ON_REQUEST, shownPrice } from "../product-ask.ts";
 
 type SortMode = "featured" | "price-low" | "price-high" | "name";
 
@@ -339,6 +340,8 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
           interactive={interactive}
           compact
           loginPromptVariant={loginPromptVariant}
+          product={listing.product}
+          optionName={variant?.name}
           cartLabel="Add"
           showBuy={false}
         />
@@ -609,6 +612,8 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                             interactive={interactive}
                             compact
                             loginPromptVariant={loginPromptVariant}
+                            product={listing.product}
+                            optionName={variant?.name}
                             cartLabel="Add"
                             showBuy={false}
                           />
@@ -625,7 +630,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                         {badge && <span className="wb-shop-featured-badge">{badge}</span>}
                       </div>
                       <h3 className="wb-shop-name">{listing.product.name}</h3>
-                      <span className="wb-shop-price">{listing.variants[0] ? formatInr(listingPrice(listing)) : ""}</span>
+                      <span className="wb-shop-price">{listing.variants[0] ? shownPrice(listing.product, listingPrice(listing)) : ""}</span>
                     </a>
                     {single && listing.variants.length > 1 ? (
                       <a className="wb-shop-featured-choose" href={href}>
@@ -644,6 +649,8 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                         interactive={interactive}
                         compact
                         loginPromptVariant={loginPromptVariant}
+                        product={listing.product}
+                        optionName={variant?.name}
                         cartLabel={single ? "Add to cart" : "Cart"}
                         showBuy={!single}
                       />
@@ -711,6 +718,8 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                 interactive={interactive}
                 compact
                 loginPromptVariant={loginPromptVariant}
+                product={listing.product}
+                optionName={variant?.name}
               />
             );
             const attrs = {
@@ -746,6 +755,8 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                         interactive={interactive}
                         compact
                         loginPromptVariant={loginPromptVariant}
+                        product={listing.product}
+                        optionName={variant?.name}
                         cartLabel="Add"
                         showBuy={false}
                       />
@@ -764,7 +775,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                     <div className="wb-shop-body">
                       <h3 className="wb-shop-name">{listing.product.name}</h3>
                       <p className="wb-shop-variant">{listing.label || listing.product.categoryName}</p>
-                      <span className="wb-shop-price">{formatInr(price)}</span>
+                      <span className="wb-shop-price">{shownPrice(listing.product, price)}</span>
                     </div>
                   </a>
                   {cart}
@@ -786,7 +797,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                       <p className={`wb-shop-variant${listing.label ? "" : " is-empty"}`} aria-hidden={listing.label ? undefined : true}>
                         {listing.label || "\u00A0"}
                       </p>
-                      <span className="wb-shop-price">{formatInr(price)}</span>
+                      <span className="wb-shop-price">{shownPrice(listing.product, price)}</span>
                     </div>
                   </a>
                   {cart}
@@ -807,7 +818,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                     <p className={`wb-shop-variant${listing.label ? "" : " is-empty"}`} aria-hidden={listing.label ? undefined : true}>
                       {listing.label || "\u00A0"}
                     </p>
-                    <span className="wb-shop-price">{listing.variants[0] ? formatInr(price) : ""}</span>
+                    <span className="wb-shop-price">{listing.variants[0] ? shownPrice(listing.product, price) : ""}</span>
                   </div>
                 </a>
                 {cart}
@@ -941,7 +952,7 @@ function FreshCard({
         </div>
       </a>
       <div className="wb-shop-fresh-foot">
-        <span className="wb-shop-fresh-price">{listing.variants[0] ? shelfPrice(listingPrice(listing)) : ""}</span>
+        <span className="wb-shop-fresh-price">{!listing.variants[0] ? "" : listing.product.priceRequest ? PRICE_ON_REQUEST : shelfPrice(listingPrice(listing))}</span>
         {cart}
       </div>
     </article>

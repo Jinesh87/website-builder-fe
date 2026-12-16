@@ -18,6 +18,7 @@ import InventoryAddQuantityModal from "./InventoryAddQuantityModal.tsx";
 import ShopSearchField from "./ShopSearchField.tsx";
 import StockListDownloadButton from "./StockListDownloadButton.tsx";
 import StockUploadModal from "./StockUploadModal.tsx";
+import { stockAlertKey, stockAlertsApi } from "../../api/stock-alerts.ts";
 
 
 export function ShopInventoryPanel({ websiteId }: { websiteId: string }) {
@@ -34,6 +35,21 @@ export function ShopInventoryPanel({ websiteId }: { websiteId: string }) {
   const [reloadKey, setReloadKey] = useState(0);
   const items = data?.items ?? null;
   const optionNames = optionColumns(items ?? []);
+  // Shoppers waiting for an out-of-stock option ("Notify me when it's back"), shown next to its stock.
+  const [waiting, setWaiting] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    stockAlertsApi(websiteId)
+      .waiting()
+      .then((next) => {
+        if (!cancelled) setWaiting(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [websiteId, reloadKey]);
 
   useEffect(() => {
     setPage(1);
@@ -133,7 +149,17 @@ export function ShopInventoryPanel({ websiteId }: { websiteId: string }) {
                   {optionNames.map((name) => (
                     <td key={name} className="px-3 py-3 text-ink">{optionValue(item, name)}</td>
                   ))}
-                  <td className="px-3 py-3 text-ink">{item.quantity}</td>
+                  <td className="px-3 py-3 text-ink">
+                    {item.quantity}
+                    {(waiting[stockAlertKey(item.productId, item.variantName)] ?? 0) > 0 && (
+                      <span
+                        className="ml-2 whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700"
+                        title="Shoppers asked to be emailed when this is back"
+                      >
+                        {waiting[stockAlertKey(item.productId, item.variantName)]} waiting
+                      </span>
+                    )}
+                  </td>
                   <td className="px-3 py-3 text-ink">
                     {item.returnedOrderCount > 0 ? (
                       <button

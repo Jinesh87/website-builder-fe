@@ -2,6 +2,9 @@ import type { FooterData, HeaderData, ImportedHtmlData, ImportedHtmlText, Sectio
 import type { AiSuggestion } from "../features/builder/schema/editor-document.ts";
 import { ApiError, request, requestNdjson } from "./http.ts";
 
+/** Words on the button that replaces Add to cart. */
+export type PriceRequestLabel = "request" | "enquire";
+
 export type AiGenerateInput = {
   prompt: string;
   scope: "section" | "page";
@@ -100,6 +103,10 @@ export type WebsiteSummary = {
   shopCodEnabled: boolean;
   /** The live site shows stock numbers ("8 left"); off = just "Available" / "In stock". */
   shopShowStockCount: boolean;
+  /** Hide prices shop-wide and show a Request a price button instead of Add to cart (products can override). */
+  shopPriceRequest?: boolean;
+  /** "request" = Request a price, "enquire" = Enquire now. */
+  shopPriceRequestLabel?: PriceRequestLabel;
   /** Areas in the site's "Deliver to" picker. */
   shopDeliveryAreas?: ShopDeliveryArea[];
   /** Delivery slot setup; null when never set. */
@@ -309,6 +316,8 @@ export type UpdateWebsiteInput = {
   shopPriceIncludesGst?: boolean;
   shopCodEnabled?: boolean;
   shopShowStockCount?: boolean;
+  shopPriceRequest?: boolean;
+  shopPriceRequestLabel?: PriceRequestLabel;
   shopDeliverySlots?: ShopDeliverySlotsSetup | null;
   shopDeliveryAreas?: ShopDeliveryArea[];
 } & { [K in keyof WebsiteInfo]?: string | null };
