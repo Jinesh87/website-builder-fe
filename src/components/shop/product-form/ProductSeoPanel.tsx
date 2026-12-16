@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@heroui/react";
 import { ChevronDown, Sparkles } from "lucide-react";
 import { errorMessage } from "../../../api/http.ts";
+import { pricesHidden } from "../../../api/shop.ts";
 import { formatPaise } from "../../../api/wallet.ts";
 import { PRODUCT_SEO_KEYWORDS_MAX, PRODUCT_SEO_KEYWORD_LENGTH_MAX, productSeoApi } from "../../../api/shop-product-seo.ts";
 import TextAreaInput from "../../ui/TextAreaInput.tsx";
@@ -16,6 +17,8 @@ type Props = {
   websiteId: string;
   draft: ProductDraft;
   categoryName: string;
+  /** The shop-wide "Request a price" switch, for products that follow it. */
+  shopPriceRequest?: boolean;
   onChange: (patch: Partial<ProductDraft>) => void;
 };
 
@@ -34,7 +37,7 @@ function lengthNote(length: number, limit: number): string {
 }
 
 /** Search engine title, description and keywords for the product page, with an AI suggestion to review. */
-export default function ProductSeoPanel({ websiteId, draft, categoryName, onChange }: Props) {
+export default function ProductSeoPanel({ websiteId, draft, categoryName, shopPriceRequest = false, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const [keywordText, setKeywordText] = useState(draft.seoKeywords.join(", "));
   const [writing, setWriting] = useState(false);
@@ -58,7 +61,8 @@ export default function ProductSeoPanel({ websiteId, draft, categoryName, onChan
         name: draft.name.trim(),
         description: draft.description.trim(),
         categoryName,
-        price: firstPrice !== null ? formatPaise(firstPrice) : "",
+        // A hidden price must not end up in the public Google description.
+        price: firstPrice !== null && !pricesHidden(draft.priceMode, shopPriceRequest) ? formatPaise(firstPrice) : "",
         details: draft.details.filter((d) => d.label.trim() && d.value.trim()).map((d) => `${d.label.trim()}: ${d.value.trim()}`),
         currentTitle: draft.seoTitle.trim() || null,
         currentDescription: draft.seoDescription.trim() || null,

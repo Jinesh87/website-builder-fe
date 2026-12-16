@@ -382,6 +382,7 @@ export default function ProductForm({
           websiteId={websiteId}
           draft={draft}
           categoryName={categories.find((category) => category.id === draft.categoryId)?.name ?? ""}
+          shopPriceRequest={shopPriceRequest}
           onChange={patch}
         />
 

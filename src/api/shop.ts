@@ -4,6 +4,11 @@ import type { ProductSeo } from "./shop-product-seo.ts";
 /** Price on the live site for one product; null follows Shop settings. */
 export type PriceMode = "show" | "request";
 
+/** Same rule as the live site: the product's own choice ("" / null = follow the shop), else the shop's switch. */
+export function pricesHidden(priceMode: PriceMode | "" | null | undefined, shopPriceRequest: boolean | null | undefined): boolean {
+  return priceMode === "request" || (priceMode !== "show" && shopPriceRequest === true);
+}
+
 export type ShopCategory = {
   id: string;
   name: string;

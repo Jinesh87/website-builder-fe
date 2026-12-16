@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@heroui/react";
 import { CheckCircle2, SearchCheck, Sparkles } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
-import { shopApi, type ShopProduct } from "../../api/shop.ts";
+import { pricesHidden, shopApi, type ShopProduct } from "../../api/shop.ts";
 import { productSeoApi } from "../../api/shop-product-seo.ts";
 import { formatPaise } from "../../api/wallet.ts";
 import { websitesApi, type WebsiteDetail, type WebsitePage } from "../../api/websites.ts";
@@ -83,7 +83,7 @@ export default function SiteSeoCheck({ website, pages, onApplyPage }: Props) {
           name: product.name,
           description: product.description ?? "",
           categoryName: product.categoryName,
-          price: price ? formatPaise(price) : "",
+          price: price && !pricesHidden(product.priceMode, website.shopPriceRequest) ? formatPaise(price) : "",
           currentTitle: product.seoTitle,
           currentDescription: product.seoDescription,
           keywords: product.seoKeywords,

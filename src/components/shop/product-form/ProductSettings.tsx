@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Label, Switch } from "@heroui/react";
 import { ChevronDown } from "lucide-react";
+import { pricesHidden } from "../../../api/shop.ts";
 import { formatPaise } from "../../../api/wallet.ts";
 import { payablePaise } from "../product-variants.ts";
 import { rupeesToPaise, type ProductDraft, type ProductFieldErrors } from "./product-draft.ts";
@@ -32,7 +33,7 @@ export default function ProductSettings({
   const includesGst = draft.gstOverride ? draft.priceIncludesGst : shopPriceIncludesGst;
   const gstSummary = `GST ${gstPercent}%${gstPercent > 0 ? (includesGst ? " incl." : " extra") : ""}${draft.gstOverride ? "" : " (shop default)"}`;
   const returnSummary = !shopReturnDays || !draft.returnsEnabled ? "No returns" : `Returns ${draft.returnDays.trim() || shopReturnDays} days`;
-  const asksPrice = draft.priceMode === "request" || (draft.priceMode === "" && shopPriceRequest);
+  const asksPrice = pricesHidden(draft.priceMode, shopPriceRequest);
   const summary = [
     draft.listed ? "Visible in shop" : "Hidden from shop",
     ...(asksPrice ? ["Price on request"] : []),

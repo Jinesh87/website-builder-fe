@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { shopApi, type ShopCoupon, type ShopProduct } from "../../api/shop.ts";
+import { pricesHidden, shopApi, type ShopCoupon, type ShopProduct } from "../../api/shop.ts";
 import { shopDeliveryApi } from "../../api/shop-delivery.ts";
 import { ShopCatalogProvider } from "../../site-kit/shop-catalog.tsx";
 import type { ShopCancelUntilStatus, ShopCatalogCoupon, ShopCatalogDelivery, ShopCatalogProduct } from "../../site-kit/index.ts";
@@ -42,8 +42,7 @@ function toCatalogProduct(
       : product.returnDays ?? shopReturnDays;
   const gstPercent = product.gstPercent ?? shop.shopGstPercent ?? 0;
   const priceIncludesGst = (product.priceIncludesGst ?? shop.shopPriceIncludesGst) !== false;
-  // Same rule as the live site: the product's own choice, else the shop's.
-  const onRequest = product.priceMode === "request" || (product.priceMode !== "show" && shop.shopPriceRequest === true);
+  const onRequest = pricesHidden(product.priceMode, shop.shopPriceRequest);
   return {
     id: product.id,
     name: product.name,
