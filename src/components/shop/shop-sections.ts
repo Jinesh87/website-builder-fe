@@ -12,6 +12,7 @@ export type ShopSection =
   | "inventory-log"
   | "stock-alerts"
   | "loyalty"
+  | "gift-cards"
   | "coupons"
   | "delivery"
   | "razorpay"
@@ -51,6 +52,8 @@ export const MAIN_SECTIONS: Tab[] = [
   { id: "stock-alerts", label: "Stock alerts" },
   // Clients with the Super Admin loyalty switch only.
   { id: "loyalty", label: "Loyalty points" },
+  // Clients with the Super Admin gift cards switch only.
+  { id: "gift-cards", label: "Gift cards" },
 ];
 
 /** Client Shop page, Shop → Settings: their own tab row. */
@@ -90,6 +93,7 @@ export const ALL_SECTIONS: Tab[] = (
     "inventory-log",
     "stock-alerts",
     "loyalty",
+    "gift-cards",
     "razorpay",
     "razorpay-logs",
     "whatsapp",
@@ -102,7 +106,7 @@ export const SETTINGS_SECTION_IDS: string[] = SETTINGS_SECTIONS.map(
 export const isSettingsSection = (id: string) =>
   SETTINGS_SECTION_IDS.includes(id);
 
-export type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean; hasJewellery?: boolean; loyaltyFeatureEnabled?: boolean };
+export type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean; hasJewellery?: boolean; loyaltyFeatureEnabled?: boolean; giftCardFeatureEnabled?: boolean };
 
 /** Temple sites also get Temple schedule, Festivals and Community programmes; institute sites Courses and Workshops;
  * jewellery sites Collections and Portfolio. */
@@ -111,6 +115,7 @@ export function sectionShown(id: string, site: SiteKind) {
   if (id.startsWith("institute-")) return Boolean(site.hasInstitute);
   if (id.startsWith("jewellery-")) return Boolean(site.hasJewellery);
   if (id === "loyalty") return Boolean(site.loyaltyFeatureEnabled);
+  if (id === "gift-cards") return Boolean(site.giftCardFeatureEnabled);
   return true;
 }
 

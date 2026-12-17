@@ -83,6 +83,8 @@ export type WebsiteSummary = {
   newsletterFeatureEnabled: boolean;
   /** The company may run loyalty points on its shops (Super Admin switch). */
   loyaltyFeatureEnabled: boolean;
+  /** The company may sell gift cards on its shops (Super Admin switch). */
+  giftCardFeatureEnabled: boolean;
   /** Made from a temple template: shows the Temple schedule tab. */
   hasTempleSchedule: boolean;
   /** Institute templates: Shop shows Courses and Workshops. */

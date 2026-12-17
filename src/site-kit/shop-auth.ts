@@ -1,4 +1,5 @@
 import { SHOP_DELIVERY_JS } from "./shop-delivery-script.ts";
+import { SHOP_GIFT_CARD_JS } from "./shop-gift-card-script.ts";
 import { SHOP_LOYALTY_JS } from "./shop-loyalty-script.ts";
 import { SHOP_ADDRESS_MAP_JS } from "./shop-address-map-script.ts";
 
@@ -1389,7 +1390,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
     });
   }
   function codOrderFrom(checkout){
-    return { id:checkout.orderId, number:checkout.orderNumber, totalPaise:checkout.amountPaise, trackUrl:checkout.trackUrl, trackToken:checkout.trackToken, cashOnDelivery:true, deliverySlotLabel:checkout.deliverySlotLabel };
+    return { id:checkout.orderId, number:checkout.orderNumber, totalPaise:checkout.amountPaise, trackUrl:checkout.trackUrl, trackToken:checkout.trackToken, cashOnDelivery:checkout.paymentMethod==="cod", deliverySlotLabel:checkout.deliverySlotLabel };
   }
   function preferredPanel(root){
     try{
@@ -1429,6 +1430,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
 ${ORDER_TIMELINE_JS}
 ${SHOP_DELIVERY_JS}
 ${SHOP_LOYALTY_JS}
+${SHOP_GIFT_CARD_JS}
 ${SHOP_ADDRESS_MAP_JS}
     function themeModal(modal, fromRoot){
       var site=(fromRoot&&fromRoot.closest&&fromRoot.closest(".wb-site"))||document.querySelector(".wb-site");
@@ -1722,6 +1724,7 @@ ${SHOP_ADDRESS_MAP_JS}
       });
     }
     root.addEventListener("wb:cart-refresh", function(){ refreshAccount(); });
+    wbGiftCardInit(root, base, openRazorpay);
     function removeQtyModal(){
       var modal=document.querySelector("body > [data-wb-cart-remove-modal]");
       if(modal) return modal;
@@ -1936,7 +1939,7 @@ ${SHOP_ADDRESS_MAP_JS}
             amount: checkout.amountPaise,
             currency: checkout.currency,
             name: checkout.businessName,
-            description: "Order #"+String(checkout.orderNumber||""),
+            description: checkout.description||("Order #"+String(checkout.orderNumber||"")),
             prefill: checkout.prefill||{},
             theme: { color: "#4f46e5" },
             handler: function(response){
@@ -2030,6 +2033,7 @@ ${SHOP_ADDRESS_MAP_JS}
       var couponCode=readCouponCode(root);
       if(couponCode) payload.couponCode=couponCode;
       if(wbLoyaltyUsing(root)) payload.usePoints=true;
+      if(wbGiftCardCode(root)) payload.giftCardCode=wbGiftCardCode(root);
       if(choices.paymentMethod) payload.paymentMethod=choices.paymentMethod;
       if(choices.deliverySlot) payload.deliverySlot=choices.deliverySlot;
       request(base, "/checkout", "POST", payload).then(function(result){
@@ -2041,12 +2045,14 @@ ${SHOP_ADDRESS_MAP_JS}
           return;
         }
         var checkout=(result.json&&result.json.checkout)||{};
-        if(checkout.paymentMethod==="cod"){
+        if(checkout.giftCardPaise) root.__wbGift=null;
+        if(checkout.paymentMethod==="cod"||checkout.paidByGiftCard){
           setPayBusy(false);
           root.removeAttribute("data-wb-paying");
-          payMessage("Order placed. Pay in cash when it arrives.", true);
+          payMessage(checkout.paidByGiftCard?"Order placed. Your gift card paid for it.":"Order placed. Pay in cash when it arrives.", true);
           loadCheckoutOptions(root, base, true);
           try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ ordered:true } })); }catch(_e){}
+          wbGiftLoad(root);
           return refreshAccount().then(function(){
             showSuccessModal(root, base, codOrderFrom(checkout));
           });
@@ -2396,6 +2402,7 @@ ${SHOP_ADDRESS_MAP_JS}
     root.setAttribute("data-wb-account-bound","1");
     root.setAttribute("data-wb-guest-session","1");
     var base=apiBase()+"/shop/"+websiteId+"/auth";
+    root.__wbGiftAuthBase=base;
     loadCheckoutOptions(root, base);
     // Guests open the same order detail + tracking popup as members, through the order's tracking token.
     var guestOrderCfg={
@@ -2414,7 +2421,16 @@ ${SHOP_ADDRESS_MAP_JS}
     setText(root, "email", "Checkout without an account");
     setText(root, "initials", "G");
     setText(root, "memberSince", "—");
-    root.querySelectorAll("[data-wb-account-logout]").forEach(function(btn){ btn.hidden=true; });
+    root.querySelectorAll("[data-wb-account-logout]").forEach(function(btn){
+      btn.hidden=true;
+      // Guests still need a way to sign in: put a Log in link where Log out sits.
+      if(btn.parentNode && !btn.parentNode.querySelector("[data-wb-account-guest-login]")){
+        var signIn=el("a", "wb-acct-logout", "Log in");
+        signIn.setAttribute("data-wb-account-guest-login", "");
+        signIn.setAttribute("data-wb-account-login", "");
+        btn.parentNode.insertBefore(signIn, btn);
+      }
+    });
     root.querySelectorAll("[data-wb-account-login]").forEach(function(link){
       if(link.tagName==="A") link.setAttribute("href", siteHref(loginHref));
     });
@@ -2702,6 +2718,7 @@ ${SHOP_ADDRESS_MAP_JS}
         return;
       }
       if(guestChoices.paymentMethod) payload.paymentMethod=guestChoices.paymentMethod;
+      if(wbGiftCardCode(root)) payload.giftCardCode=wbGiftCardCode(root);
       if(guestChoices.deliverySlot) payload.deliverySlot=guestChoices.deliverySlot;
       root.setAttribute("data-wb-paying","1");
       setPayBusy(true);
@@ -2715,10 +2732,11 @@ ${SHOP_ADDRESS_MAP_JS}
         }
         var checkout=(result.json&&result.json.checkout)||{};
         var trackUrl=checkout.trackUrl||"";
-        if(checkout.paymentMethod==="cod"){
+        if(checkout.giftCardPaise) root.__wbGift=null;
+        if(checkout.paymentMethod==="cod"||checkout.paidByGiftCard){
           setPayBusy(false);
           root.removeAttribute("data-wb-paying");
-          payMessage("Order placed. Pay in cash when it arrives.", true);
+          payMessage(checkout.paidByGiftCard?"Order placed. Your gift card paid for it.":"Order placed. Pay in cash when it arrives.", true);
           loadCheckoutOptions(root, base, true);
           try{ document.dispatchEvent(new CustomEvent("wb:cart-changed", { detail:{ ordered:true } })); }catch(_e){}
           return refreshGuestCart().then(function(){
@@ -2791,7 +2809,7 @@ ${SHOP_ADDRESS_MAP_JS}
             amount: checkout.amountPaise,
             currency: checkout.currency||"INR",
             name: checkout.businessName||"Shop",
-            description: "Order #"+String(checkout.orderNumber||""),
+            description: checkout.description||("Order #"+String(checkout.orderNumber||"")),
             order_id: checkout.razorpayOrderId,
             prefill: checkout.prefill||{},
             handler: function(response){

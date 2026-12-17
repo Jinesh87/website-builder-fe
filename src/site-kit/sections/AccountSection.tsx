@@ -2019,6 +2019,10 @@ function MemberView({ data, variant, account, websiteId, interactive, logoutRedi
           )}
         </button>
       ))}
+      {/* Shown by the live script when the shop sells gift cards (shop-gift-card-script.ts). */}
+      <button type="button" role="tab" className="wb-acct-tab" aria-selected={false} data-wb-account-tab="giftcards" hidden>
+        <span>Gift cards</span>
+      </button>
     </nav>
   );
 
@@ -2093,7 +2097,19 @@ function MemberView({ data, variant, account, websiteId, interactive, logoutRedi
       <h3 className="wb-acct-panel-title">{labelOf(data, panel)}</h3>
       {panelBody(panel)}
     </section>
-  ));
+  )).concat(
+    <section
+      key="giftcards"
+      className="wb-acct-panel wb-acct-panel-giftcards"
+      data-wb-account-panel="giftcards"
+      data-wb-giftcards-panel=""
+      hidden
+      aria-label="Gift cards"
+    >
+      <h3 className="wb-acct-panel-title">Gift cards</h3>
+      <div data-wb-giftcards-body="" />
+    </section>,
+  );
 
   const titles = (heading || subheading) && (
     <div className="wb-acct-heading">

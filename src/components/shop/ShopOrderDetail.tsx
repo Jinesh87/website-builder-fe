@@ -333,14 +333,14 @@ export default function ShopOrderDetail({
             </div>
             <div>
               <dt className="text-xs font-medium text-ink-muted">Total</dt>
-              {(order.discountPaise ?? 0) > 0 || order.pointsDiscountPaise > 0 || order.deliveryPaise > 0 ? (
+              {(order.discountPaise ?? 0) > 0 || order.pointsDiscountPaise > 0 || order.giftCardPaise > 0 || order.deliveryPaise > 0 ? (
                 <div className="mt-0.5 space-y-1 text-sm">
                   <div className="flex justify-between gap-4 text-ink-muted">
                     <span>Subtotal</span>
                     <span className="tabular-nums">
                       {formatInr(
                         order.listAmountPaise ??
-                          order.totalPaise - order.deliveryPaise + (order.discountPaise ?? 0) + order.pointsDiscountPaise,
+                          order.totalPaise + order.giftCardPaise - order.deliveryPaise + (order.discountPaise ?? 0) + order.pointsDiscountPaise,
                       )}
                     </span>
                   </div>
@@ -360,6 +360,12 @@ export default function ShopOrderDetail({
                     <div className="flex justify-between gap-4 text-ink-muted">
                       <span>{order.deliveryLabel || "Delivery"}</span>
                       <span className="tabular-nums">{formatInr(order.deliveryPaise)}</span>
+                    </div>
+                  )}
+                  {order.giftCardPaise > 0 && (
+                    <div className="flex justify-between gap-4 text-emerald-700">
+                      <span>Gift card{order.giftCardCode ? ` ${order.giftCardCode}` : ""}</span>
+                      <span className="tabular-nums">−{formatInr(order.giftCardPaise)}</span>
                     </div>
                   )}
                   <div className="flex justify-between gap-4 font-semibold text-ink">

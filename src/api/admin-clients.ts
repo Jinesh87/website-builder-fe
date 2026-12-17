@@ -34,6 +34,7 @@ export type Client = {
   newsletterFeatureEnabled: boolean;
   supportTicketsFeatureEnabled: boolean;
   loyaltyFeatureEnabled: boolean;
+  giftCardFeatureEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   owner: ClientOwner | null;
@@ -111,6 +112,11 @@ export const adminClientsApi = {
 
   setLanguagesFeature: (id: string, languagesFeatureEnabled: boolean) =>
     request<ClientResponse>(`${BASE}/${id}/languages`, { method: "PATCH", body: { languagesFeatureEnabled } }).then(
+      (data) => data.client,
+    ),
+
+  setGiftCardFeature: (id: string, giftCardFeatureEnabled: boolean) =>
+    request<ClientResponse>(`${BASE}/${id}/gift-cards`, { method: "PATCH", body: { giftCardFeatureEnabled } }).then(
       (data) => data.client,
     ),
 

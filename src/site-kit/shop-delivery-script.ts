@@ -205,7 +205,10 @@ export const SHOP_DELIVERY_JS = `
     var note=wbDeliveryRow(root, "data-wb-account-cart-delivery-note", "wb-acct-cart-delivery-note");
     var pay=wbDeliveryRow(root, "data-wb-account-cart-pay-total", "wb-acct-cart-total is-pay-total");
     [row, note, pay].forEach(function(node){ if(node) node.toggleAttribute("hidden", !shown); });
-    if(!shown) return quote;
+    if(!shown){
+      if(typeof wbGiftCardRefresh==="function") wbGiftCardRefresh(root, shown?quote:null);
+      return quote;
+    }
     if(row){
       row.children[0].textContent=quote.label;
       row.children[1].textContent=quote.blocked?"Not available":quote.pending?(address?"…":"Depends on address"):quote.fee>0?wbDeliveryMoney(quote.fee):"Free";
@@ -228,6 +231,8 @@ export const SHOP_DELIVERY_JS = `
       var pointsOff=typeof wbPointsOff==="function"?wbPointsOff(root):0;
       pay.children[1].textContent=wbDeliveryMoney(Math.max(0, Math.round(Number(goodsPaise)||0)-pointsOff)+quote.fee);
     }
+    // A gift card pays last, delivery included, so it overwrites the total just shown.
+    if(typeof wbGiftCardRefresh==="function") wbGiftCardRefresh(root, quote);
     return quote;
   }
   /** Shows the delivery line again with the last cart totals, after the picked address changes. */
@@ -244,6 +249,7 @@ export const SHOP_DELIVERY_JS = `
     if(Number(order.discountPaise)>0) lines.push({ label:"Coupon"+(order.couponCode?" "+order.couponCode:""), amount:"−"+wbDeliveryMoney(order.discountPaise) });
     if(Number(order.pointsDiscountPaise)>0) lines.push({ label:"Points ("+Number(order.pointsUsed||0).toLocaleString("en-IN")+")", amount:"−"+wbDeliveryMoney(order.pointsDiscountPaise) });
     if(Number(order.deliveryPaise)>0) lines.push({ label:order.deliveryLabel||"Delivery", amount:wbDeliveryMoney(order.deliveryPaise) });
+    if(Number(order.giftCardPaise)>0) lines.push({ label:"Gift card"+(order.giftCardCode?" "+String(order.giftCardCode).slice(-4):""), amount:"−"+wbDeliveryMoney(order.giftCardPaise) });
     return lines;
   }
 `;

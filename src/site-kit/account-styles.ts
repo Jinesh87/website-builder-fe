@@ -65,6 +65,7 @@ export const ACCOUNT_CSS = `
   font: inherit; font-weight: 600; font-size: 0.88rem; padding: 0.55rem 0.95rem; border-radius: var(--wb-acct-field-r); cursor: pointer;
 }
 .wb-acct-logout:hover { background: var(--wb-acct-soft); }
+a.wb-acct-logout { display: inline-block; text-align: center; text-decoration: none; }
 
 .wb-acct-panel { display: grid; gap: 16px; }
 .wb-acct-panel-title { margin: 0; font-family: var(--wb-font-heading); font-size: 1.15rem; letter-spacing: -0.01em; }

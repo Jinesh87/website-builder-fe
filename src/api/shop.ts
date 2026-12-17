@@ -385,6 +385,9 @@ export type ShopOrder = {
   pointsUsed: number;
   pointsDiscountPaise: number;
   pointsEarned: number;
+  /** Gift card that paid part of the order (already taken off totalPaise). */
+  giftCardCode: string | null;
+  giftCardPaise: number;
   /** Delivery charge inside totalPaise (0 = free or none). */
   deliveryPaise: number;
   deliveryLabel: string | null;

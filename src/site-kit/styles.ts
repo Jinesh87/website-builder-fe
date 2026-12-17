@@ -19,6 +19,7 @@ import { HERO_SIZING_CSS } from "./hero-sizing.ts";
 import { SHOP_CSS } from "./shop-styles.ts";
 import { PRODUCT_ASK_CSS } from "./product-ask.ts";
 import { SHOP_LOYALTY_CSS } from "./shop-loyalty-script.ts";
+import { SHOP_GIFT_CARD_CSS } from "./shop-gift-card-script.ts";
 import { PRODUCT_DELIVERY_CSS } from "./product-delivery-note.tsx";
 import { PRODUCT_DETAIL_MORE_CSS } from "./sections/product-detail-more-layouts.tsx";
 import { VINTAGE_CSS } from "./vintage-styles.ts";
@@ -10275,6 +10276,7 @@ ${HERO_SIZING_CSS}
 ${SHOP_CSS}
 ${PRODUCT_ASK_CSS}
 ${SHOP_LOYALTY_CSS}
+${SHOP_GIFT_CARD_CSS}
 ${PRODUCT_DELIVERY_CSS}
 ${PRODUCT_DETAIL_MORE_CSS}
 ${ACCOUNT_CSS}
