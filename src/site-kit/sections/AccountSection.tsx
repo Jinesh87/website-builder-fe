@@ -1104,7 +1104,9 @@ function CartPanel({
               </span>
               {item.outOfStock ? <span className="wb-acct-row-stock is-out">Out of stock</span> : null}
             </div>
-            <strong className="wb-acct-row-amount">{formatInr(item.pricePaise * item.quantity)}</strong>
+            <strong className="wb-acct-row-amount">
+              {item.listPricePaise ? <s className="wb-price-was">{formatInr(item.listPricePaise * item.quantity)}</s> : null} {formatInr(item.pricePaise * item.quantity)}
+            </strong>
             <button
               type="button"
               className="wb-acct-cart-remove"
@@ -1378,7 +1380,10 @@ function WishlistPanel({
                 {[item.variantName, item.categoryName].filter(Boolean).join(" · ") || "Product"}
               </span>
             </div>
-            <strong className="wb-acct-row-amount">{item.priceOnRequest ? "Price on request" : formatInr(item.pricePaise)}</strong>
+            <strong className="wb-acct-row-amount">
+              {item.listPricePaise && !item.priceOnRequest ? <s className="wb-price-was">{formatInr(item.listPricePaise)}</s> : null}{" "}
+              {item.priceOnRequest ? "Price on request" : formatInr(item.pricePaise)}
+            </strong>
             <div className="wb-acct-address-actions">
               <button
                 type="button"

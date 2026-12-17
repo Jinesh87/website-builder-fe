@@ -14,6 +14,7 @@ export type ShopSection =
   | "loyalty"
   | "gift-cards"
   | "coupons"
+  | "offers"
   | "delivery"
   | "razorpay"
   | "razorpay-logs"
@@ -46,6 +47,7 @@ export const MAIN_SECTIONS: Tab[] = [
   { id: "orders", label: "Orders" },
   { id: "returns", label: "Returns" },
   { id: "coupons", label: "Coupons" },
+  { id: "offers", label: "Offers" },
   { id: "delivery", label: "Delivery" },
   { id: "inventory", label: "Inventory" },
   { id: "inventory-log", label: "Inventory log" },
@@ -86,6 +88,7 @@ export const ALL_SECTIONS: Tab[] = (
     "orders",
     "returns",
     "coupons",
+    "offers",
     "delivery",
     "invoice-template",
     "order-emails",

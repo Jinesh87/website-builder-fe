@@ -1902,6 +1902,8 @@ export type ShopCatalogVariant = {
   id: string;
   name: string;
   pricePaise: number;
+  /** The price before an offer discount; only while the product is on sale (shown struck through). */
+  listPricePaise?: number;
   quantity: number;
   images: ShopCatalogImage[];
   options: { name: string; value: string; list?: boolean }[];
@@ -1931,6 +1933,8 @@ export type ShopCatalogProduct = {
   priceRequest?: { label: string };
   /** Daily slot stock refills every day: no "Notify me when it's back". */
   noStockAlerts?: boolean;
+  /** A live offer discounting this product (Offers page), e.g. 20% off until Sunday. */
+  sale?: { label: string; percent: number; endsAt: string };
 };
 
 /** Real shop catalogue. `live` means empty is "no products", not "show samples". */

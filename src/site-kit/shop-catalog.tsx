@@ -106,6 +106,7 @@ export const SHOP_DETAIL_SCRIPT = `(function(){
     var variants=[];
     try{ variants=JSON.parse(node.textContent); }catch(e){ return; }
     var priceEl=root.querySelector("[data-wb-price]");
+    var saleEl=root.querySelector("[data-wb-sale]"), wasEl=root.querySelector("[data-wb-was]");
     var stockEl=root.querySelector(".wb-product-stock[data-wb-stock]");
     var hero=root.querySelector("[data-wb-hero]");
     var thumbs=root.querySelector("[data-wb-thumbs]");
@@ -205,6 +206,7 @@ export const SHOP_DETAIL_SCRIPT = `(function(){
     }
     function apply(variant){
       if(priceEl) priceEl.textContent=variant.price;
+      if(saleEl){ saleEl.hidden=!variant.was; if(wasEl) wasEl.textContent=variant.was||""; }
       if(stockEl){
         stockEl.textContent=variant.stock;
         stockEl.classList.toggle("is-out", !!variant.out);

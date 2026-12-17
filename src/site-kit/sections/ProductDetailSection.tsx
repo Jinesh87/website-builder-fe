@@ -220,6 +220,7 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
           name: variant.name || "",
           price: shownPrice(product, variant.pricePaise),
           pricePaise: variant.pricePaise,
+          was: variant.listPricePaise && variant.listPricePaise > variant.pricePaise ? formatInr(variant.listPricePaise) : "",
           stock: variant.quantity <= 0 ? "Out of stock" : product.hideStockCount ? "In stock" : `${variant.quantity} in stock`,
           stockQty: variant.quantity,
           out: variant.quantity <= 0,
@@ -317,6 +318,12 @@ export default function ProductDetailSection({ section }: { section: SectionOf<"
     const priceMeta = (
       <div className="wb-product-buy-meta">
         <p className={`wb-product-price${product.priceRequest ? " is-on-request" : ""}`} data-wb-price="">{shownPrice(product, selected.pricePaise)}</p>
+        {product.sale && !product.priceRequest ? (
+          <p className="wb-product-sale" data-wb-sale="" hidden={!(selected.listPricePaise && selected.listPricePaise > selected.pricePaise)}>
+            <s className="wb-price-was" data-wb-was="">{selected.listPricePaise ? formatInr(selected.listPricePaise) : ""}</s>
+            <span className="wb-sale-tag">{product.sale.percent}% off</span>
+          </p>
+        ) : null}
         {showStock && (
           <p className={`wb-product-stock${selected.quantity > 0 ? "" : " is-out"}`} data-wb-stock="">
             {selected.quantity <= 0 ? "Out of stock" : product.hideStockCount ? "In stock" : `${selected.quantity} in stock`}
