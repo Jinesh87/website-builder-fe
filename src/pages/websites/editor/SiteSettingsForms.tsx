@@ -406,6 +406,7 @@ export function HeaderForm({
         DESIGNS_WITH_CURTAIN.includes(design) ||
         design === "split-stacked" ||
         design === "boutique" ||
+        design === "logo-left" ||
         design === "mega-menu-grid") && (
         <FormGroup title="Design content">
           {DESIGNS_WITH_STATUS_COLOR.includes(design) && (
@@ -437,6 +438,14 @@ export function HeaderForm({
                 placeholder="Search docs, products..."
               />
             </>
+          )}
+
+          {design === "logo-left" && (
+            <CheckboxField
+              label="Account link (shop customers sign in, see orders and points)"
+              checked={header.showAccount === true}
+              onChange={(showAccount) => onChange({ ...header, showAccount })}
+            />
           )}
 
           {design === "boutique" && (

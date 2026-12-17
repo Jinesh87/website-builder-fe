@@ -17,6 +17,7 @@ import { accountPanelHref } from "../shop-auth.ts";
 import { useShopCatalog } from "../shop-catalog.tsx";
 import type { BrandDisplayMode, HeaderData, HeaderMenuItem, ImageRef, LinkRef, SectionSettings } from "../types.ts";
 import { chromeStyle } from "./chrome.ts";
+import { HeaderAccountLink } from "./HeaderAccountLink.tsx";
 import { ContactHeader, DrawerContact, isContactHeaderDesign } from "./ContactHeader.tsx";
 
 function normalizeSitePath(href: string | undefined): string {
@@ -968,6 +969,7 @@ export default function SiteHeader({
             </nav>
           )}
           <div className="wb-header-actions">
+            <HeaderAccountLink header={header} />
             <ActionButtons header={header} />
             {mobileToggle}
           </div>

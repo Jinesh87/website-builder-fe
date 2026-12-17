@@ -3,6 +3,7 @@ import { SHOP_ADDRESS_MAP_CSS } from "./shop-address-map-script.ts";
 import { ACCOUNT_POPUP_CSS } from "./account-popup-styles.ts";
 import { AUTH_CSS } from "./auth-styles.ts";
 import { BOUTIQUE_CSS } from "./boutique-styles.ts";
+import { HEADER_ACCOUNT_CSS } from "./layout/HeaderAccountLink.tsx";
 import { BLOG_CSS } from "./blog-styles.ts";
 import { BLOG_INSET_CSS } from "./blog-inset-styles.ts";
 import { PREMIUM_HEADER_CSS } from "./header-styles.ts";
@@ -10281,6 +10282,7 @@ ${SHOP_ADDRESS_MAP_CSS}
 ${ACCOUNT_POPUP_CSS}
 ${VINTAGE_CSS}
 ${BOUTIQUE_CSS}
+${HEADER_ACCOUNT_CSS}
 ${RICH_TEXT_CSS}
 .wb-device-scroll {
   scrollbar-width: none !important;
