@@ -7,9 +7,11 @@ import siteRuntimeJs from "../features/site-export/static-runtime.js?raw";
 import importedMenuJs from "../features/site-export/imported-menu-runtime.js?raw";
 import importedUiJs from "../features/site-export/imported-ui-runtime.js?raw";
 import contactGuardJs from "../features/site-export/contact-guard-runtime.js?raw";
+import enquiryFilesJs from "../features/site-export/enquiry-files-runtime.js?raw";
 import newsletterJs from "../features/site-export/newsletter-runtime.js?raw";
 import productAskJs from "../features/site-export/product-ask-runtime.js?raw";
 import loyaltyJs from "../features/site-export/loyalty-runtime.js?raw";
+import quoteBasketJs from "../features/site-export/quote-basket-runtime.js?raw";
 import chatVoiceJs from "../features/chat-widget/chat-voice.js?raw";
 import chatWidgetJsOnly from "../features/chat-widget/chat-widget.js?raw";
 
@@ -17,7 +19,8 @@ import chatWidgetJsOnly from "../features/chat-widget/chat-widget.js?raw";
 const chatWidgetJs = `${chatVoiceJs}\n${chatWidgetJsOnly}`;
 
 // The newsletter script goes before the site runtime: it handles its forms first (see newsletter-runtime.js).
-const runtimeJs = `${importedMenuJs}\n${importedUiJs}\n${contactGuardJs}\n${newsletterJs}\n${productAskJs}\n${loyaltyJs}\n${siteRuntimeJs}`;
+// The quote basket goes before product-ask: on sites with a basket it takes the price-on-request buttons.
+const runtimeJs = `${importedMenuJs}\n${importedUiJs}\n${contactGuardJs}\n${enquiryFilesJs}\n${newsletterJs}\n${quoteBasketJs}\n${productAskJs}\n${loyaltyJs}\n${siteRuntimeJs}`;
 import type { WebsitePage } from "../api/websites.ts";
 
 export type RenderedPage = {

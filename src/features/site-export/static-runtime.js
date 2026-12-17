@@ -276,11 +276,27 @@
 
   async function submitContact(form, url) {
     const button = form.querySelector('[type="submit"]');
+    // Attached files (enquiry-files-runtime.js) are checked first, then sent once the enquiry is saved.
+    const files = window.wbEnquiryFiles;
+    const fileProblem = files ? files.check(form) : null;
+    if (fileProblem) {
+      formStatus(form, fileProblem, false);
+      return;
+    }
     if (button) button.disabled = true;
     try {
       const result = await postContact(url, contactPayload(form));
+      let message = result.message || "Thank you! Your message has been received.";
+      if (files && result.uploadPass) {
+        formStatus(form, "Sending your files…", true);
+        try {
+          await files.send(url, result.uploadPass, form);
+        } catch (error) {
+          message += " Your files could not be sent (" + (error instanceof Error ? error.message : "error") + "). Please share them on WhatsApp or by email.";
+        }
+      }
       form.reset();
-      formStatus(form, result.message || "Thank you! Your message has been received.", true);
+      formStatus(form, message, true);
       // Lets the page move on, e.g. to the application fee after an admission form (imported-ui-runtime.js).
       form.dispatchEvent(new CustomEvent("wb:form-sent", { bubbles: true }));
     } catch (error) {

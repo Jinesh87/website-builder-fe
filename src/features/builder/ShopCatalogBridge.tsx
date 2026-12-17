@@ -64,7 +64,7 @@ function toCatalogProduct(
         options: variantOptions(product, variant.name),
       };
     }),
-    ...(onRequest ? { priceRequest: { label: shop.shopPriceRequestLabel === "enquire" ? "Enquire now" : "Request a price" } } : {}),
+    ...(onRequest ? { priceRequest: { label: askLabel(shop.shopPriceRequestLabel) } } : {}),
   };
 }
 
@@ -79,7 +79,13 @@ type ShopWebsite = {
   shopPriceIncludesGst?: boolean;
   shopPriceRequest?: boolean;
   shopPriceRequestLabel?: string;
+  shopCartEnabled?: boolean;
+  shopQuoteBasket?: boolean;
 };
+
+/** Words on ask buttons for the shop's label setting. */
+const askLabel = (label: string | undefined) =>
+  label === "enquire" ? "Enquire now" : label === "quote" ? "Request a quote" : "Request a price";
 
 /** Loads a website’s shop catalogue for editor canvas and draft preview. */
 export function WebsiteShopCatalogProvider({
@@ -174,6 +180,8 @@ export function WebsiteShopCatalogProvider({
           accountHref: "/account",
           cancelUntilStatus: website.shopCancelUntilStatus,
           returnGuidelines: website.shopReturnGuidelines ?? [],
+          ...(website.shopCartEnabled === false ? { cartOff: { label: askLabel(website.shopPriceRequestLabel) } } : {}),
+          ...(website.shopQuoteBasket ? { quoteBasket: true } : {}),
           coupons: detailCoupons,
           delivery,
           products,

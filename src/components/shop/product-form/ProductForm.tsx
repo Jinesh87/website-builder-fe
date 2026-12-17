@@ -11,6 +11,7 @@ import TextAreaInput from "../../ui/TextAreaInput.tsx";
 import TextInput from "../../ui/TextInput.tsx";
 import ImageStrip, { type PhotoUpload } from "./ImageStrip.tsx";
 import DetailsTable from "./DetailsTable.tsx";
+import ProductSpecsFields from "./ProductSpecsFields.tsx";
 import ProductSettings from "./ProductSettings.tsx";
 import ProductSeoPanel from "./ProductSeoPanel.tsx";
 import VariantGroupEditor from "./VariantGroupEditor.tsx";
@@ -45,6 +46,7 @@ export default function ProductForm({
   showDiet = false,
   showBirthStar = false,
   showDetails = false,
+  showSpecs = false,
   draft,
   onChange,
   onClose,
@@ -65,6 +67,8 @@ export default function ProductForm({
   showBirthStar?: boolean;
   /** Jewellery details table (Jewellery Brand template). */
   showDetails?: boolean;
+  /** Technical specifications and Applications (Material Depot template). */
+  showSpecs?: boolean;
   draft: ProductDraft;
   onChange: (draft: ProductDraft) => void;
   onClose: () => void;
@@ -214,7 +218,8 @@ export default function ProductForm({
               onChange={(value) => patch({ categoryId: value === NO_CATEGORY ? "" : value })}
               options={[{ value: NO_CATEGORY, label: "No category" }, ...categories.map((category) => ({ value: category.id, label: category.name }))]}
             />
-            {showDiet && (
+            {/* A product that already has a mark keeps the field, so it can be cleared. */}
+            {(showDiet || Boolean(draft.diet)) && (
             <SelectInput
               label="Food type (optional)"
               value={draft.diet || "none"}
@@ -237,6 +242,11 @@ export default function ProductForm({
             {showDetails && (
               <div className="sm:col-span-2">
                 <DetailsTable value={draft.details} onChange={(details) => patch({ details })} />
+              </div>
+            )}
+            {showSpecs && !showDetails && (
+              <div className="sm:col-span-2">
+                <ProductSpecsFields value={draft.details} onChange={(details) => patch({ details })} />
               </div>
             )}
           </div>

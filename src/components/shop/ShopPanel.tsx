@@ -22,6 +22,7 @@ import CategoryRow from "./CategoryRow.tsx";
 import CategoryGroupsBar from "./CategoryGroupsBar.tsx";
 import DeliverySettingsCard from "./DeliverySettingsCard.tsx";
 import StockCountCard from "./StockCountCard.tsx";
+import SellingModeCard from "./SellingModeCard.tsx";
 import PriceRequestCard from "./PriceRequestCard.tsx";
 import StockAlertsPanel from "./StockAlertsPanel.tsx";
 import ShopLoyaltyPanel from "./loyalty/ShopLoyaltyPanel.tsx";
@@ -293,6 +294,8 @@ export default function ShopPanel({
 
           {website.shopEnabled && website.shopDeliveryOptions && website.shopDeliveryPicker && <DeliveryAreasCard website={website} onChange={onChange} />}
 
+          {website.shopEnabled && <SellingModeCard website={website} onChange={onChange} />}
+
           {website.shopEnabled && <StockCountCard website={website} onChange={onChange} />}
 
           {website.shopEnabled && <PriceRequestCard website={website} onChange={onChange} />}
@@ -561,7 +564,10 @@ export default function ShopPanel({
           shopPriceRequest={website.shopPriceRequest === true}
           templateExtras={website.shopDeliveryOptions === true}
           templeGroups={website.hasTempleSchedule}
+          // Veg / non-veg marks: food shops with a delivery picker (ARA Shops).
+          foodMarks={website.shopDeliveryPicker === true}
           jewelleryDetails={website.hasJewellery === true}
+          productSpecs={website.hasProductSpecs === true}
         />
       )}
     </div>
@@ -578,7 +584,9 @@ function ShopCatalog({
   shopPriceRequest,
   templateExtras,
   templeGroups,
+  foodMarks,
   jewelleryDetails,
+  productSpecs,
 }: {
   websiteId: string;
   clientId: string;
@@ -592,8 +600,11 @@ function ShopCatalog({
   templateExtras: boolean;
   /** Temple Connect: the three fixed groups (Poojas & Seva / Temple store / Donations) that feed its pages. */
   templeGroups: boolean;
+  foodMarks: boolean;
   /** Jewellery Brand: the product form has the jewellery details table. */
   jewelleryDetails: boolean;
+  /** Material Depot: the product form has Technical specifications and Applications. */
+  productSpecs: boolean;
 }) {
   const [categories, setCategories] = useState<ShopCategory[] | null>(null);
   const [products, setProducts] = useState<ShopProduct[] | null>(null);
@@ -953,9 +964,10 @@ function ShopCatalog({
             shopGstPercent={shopGstPercent}
             shopPriceIncludesGst={shopPriceIncludesGst}
             shopPriceRequest={shopPriceRequest}
-            showDiet={templateExtras && !templeGroups}
+            showDiet={foodMarks && !templeGroups}
             showBirthStar={templeGroups}
             showDetails={jewelleryDetails}
+            showSpecs={productSpecs}
             draft={draft}
             onChange={setDraft}
             onClose={() => setDraft(null)}

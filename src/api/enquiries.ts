@@ -1,4 +1,4 @@
-import { request } from "./http.ts";
+import { request, requestBlob } from "./http.ts";
 
 export type EnquiryStatus = "NEW" | "IN_PROGRESS" | "RESOLVED" | "SPAM";
 export type EnquiryEmailStatus = "PENDING" | "SENT" | "FAILED" | "SKIPPED";
@@ -32,10 +32,15 @@ export type EnquiryActivity = {
   createdAt: string;
 };
 
+/** A file the visitor sent with a website form; `label` is the form field, e.g. "Bill of Quantities (BOQ)". */
+export type EnquiryAttachment = { id: string; label: string; fileName: string; mimeType: string; sizeBytes: number };
+
 export type EnquiryDetail = {
   enquiry: Enquiry;
   /** Newest first. */
   activity: EnquiryActivity[];
+  /** Website enquiries only. */
+  attachments?: EnquiryAttachment[];
 };
 
 export type EnquiryListParams = {
@@ -80,6 +85,9 @@ export function enquiriesApi(base: string) {
     summary: () => request<{ newCount: number }>(`${base}/summary`),
 
     get: (id: string) => request<EnquiryDetail>(`${base}/${id}`),
+
+    /** An attached file (website enquiries). */
+    file: (id: string, fileId: string) => requestBlob(`${base}/${id}/files/${fileId}`),
 
     update: (id: string, changes: EnquiryUpdate) =>
       request<EnquiryResponse>(`${base}/${id}`, { method: "PATCH", body: changes }).then((data) => data.enquiry),
