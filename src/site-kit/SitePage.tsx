@@ -155,6 +155,9 @@ export function SiteFrame({ theme, header, footer, children, shopWebsiteId, allo
           ? {
               "data-wb-shop-website": shopWebsiteId,
               ...(allowGuestCheckout ? { "data-wb-shop-guest": "1" } : {}),
+              // Shop → Settings switches: hide the cart everywhere / turn the quote basket on (shop-styles, quote-basket-runtime).
+              ...(catalog?.cartOff ? { "data-wb-shop-cart": "off" } : {}),
+              ...(catalog?.quoteBasket ? { "data-wb-quote-basket": "on" } : {}),
             }
           : {})}
       >

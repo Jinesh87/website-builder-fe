@@ -2227,7 +2227,9 @@ export default function AccountSection({ section }: { section: SectionOf<"accoun
   const appointments = APPOINTMENT_BOOKINGS_ENABLED && Boolean(catalog?.live && catalog.appointments);
   const data = appointments
     ? { ...section.data, showOrders: false, showCart: false, showWishlist: false, showAddresses: false }
-    : section.data;
+    : catalog?.cartOff
+      ? { ...section.data, showCart: false }
+      : section.data;
   const isStatic = useStaticRender();
   const websiteId = catalog?.live ? catalog.websiteId : undefined;
   const variant: AccountVariant = data.variant in TABBED ? data.variant : "sidebar-tabs";

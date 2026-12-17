@@ -3,7 +3,7 @@ import type { AiSuggestion } from "../features/builder/schema/editor-document.ts
 import { ApiError, request, requestNdjson } from "./http.ts";
 
 /** Words on the button that replaces Add to cart. */
-export type PriceRequestLabel = "request" | "enquire";
+export type PriceRequestLabel = "request" | "enquire" | "quote";
 
 export type AiGenerateInput = {
   prompt: string;
@@ -93,6 +93,8 @@ export type WebsiteSummary = {
   canSetUpInstitute?: boolean;
   /** Jewellery Brand template: Shop shows Collections and Portfolio. */
   hasJewellery?: boolean;
+  /** Material Depot template: the product form has Technical specifications and Applications. */
+  hasProductSpecs?: boolean;
   /** Guests can cart and checkout without creating an account. */
   shopAllowGuestCheckout: boolean;
   /** In-store POS till turned on for this shop. */
@@ -109,8 +111,12 @@ export type WebsiteSummary = {
   shopShowStockCount: boolean;
   /** Hide prices shop-wide and show a Request a price button instead of Add to cart (products can override). */
   shopPriceRequest?: boolean;
-  /** "request" = Request a price, "enquire" = Enquire now. */
+  /** "request" = Request a price, "enquire" = Enquire now, "quote" = Request a quote. */
   shopPriceRequestLabel?: PriceRequestLabel;
+  /** Shoppers can add to cart and pay; off = no cart on the site, products are asked about instead. */
+  shopCartEnabled?: boolean;
+  /** Quote products (every product while the cart is off) go into a quote basket sent as one enquiry. */
+  shopQuoteBasket?: boolean;
   /** Areas in the site's "Deliver to" picker. */
   shopDeliveryAreas?: ShopDeliveryArea[];
   /** Delivery slot setup; null when never set. */
@@ -322,6 +328,8 @@ export type UpdateWebsiteInput = {
   shopShowStockCount?: boolean;
   shopPriceRequest?: boolean;
   shopPriceRequestLabel?: PriceRequestLabel;
+  shopCartEnabled?: boolean;
+  shopQuoteBasket?: boolean;
   shopDeliverySlots?: ShopDeliverySlotsSetup | null;
   shopDeliveryAreas?: ShopDeliveryArea[];
 } & { [K in keyof WebsiteInfo]?: string | null };

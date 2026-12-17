@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { accountPanelHref, shopAuthApi, siteHref, type ShopAuthError } from "./shop-auth.ts";
 import { ASK_EDITOR_NOTE } from "./product-ask.ts";
 import { useStaticRender } from "./render-mode.tsx";
+import { useShopCatalog } from "./shop-catalog.tsx";
 import type { ShopCatalogProduct } from "./types.ts";
 
 type Props = {
@@ -63,6 +64,9 @@ export default function ShopCartActions({
   optionName = "",
 }: Props) {
   const stat = useStaticRender();
+  // Price on request, or the shop's cart is off: one ask button (Request a quote) in place of Cart / Buy.
+  const catalog = useShopCatalog();
+  const askLabel = product?.priceRequest?.label ?? (product && catalog?.cartOff ? catalog.cartOff.label : null);
   const [busy, setBusy] = useState<"add" | "buy" | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text?: string } | null>(null);
   const [showLoginPopup, setShowLoginPopup] = useState(false);
@@ -261,13 +265,19 @@ export default function ShopCartActions({
         )
       : null;
 
-  if (product?.priceRequest) {
+  if (askLabel) {
     return (
       <div ref={actionsRef} className={`wb-shop-actions${compact ? " is-compact" : ""}`}>
         <div className="wb-shop-action-row">
           <button type="button" className="wb-shop-btn is-buy is-ask" {...askAttrs("price")}>
-            {product.priceRequest.label}
+            {askLabel}
           </button>
+          {/* Quote basket on: the button above adds to the basket; this one adds it and opens the basket page. */}
+          {catalog?.quoteBasket && (
+            <button type="button" className="wb-shop-btn is-cart is-ask" data-wb-quote-go="" {...askAttrs("price")}>
+              Request quote
+            </button>
+          )}
         </div>
         <p className={`wb-shop-cart-msg${message ? ` is-${message.kind}` : ""}`} data-wb-cart-msg="" hidden={!message}>
           {message?.text}

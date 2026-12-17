@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, Spinner } from "@heroui/react";
 import { ArrowRightLeft, Check, Copy, Inbox, MailCheck, MailWarning, Reply, Send, StickyNote, Trash2 } from "lucide-react";
-import type { Enquiry, EnquiryActivity, EnquiryStatus } from "../../api/enquiries.ts";
+import type { Enquiry, EnquiryActivity, EnquiryAttachment, EnquiryStatus } from "../../api/enquiries.ts";
+import EnquiryFiles from "./EnquiryFiles.tsx";
 import { errorMessage } from "../../api/http.ts";
 import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
@@ -33,6 +34,7 @@ export default function EnquiryDetailModal({
 }: EnquiryDetailModalProps) {
   const [enquiry, setEnquiry] = useState(initial);
   const [activity, setActivity] = useState<EnquiryActivity[] | null>(null);
+  const [files, setFiles] = useState<EnquiryAttachment[]>([]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,6 +48,7 @@ export default function EnquiryDetailModal({
         const detail = await inbox.api.get(initial.id);
         if (cancelled) return;
         setActivity(detail.activity);
+        setFiles(detail.attachments ?? []);
         const current = detail.enquiry.read ? detail.enquiry : await inbox.api.update(initial.id, { read: true });
         if (cancelled) return;
         setEnquiry(current);
@@ -194,6 +197,8 @@ export default function EnquiryDetailModal({
             <EnquiryStatusMenu status={enquiry.status} onChange={changeStatus} isDisabled={busy === "status"} />
           </Field>
         </dl>
+
+        <EnquiryFiles files={files} load={(fileId) => inbox.api.file(enquiry.id, fileId)} onError={setError} />
 
         {enquiry.fields?.length ? (
           <section>

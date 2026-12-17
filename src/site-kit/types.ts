@@ -1998,6 +1998,10 @@ export type ShopCatalog = {
   accountHref?: string;
   /** Guests can cart and checkout without signing in. */
   allowGuestCheckout?: boolean;
+  /** The shop's cart is off (Shop → Settings): no Cart / Buy, no cart icon or tab; every product gets this ask button. */
+  cartOff?: { label: string };
+  /** Quote basket on: ask buttons collect products into a basket sent as one enquiry (quote-basket-runtime.js). */
+  quoteBasket?: boolean;
   /** Inclusive status ceiling for shopper cancels. Null/omitted = cancels disabled. */
   cancelUntilStatus?: ShopCancelUntilStatus | null;
   /** Shop-wide return guideline bullets. */

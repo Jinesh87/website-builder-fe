@@ -1,4 +1,5 @@
 import { SHOP_BOOKING_FORMS_SCRIPT } from "./shop-booking-script.ts";
+import { SHOP_PRODUCT_PAGE_SCRIPT } from "./shop-design-product-page.ts";
 
 /**
  * Published-page script that fills a website's own (imported) design with the live shop, keeping the design's
@@ -10,7 +11,16 @@ import { SHOP_BOOKING_FORMS_SCRIPT } from "./shop-booking-script.ts";
  * design stay until the products arrive (template previews and the editor show them). The first child
  * marked `data-wb-product-card` is the card design; it is copied for every product, filling inside it:
  * `data-wb-product-name`, `-desc`, `-price`, `-category`, `-image` (gets an <img>), `-link` (href to the product),
- * `-add` (adds a single-choice product to the cart, otherwise opens the product page) and `-book` (picks the product
+ * `-unit` ("Unit: " + the product's Unit of
+ * measurement detail; hidden without one), `-ask` (Request quote: adds the product to the quote basket and opens the basket
+ * page; shown only for products that are asked about while the quote basket is on — with the basket off `-add`
+ * opens the one-product price form instead),
+ * `-buy-now` (adds the product's first in-stock choice and opens the bag; hidden for products that are asked about),
+ * `-add` (adds the product's first in-stock choice to the cart, or opens the product page when none is in stock; on price-on-request products it
+ * reads the shop's button words, e.g. Request a quote, and opens the product page; `data-wb-product-buy-label` on it
+ * is the wording for products with a price, e.g. Add to bag; with the quote basket on (Shop → Settings,
+ * quote-basket-runtime.js) price-on-request products go into the basket, worded by `data-wb-product-quote-label`
+ * (default Add to quote); with the cart off every product does, or the button hides when there is no basket) and `-book` (picks the product
  * in the booking form on this page, or opens the booking page). `data-wb-products-empty` shows when nothing is listed.
  * Controls for a list carry `data-wb-products-for="<name>"`: `data-wb-products-chips` (first child = chip design,
  * "All" then one per category, `aria-pressed` on the active one), `data-wb-products-search` and
@@ -21,6 +31,8 @@ import { SHOP_BOOKING_FORMS_SCRIPT } from "./shop-booking-script.ts";
  * option with an empty value is kept as the placeholder), `data-wb-booking-chips` (chip per option value, e.g.
  * donation amounts), `data-wb-booking-qty`, `data-wb-booking-total`, and fields marked `data-wb-booking-note="Label"`
  * whose values are saved with the cart line (devotee name, date, …). Submitting adds the line to the cart.
+ *
+ * Product page — a design's own product page (`data-wb-pd`): see shop-design-product-page.ts.
  */
 export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
   if(window.__wbDesignHooksReady) return;
@@ -46,7 +58,7 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
   })();
   var site=document.querySelector(".wb-site");
   var id=site&&site.getAttribute("data-wb-shop-website");
-  if(!id||!document.querySelector("[data-wb-products],[data-wb-booking]")) return;
+  if(!id||!document.querySelector("[data-wb-products],[data-wb-booking],[data-wb-pd]")) return;
   function apiBase(){
     var meta=document.querySelector('meta[name="wb-api"]');
     var content=meta&&meta.getAttribute("content");
@@ -61,11 +73,12 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
     var price=Number(variant&&variant.pricePaise)||0;
     return product.priceIncludesGst||!product.gstPercent?price:Math.round(price*(100+product.gstPercent)/100);
   }
-  function lowest(product){
+  function cheapest(product){
     var best=null;
-    (product.variants||[]).forEach(function(v){ var p=unit(product,v); if(best===null||p<best) best=p; });
-    return best||0;
+    (product.variants||[]).forEach(function(v){ if(best===null||unit(product,v)<unit(product,best)) best=v; });
+    return best;
   }
+  function lowest(product){ var v=cheapest(product); return v?unit(product,v):0; }
   var cache={};
   function load(group, categories, limit){
     var key=group+"|"+categories+"|"+limit;
@@ -118,8 +131,32 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
     }).catch(function(){ toast("Can't reach the server. Try again."); return false; });
   }
 
+  /** Marks a card button to open the one-product price form (product-ask-runtime.js), skipping the quote basket. */
+  function directAsk(b,product){
+    var variants=product.variants||[];
+    b.setAttribute("data-wb-ask","price");
+    b.setAttribute("data-wb-ask-direct","");
+    b.setAttribute("data-wb-product-id",product.id);
+    b.setAttribute("data-wb-product-name",product.name);
+    if(variants.length===1) b.setAttribute("data-wb-variant-id",variants[0].id);
+  }
+
+  /** The variant a card adds: the first one in stock (quantity null = not counted). */
+  function firstInStock(product){
+    var variants=product.variants||[];
+    return variants.filter(function(v){ return v.quantity===null||v.quantity===undefined||v.quantity>0; })[0]||null;
+  }
+  function cartName(product,variant){
+    return (product.variants||[]).length>1&&variant.name?product.name+" ("+variant.name+")":product.name;
+  }
+  /** The bag page: the header's bag link, else the account page's cart. */
+  function cartHref(){
+    var link=document.querySelector("a[data-wb-cart-summary][href]");
+    return link?link.getAttribute("href"):siteHref("/account?panel=cart");
+  }
+
   // ---- Product lists ----
-  document.querySelectorAll("[data-wb-products]").forEach(function(list){
+  function fillList(list){
     var name=list.getAttribute("data-wb-products");
     var proto=list.querySelector("[data-wb-product-card]");
     if(!proto) return;
@@ -138,6 +175,11 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
       setText(c,"desc",product.description||"");
       setText(c,"price",product.priceRequest?"Price on request":inr(lowest(product)));
       setText(c,"category",product.categoryName||"");
+      var unitRow=(product.details||[]).filter(function(d){ return /^unit/i.test(d.label||""); })[0];
+      c.querySelectorAll("[data-wb-product-unit]").forEach(function(n){
+        n.textContent=unitRow?"Unit: "+String(unitRow.value).split(",").map(function(u){ return u.trim(); }).filter(Boolean).join(" or "):"";
+        n.hidden=!unitRow;
+      });
       var href=siteHref(detail.replace(/\\/$/,"")+"/"+product.slug);
       c.querySelectorAll("[data-wb-product-link]").forEach(function(a){ a.setAttribute("href",href); });
       var image=(product.images&&product.images[0])||((product.variants||[])[0]&&product.variants[0].images&&product.variants[0].images[0]);
@@ -150,13 +192,59 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
         box.appendChild(img);
       });
       c.querySelectorAll("[data-wb-product-add]").forEach(function(b){
+        var buyLabel=b.getAttribute("data-wb-product-buy-label");
+        var quoteLabel=b.getAttribute("data-wb-product-quote-label")||"Add to quote";
+        // Shop → Settings: cart off = every product is asked about; quote basket on = asking collects into the basket.
+        var cartOff=site.getAttribute("data-wb-shop-cart")==="off";
+        var basket=site.getAttribute("data-wb-quote-basket")==="on";
+        var asks=Boolean(product.priceRequest)||cartOff;
+        var direct=Boolean(c.querySelector("[data-wb-product-buy-now]"));
+        var variants=product.variants||[];
+        if(asks&&basket) b.textContent=quoteLabel;
+        else if(asks){
+          // No basket: this button asks about this one product straight away (product-ask-runtime.js).
+          b.textContent=(product.priceRequest&&product.priceRequest.label)||"Request a quote";
+          directAsk(b,product);
+          return;
+        }
+        else if(buyLabel) b.textContent=buyLabel;
         b.addEventListener("click",function(e){
           e.preventDefault();
-          var variants=product.variants||[];
-          // Price on request: the product page has the Request a price button.
-          if(variants.length===1&&!product.priceRequest) addToCart(variants[0].id,1,"",product.name);
+          if(asks&&basket&&window.wbQuote){ window.wbQuote.add(product.id,variants.length===1?variants[0].id:"",product.name); return; }
+          // Cards with a Buy now button (Material Depot): straight into the cart with the first size / colour in stock.
+          // Other designs: a single-choice product goes in, one with choices (e.g. a birth star) opens its page.
+          var pick=direct?firstInStock(product):(variants.length===1&&!asks?variants[0]:null);
+          if(pick) addToCart(pick.id,1,"",direct?cartName(product,pick):product.name);
           else window.location.href=href;
         });
+      });
+      c.querySelectorAll("[data-wb-product-buy-now]").forEach(function(b){
+        var asks=Boolean(product.priceRequest)||site.getAttribute("data-wb-shop-cart")==="off";
+        b.hidden=asks;
+        if(asks) return;
+        b.addEventListener("click",function(e){
+          e.preventDefault();
+          var pick=firstInStock(product);
+          if(!pick){ window.location.href=href; return; }
+          b.disabled=true;
+          addToCart(pick.id,1,"",cartName(product,pick),true).then(function(added){
+            b.disabled=false;
+            if(added) window.location.href=cartHref();
+          });
+        });
+      });
+      c.querySelectorAll("[data-wb-product-ask]").forEach(function(b){
+        var asks=Boolean(product.priceRequest)||site.getAttribute("data-wb-shop-cart")==="off";
+        var basket=site.getAttribute("data-wb-quote-basket")==="on";
+        b.hidden=!(asks&&basket);
+        if(b.hidden) return;
+        var variants=product.variants||[];
+        // quote-basket-runtime.js: into the basket, then the basket page.
+        b.setAttribute("data-wb-ask","price");
+        b.setAttribute("data-wb-quote-go","");
+        b.setAttribute("data-wb-product-id",product.id);
+        b.setAttribute("data-wb-product-name",product.name);
+        if(variants.length===1) b.setAttribute("data-wb-variant-id",variants[0].id);
       });
       c.querySelectorAll("[data-wb-product-book]").forEach(function(b){
         b.addEventListener("click",function(e){
@@ -193,12 +281,18 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
     if(search) search.addEventListener("input",draw);
     if(sort) sort.addEventListener("change",draw);
     load(list.getAttribute("data-wb-products-group"),list.getAttribute("data-wb-products-categories"),list.getAttribute("data-wb-products-limit")).then(function(products){
+      // A product page's related list leaves out the product itself.
+      var skip=list.getAttribute("data-wb-products-skip");
+      if(skip) products=products.filter(function(p){ return p.slug!==skip; }).slice(0,4);
       state.products=products;
       // ?cat=Festival%20sevas (e.g. a festival's Sponsor button) opens on that category's chip.
       if(wanted&&chips&&products.some(function(p){ return p.categoryName===wanted; })) state.cat=wanted;
       draw();
     });
-  });
+  }
+  // data-wb-products-wait: filled later (a product page's related list, once the product is known).
+  document.querySelectorAll("[data-wb-products]:not([data-wb-products-wait])").forEach(fillList);
 
 ${SHOP_BOOKING_FORMS_SCRIPT}
+${SHOP_PRODUCT_PAGE_SCRIPT}
 })();`;

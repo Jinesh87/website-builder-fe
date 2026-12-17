@@ -1,4 +1,11 @@
 export const SHOP_CSS = `
+/* Shop → Settings: cart off hides every cart link and count; on shop sites the quote basket shows only when it is on
+   (template previews, which have no shop, show both). */
+.wb-site[data-wb-shop-cart="off"] [data-wb-cart-summary],
+.wb-site[data-wb-shop-cart="off"] [data-wb-cart-link],
+.wb-site[data-wb-shop-cart="off"] [data-wb-shop-cart-link],
+.wb-site[data-wb-shop-cart="off"] .wb-boutique-icon[aria-label="Cart"] { display: none !important; }
+.wb-site[data-wb-shop-website]:not([data-wb-quote-basket="on"]) [data-wb-quote-link] { display: none !important; }
 .wb-shop { display: flex; flex-direction: column; gap: 28px; }
 .wb-section.wb-shop-list-section { padding-top: 0; }
 .wb-shop-list:not(.is-editorial) { padding-top: 12px; }

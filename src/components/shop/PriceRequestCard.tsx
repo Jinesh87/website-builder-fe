@@ -7,6 +7,7 @@ import FormAlert from "../ui/FormAlert.tsx";
 const LABELS: { id: PriceRequestLabel; text: string }[] = [
   { id: "request", text: "Request a price" },
   { id: "enquire", text: "Enquire now" },
+  { id: "quote", text: "Request a quote" },
 ];
 
 /**
@@ -23,7 +24,7 @@ export default function PriceRequestCard({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const on = website.shopPriceRequest === true;
-  const label = website.shopPriceRequestLabel === "enquire" ? "enquire" : "request";
+  const label: PriceRequestLabel = website.shopPriceRequestLabel ?? "request";
 
   async function save(patch: { shopPriceRequest?: boolean; shopPriceRequestLabel?: PriceRequestLabel }) {
     setSaving(true);

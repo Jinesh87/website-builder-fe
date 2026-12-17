@@ -183,7 +183,7 @@ export function CommonModal({
               {modalHeader ? (
                 modalHeader
               ) : (
-                <div className="flex items-center gap-3.5 min-w-0 pr-8 text-left">
+                <div className="flex items-center gap-3.5 min-w-0 pr-12 text-left">
                   {resolvedIcon && (
                     <div
                       className={`grid size-10 shrink-0 place-items-center rounded-xl p-2 transition-transform duration-200 ${ICON_TONE_STYLES[iconTone]} ${headerIconClass}`}
