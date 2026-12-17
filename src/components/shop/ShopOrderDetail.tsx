@@ -333,18 +333,27 @@ export default function ShopOrderDetail({
             </div>
             <div>
               <dt className="text-xs font-medium text-ink-muted">Total</dt>
-              {(order.discountPaise ?? 0) > 0 || order.deliveryPaise > 0 ? (
+              {(order.discountPaise ?? 0) > 0 || order.pointsDiscountPaise > 0 || order.deliveryPaise > 0 ? (
                 <div className="mt-0.5 space-y-1 text-sm">
                   <div className="flex justify-between gap-4 text-ink-muted">
                     <span>Subtotal</span>
                     <span className="tabular-nums">
-                      {formatInr(order.listAmountPaise ?? order.totalPaise - order.deliveryPaise + (order.discountPaise ?? 0))}
+                      {formatInr(
+                        order.listAmountPaise ??
+                          order.totalPaise - order.deliveryPaise + (order.discountPaise ?? 0) + order.pointsDiscountPaise,
+                      )}
                     </span>
                   </div>
                   {(order.discountPaise ?? 0) > 0 && (
                     <div className="flex justify-between gap-4 text-emerald-700">
                       <span>{order.couponCode ? `Coupon ${order.couponCode}` : "Discount"}</span>
                       <span className="tabular-nums">−{formatInr(order.discountPaise ?? 0)}</span>
+                    </div>
+                  )}
+                  {order.pointsDiscountPaise > 0 && (
+                    <div className="flex justify-between gap-4 text-emerald-700">
+                      <span>Points ({order.pointsUsed.toLocaleString("en-IN")})</span>
+                      <span className="tabular-nums">−{formatInr(order.pointsDiscountPaise)}</span>
                     </div>
                   )}
                   {order.deliveryPaise > 0 && (
@@ -363,6 +372,12 @@ export default function ShopOrderDetail({
               )}
               {order.couponCode && !(order.discountPaise != null && order.discountPaise > 0) && (
                 <dd className="mt-1 text-xs text-ink-muted">Coupon {order.couponCode}</dd>
+              )}
+              {order.pointsEarned > 0 && !["cancelled", "failed", "returned", "pending"].includes(order.status) && (
+                <dd className="mt-1 text-xs text-ink-muted">
+                  {order.status === "delivered" ? "Earned" : "Earns"} {order.pointsEarned.toLocaleString("en-IN")} loyalty points
+                  {order.status === "delivered" ? "" : " on delivery"}
+                </dd>
               )}
             </div>
             <div>

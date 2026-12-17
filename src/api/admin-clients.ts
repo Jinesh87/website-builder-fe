@@ -33,6 +33,7 @@ export type Client = {
   languagesFeatureEnabled: boolean;
   newsletterFeatureEnabled: boolean;
   supportTicketsFeatureEnabled: boolean;
+  loyaltyFeatureEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   owner: ClientOwner | null;
@@ -110,6 +111,11 @@ export const adminClientsApi = {
 
   setLanguagesFeature: (id: string, languagesFeatureEnabled: boolean) =>
     request<ClientResponse>(`${BASE}/${id}/languages`, { method: "PATCH", body: { languagesFeatureEnabled } }).then(
+      (data) => data.client,
+    ),
+
+  setLoyaltyFeature: (id: string, loyaltyFeatureEnabled: boolean) =>
+    request<ClientResponse>(`${BASE}/${id}/loyalty`, { method: "PATCH", body: { loyaltyFeatureEnabled } }).then(
       (data) => data.client,
     ),
 

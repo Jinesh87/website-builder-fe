@@ -81,6 +81,8 @@ export type WebsiteSummary = {
   languagesFeatureEnabled: boolean;
   /** Super Admin has allowed this company to collect subscribers and send newsletters. */
   newsletterFeatureEnabled: boolean;
+  /** The company may run loyalty points on its shops (Super Admin switch). */
+  loyaltyFeatureEnabled: boolean;
   /** Made from a temple template: shows the Temple schedule tab. */
   hasTempleSchedule: boolean;
   /** Institute templates: Shop shows Courses and Workshops. */

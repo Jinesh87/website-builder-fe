@@ -1,4 +1,5 @@
 import { SHOP_DELIVERY_JS } from "./shop-delivery-script.ts";
+import { SHOP_LOYALTY_JS } from "./shop-loyalty-script.ts";
 import { SHOP_ADDRESS_MAP_JS } from "./shop-address-map-script.ts";
 
 export type ShopCustomer = {
@@ -873,6 +874,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
     var wishlist=account.wishlistItems||[];
     var addresses=account.addresses||[];
     if(account.delivery!==undefined) wbSetDeliveryRule(root, account.delivery);
+    wbLoyaltySet(root, account.loyalty||null);
     setText(root, "fullName", customer.fullName||"");
     setText(root, "email", customer.email||"");
     setText(root, "initials", initials(customer.fullName));
@@ -1023,7 +1025,9 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
     if(root.__wbCheckoutOptions) renderCheckoutChoices(root);
     var discountPaise=Number(root.getAttribute("data-wb-coupon-discount")||0);
     var displayTotal=discountPaise>0?Math.max(0,total-discountPaise):total;
-    setText(root, "cartTotal", money(displayTotal));
+    // Loyalty points come off after the coupon; delivery is still worked out on displayTotal.
+    var pointsOff=wbLoyaltyApply(root, displayTotal, cart.length>0);
+    setText(root, "cartTotal", money(displayTotal-pointsOff));
     wbRenderCartDelivery(root, displayTotal, cart.length>0, total);
     var discountRow=root.querySelector("[data-wb-account-cart-discount]");
     if(discountRow){
@@ -1424,6 +1428,7 @@ export const SHOP_ACCOUNT_SCRIPT = `(function(){
   }
 ${ORDER_TIMELINE_JS}
 ${SHOP_DELIVERY_JS}
+${SHOP_LOYALTY_JS}
 ${SHOP_ADDRESS_MAP_JS}
     function themeModal(modal, fromRoot){
       var site=(fromRoot&&fromRoot.closest&&fromRoot.closest(".wb-site"))||document.querySelector(".wb-site");
@@ -1991,7 +1996,8 @@ ${SHOP_ADDRESS_MAP_JS}
           } else discountRow.setAttribute("hidden","");
         }
         if(preview.finalAmountPaise!=null){
-          setText(root, "cartTotal", money(preview.finalAmountPaise));
+          var couponPointsOff=wbLoyaltyApply(root, Number(preview.finalAmountPaise), true);
+          setText(root, "cartTotal", money(preview.finalAmountPaise-couponPointsOff));
           wbRenderCartDelivery(root, preview.finalAmountPaise, true, Number(preview.finalAmountPaise)+discount);
         }
       }).catch(function(){
@@ -2023,6 +2029,7 @@ ${SHOP_ADDRESS_MAP_JS}
       var payload=addressId?{ addressId: addressId }:{};
       var couponCode=readCouponCode(root);
       if(couponCode) payload.couponCode=couponCode;
+      if(wbLoyaltyUsing(root)) payload.usePoints=true;
       if(choices.paymentMethod) payload.paymentMethod=choices.paymentMethod;
       if(choices.deliverySlot) payload.deliverySlot=choices.deliverySlot;
       request(base, "/checkout", "POST", payload).then(function(result){
@@ -2600,7 +2607,8 @@ ${SHOP_ADDRESS_MAP_JS}
         var items=(cartResult.ok&&cartResult.json&&cartResult.json.cartItems)||[];
         cartItemCount=items.length;
         var guestDelivery=cartResult.ok&&cartResult.json?cartResult.json.delivery:undefined;
-        fill(root, { customer:customer, orders:guestOrders, cartItems:items, wishlistItems:guestWishlist, addresses:guestAddresses, delivery:guestDelivery });
+        var guestLoyalty=cartResult.ok&&cartResult.json?cartResult.json.loyalty:null;
+        fill(root, { customer:customer, orders:guestOrders, cartItems:items, wishlistItems:guestWishlist, addresses:guestAddresses, delivery:guestDelivery, loyalty:guestLoyalty });
         renderGuestOrders();
         renderGuestAddressShell();
         return items;

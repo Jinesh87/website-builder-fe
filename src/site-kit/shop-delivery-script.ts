@@ -224,7 +224,9 @@ export const SHOP_DELIVERY_JS = `
     if(pay){
       pay.toggleAttribute("hidden", quote.blocked || quote.pending);
       pay.children[0].textContent="Total";
-      pay.children[1].textContent=wbDeliveryMoney(Math.max(0, Math.round(Number(goodsPaise)||0))+quote.fee);
+      // Loyalty points (account cart only) come off after delivery is worked out.
+      var pointsOff=typeof wbPointsOff==="function"?wbPointsOff(root):0;
+      pay.children[1].textContent=wbDeliveryMoney(Math.max(0, Math.round(Number(goodsPaise)||0)-pointsOff)+quote.fee);
     }
     return quote;
   }
@@ -240,6 +242,7 @@ export const SHOP_DELIVERY_JS = `
   function wbOrderExtraLines(order){
     var lines=[];
     if(Number(order.discountPaise)>0) lines.push({ label:"Coupon"+(order.couponCode?" "+order.couponCode:""), amount:"−"+wbDeliveryMoney(order.discountPaise) });
+    if(Number(order.pointsDiscountPaise)>0) lines.push({ label:"Points ("+Number(order.pointsUsed||0).toLocaleString("en-IN")+")", amount:"−"+wbDeliveryMoney(order.pointsDiscountPaise) });
     if(Number(order.deliveryPaise)>0) lines.push({ label:order.deliveryLabel||"Delivery", amount:wbDeliveryMoney(order.deliveryPaise) });
     return lines;
   }

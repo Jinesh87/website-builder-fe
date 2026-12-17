@@ -381,6 +381,10 @@ export type ShopOrder = {
   couponCode: string | null;
   listAmountPaise: number | null;
   discountPaise: number | null;
+  /** Loyalty points used and what they took off (inside totalPaise), and what the order earns on delivery. */
+  pointsUsed: number;
+  pointsDiscountPaise: number;
+  pointsEarned: number;
   /** Delivery charge inside totalPaise (0 = free or none). */
   deliveryPaise: number;
   deliveryLabel: string | null;

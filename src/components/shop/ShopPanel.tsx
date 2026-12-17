@@ -24,6 +24,7 @@ import DeliverySettingsCard from "./DeliverySettingsCard.tsx";
 import StockCountCard from "./StockCountCard.tsx";
 import PriceRequestCard from "./PriceRequestCard.tsx";
 import StockAlertsPanel from "./StockAlertsPanel.tsx";
+import ShopLoyaltyPanel from "./loyalty/ShopLoyaltyPanel.tsx";
 import DeliveryAreasCard from "./DeliveryAreasCard.tsx";
 import ShopRazorpayPanel from "./ShopRazorpayPanel.tsx";
 import ShopWhatsAppPanel from "./whatsapp/ShopWhatsAppPanel.tsx";
@@ -505,6 +506,7 @@ export default function ShopPanel({
         section === "inventory" ||
         section === "inventory-log" ||
         section === "stock-alerts" ||
+        section === "loyalty" ||
         section === "razorpay-logs") &&
         !website.shopEnabled && (
         <section className="rounded-xl border border-line bg-surface px-6 py-12 text-center">
@@ -541,6 +543,7 @@ export default function ShopPanel({
       )}
       {section === "inventory-log" && website.shopEnabled && <ShopInventoryLogPanel websiteId={website.id} />}
       {section === "stock-alerts" && website.shopEnabled && <StockAlertsPanel websiteId={website.id} />}
+      {section === "loyalty" && website.shopEnabled && website.loyaltyFeatureEnabled && <ShopLoyaltyPanel websiteId={website.id} />}
 
       {(section === "category" || section === "products") && website.shopEnabled && (
         <ShopCatalog
