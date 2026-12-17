@@ -1,4 +1,4 @@
-import { BarChart3, Bot, CalendarClock, Coins, Globe, Inbox, LayoutDashboard, LifeBuoy, Mail, QrCode, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, Bot, CalendarClock, Coins, Globe, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, QrCode, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
 import { useSupportUnread } from "../hooks/use-support-unread.ts";
@@ -11,6 +11,7 @@ const SHOP_LINKS: ShellNavChild[] = [
   { label: "Inventory", to: "/shop?section=inventory" },
   { label: "Stock alerts", to: "/shop?section=stock-alerts" },
   { label: "Orders", to: "/shop?section=orders" },
+  { label: "Offers", to: "/shop?section=offers" },
   { label: "Sales summary", to: "/shop/sales" },
   // Shop settings, Invoice template, Order emails, Razorpay, Razorpay logs, WhatsApp offers.
   { label: "Settings", to: "/shop?section=settings", alsoActiveFor: SETTINGS_SECTION_IDS },
@@ -45,6 +46,7 @@ function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsle
     { label: "My websites", icon: Globe, to: "/websites", activePrefixes: ["/websites"] },
     { label: "Enquiries", icon: Inbox, to: "/enquiries", badge: newEnquiries },
     { label: "Analytics", icon: BarChart3, to: "/analytics" },
+    { label: "Offers", icon: Megaphone, to: "/offers" },
     // Like Appointments: only companies the Super Admin gave the shop see it.
     ...(shopOn ? [{ label: "Shop", icon: ShoppingBag, to: "/shop", children: shopLinks, collapsible: true }] : []),
     ...(appointmentsOn

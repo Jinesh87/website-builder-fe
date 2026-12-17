@@ -11,7 +11,7 @@ import { SHOP_PRODUCT_PAGE_SCRIPT } from "./shop-design-product-page.ts";
  * design stay until the products arrive (template previews and the editor show them). The first child
  * marked `data-wb-product-card` is the card design; it is copied for every product, filling inside it:
  * `data-wb-product-name`, `-desc`, `-price`, `-category`, `-image` (gets an <img>), `-link` (href to the product),
- * `-unit` ("Unit: " + the product's Unit of
+ * `-was` (price before a live offer's discount; hidden when not on sale), `-unit` ("Unit: " + the product's Unit of
  * measurement detail; hidden without one), `-ask` (Request quote: adds the product to the quote basket and opens the basket
  * page; shown only for products that are asked about while the quote basket is on — with the basket off `-add`
  * opens the one-product price form instead),
@@ -56,6 +56,19 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
       box.hidden=false;
     });
   })();
+  // Header search (form[data-wb-search-to="/products"]): opens the products page with ?q=, where the list filters by it.
+  document.querySelectorAll("form[data-wb-search-to]").forEach(function(form){
+    var input=form.querySelector("input[type=search],input[name=q]");
+    var q=new URLSearchParams(window.location.search).get("q");
+    if(input&&q) input.value=q;
+    form.addEventListener("submit",function(e){
+      e.preventDefault();
+      var text=input?String(input.value||"").trim():"";
+      var match=(window.location.pathname||"/").match(/^\\/live\\/([^/]+)/);
+      var to=form.getAttribute("data-wb-search-to")||"/products";
+      window.location.href=(match?"/live/"+match[1]:"")+to+(text?"?q="+encodeURIComponent(text):"");
+    });
+  });
   var site=document.querySelector(".wb-site");
   var id=site&&site.getAttribute("data-wb-shop-website");
   if(!id||!document.querySelector("[data-wb-products],[data-wb-booking],[data-wb-pd]")) return;
@@ -79,6 +92,11 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
     return best;
   }
   function lowest(product){ var v=cheapest(product); return v?unit(product,v):0; }
+  // Price before a live offer's discount (Offers), or 0 when the product is not on sale.
+  function wasPrice(product){
+    var v=cheapest(product);
+    return v&&v.listPricePaise&&!product.priceRequest?unit(product,{pricePaise:v.listPricePaise}):0;
+  }
   var cache={};
   function load(group, categories, limit){
     var key=group+"|"+categories+"|"+limit;
@@ -168,12 +186,17 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
     var chips=controls("chips"), search=controls("search"), sort=controls("sort");
     var chipProto=chips&&chips.firstElementChild?chips.firstElementChild.cloneNode(true):null;
     var wanted=new URLSearchParams(window.location.search).get("cat");
+    // ?q= from the header search starts the list filtered.
+    var asked=new URLSearchParams(window.location.search).get("q");
+    if(search&&asked) search.value=asked;
     var state={ cat:"All", products:[] };
     function card(product){
       var c=proto.cloneNode(true);
       setText(c,"name",product.name);
       setText(c,"desc",product.description||"");
       setText(c,"price",product.priceRequest?"Price on request":inr(lowest(product)));
+      var was=wasPrice(product);
+      c.querySelectorAll("[data-wb-product-was]").forEach(function(n){ n.textContent=was?inr(was):""; n.hidden=!was; });
       setText(c,"category",product.categoryName||"");
       var unitRow=(product.details||[]).filter(function(d){ return /^unit/i.test(d.label||""); })[0];
       c.querySelectorAll("[data-wb-product-unit]").forEach(function(n){
@@ -257,8 +280,13 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
     }
     function draw(){
       var q=search?String(search.value||"").trim().toLowerCase():"";
+      // Every word must match the name, description, category or a detail value (material, size, finish...).
+      var words=q.split(/\\s+/).filter(Boolean);
       var rows=state.products.filter(function(p){
-        return (state.cat==="All"||p.categoryName===state.cat)&&(!q||(p.name+" "+(p.description||"")).toLowerCase().indexOf(q)>=0);
+        if(state.cat!=="All"&&p.categoryName!==state.cat) return false;
+        if(!words.length) return true;
+        var hay=[p.name,p.description||"",p.categoryName||""].concat((p.details||[]).map(function(d){ return d.value||""; })).join(" ").toLowerCase();
+        return words.every(function(w){ return hay.indexOf(w)>=0; });
       });
       var mode=sort?sort.value:"";
       if(mode==="lo") rows=rows.slice().sort(function(a,b){ return lowest(a)-lowest(b); });

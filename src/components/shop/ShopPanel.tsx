@@ -7,6 +7,7 @@ import { errorMessage } from "../../api/http.ts";
 import { formatPaise } from "../../api/wallet.ts";
 import { websitesApi, type WebsiteDetail } from "../../api/websites.ts";
 import ShopCouponsPanel from "./ShopCouponsPanel.tsx";
+import OffersPanel from "../offers/OffersPanel.tsx";
 import ShopCustomersPanel from "./ShopCustomersPanel.tsx";
 import ShopDeliveryPanel from "./ShopDeliveryPanel.tsx";
 import ShopInvoiceTemplatePanel from "./ShopInvoiceTemplatePanel.tsx";
@@ -504,6 +505,7 @@ export default function ShopPanel({
         section === "orders" ||
         section === "returns" ||
         section === "coupons" ||
+        section === "offers" ||
         section === "delivery" ||
         section === "invoice-template" ||
         section === "order-emails" ||
@@ -526,6 +528,7 @@ export default function ShopPanel({
       {section === "orders" && website.shopEnabled && <ShopOrdersPanel websiteId={website.id} />}
       {section === "returns" && website.shopEnabled && <ShopReturnsPanel websiteId={website.id} />}
       {section === "coupons" && website.shopEnabled && <ShopCouponsPanel websiteId={website.id} />}
+      {section === "offers" && website.shopEnabled && <OffersPanel websiteId={website.id} clientId={website.clientId} shopOn />}
       {section === "whatsapp" && website.shopEnabled && <ShopWhatsAppPanel websiteId={website.id} />}
       {section === "delivery" && website.shopEnabled && <ShopDeliveryPanel websiteId={website.id} />}
       {section === "invoice-template" && website.shopEnabled && (

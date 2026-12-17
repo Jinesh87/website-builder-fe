@@ -104,6 +104,15 @@ function listingImage(product: ShopCatalogProduct, variants: ShopCatalogProduct[
   return variants.find((variant) => variant.images[0])?.images[0] ?? product.images[0] ?? null;
 }
 
+/** The pre-sale price, struck through before the sale price while an offer discounts the product. */
+function wasPrice(variant: ShopCatalogProduct["variants"][number] | undefined) {
+  return variant?.listPricePaise && variant.listPricePaise > variant.pricePaise ? (
+    <>
+      <s className="wb-price-was">{formatInr(variant.listPricePaise)}</s>{" "}
+    </>
+  ) : null;
+}
+
 function listingPrice(listing: { variants: ShopCatalogProduct["variants"] }): number {
   return listing.variants[0]?.pricePaise ?? 0;
 }
@@ -630,7 +639,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                         {badge && <span className="wb-shop-featured-badge">{badge}</span>}
                       </div>
                       <h3 className="wb-shop-name">{listing.product.name}</h3>
-                      <span className="wb-shop-price">{listing.variants[0] ? shownPrice(listing.product, listingPrice(listing)) : ""}</span>
+                      <span className="wb-shop-price">{wasPrice(listing.variants[0])}{listing.variants[0] ? shownPrice(listing.product, listingPrice(listing)) : ""}</span>
                     </a>
                     {single && listing.variants.length > 1 ? (
                       <a className="wb-shop-featured-choose" href={href}>
@@ -775,7 +784,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                     <div className="wb-shop-body">
                       <h3 className="wb-shop-name">{listing.product.name}</h3>
                       <p className="wb-shop-variant">{listing.label || listing.product.categoryName}</p>
-                      <span className="wb-shop-price">{shownPrice(listing.product, price)}</span>
+                      <span className="wb-shop-price">{wasPrice(listing.variants[0])}{shownPrice(listing.product, price)}</span>
                     </div>
                   </a>
                   {cart}
@@ -797,7 +806,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                       <p className={`wb-shop-variant${listing.label ? "" : " is-empty"}`} aria-hidden={listing.label ? undefined : true}>
                         {listing.label || "\u00A0"}
                       </p>
-                      <span className="wb-shop-price">{shownPrice(listing.product, price)}</span>
+                      <span className="wb-shop-price">{wasPrice(listing.variants[0])}{shownPrice(listing.product, price)}</span>
                     </div>
                   </a>
                   {cart}
@@ -818,7 +827,7 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
                     <p className={`wb-shop-variant${listing.label ? "" : " is-empty"}`} aria-hidden={listing.label ? undefined : true}>
                       {listing.label || "\u00A0"}
                     </p>
-                    <span className="wb-shop-price">{listing.variants[0] ? shownPrice(listing.product, price) : ""}</span>
+                    <span className="wb-shop-price">{wasPrice(listing.variants[0])}{listing.variants[0] ? shownPrice(listing.product, price) : ""}</span>
                   </div>
                 </a>
                 {cart}
@@ -952,7 +961,14 @@ function FreshCard({
         </div>
       </a>
       <div className="wb-shop-fresh-foot">
-        <span className="wb-shop-fresh-price">{!listing.variants[0] ? "" : listing.product.priceRequest ? PRICE_ON_REQUEST : shelfPrice(listingPrice(listing))}</span>
+        <span className="wb-shop-fresh-price">
+          {listing.variants[0]?.listPricePaise && listing.variants[0].listPricePaise > listing.variants[0].pricePaise ? (
+            <>
+              <s className="wb-price-was">{shelfPrice(listing.variants[0].listPricePaise)}</s>{" "}
+            </>
+          ) : null}
+          {!listing.variants[0] ? "" : listing.product.priceRequest ? PRICE_ON_REQUEST : shelfPrice(listingPrice(listing))}
+        </span>
         {cart}
       </div>
     </article>

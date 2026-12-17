@@ -114,6 +114,10 @@ export const SHOP_CSS = `
 .wb-shop-variant { margin: 0; color: var(--wb-muted); min-height: 1.35em; }
 .wb-shop-variant.is-empty { visibility: hidden; }
 .wb-shop-price { font-weight: 700; }
+.wb-price-was { font-weight: 400; opacity: 0.6; text-decoration: line-through; }
+.wb-product-sale { margin: 2px 0 0; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+.wb-product-sale[hidden] { display: none; }
+.wb-sale-tag { padding: 2px 8px; border-radius: 999px; background: var(--wb-primary, #2563eb); color: #fff; font-size: 0.75rem; font-weight: 700; }
 .wb-shop-actions { display: flex; flex-direction: column; gap: 6px; padding: 0 14px 14px; }
 .wb-shop-actions.is-compact { padding-top: 0; }
 .wb-shop-action-row { display: flex; gap: 8px; }
