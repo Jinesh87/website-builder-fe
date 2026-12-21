@@ -67,6 +67,7 @@ const PartnerSetPasswordPage = lazy(() => import("./pages/partner/PartnerSetPass
 // Admin pages
 const ClientsPage = lazy(() => import("./pages/admin/ClientsPage.tsx"));
 const EnquiriesPage = lazy(() => import("./pages/admin/EnquiriesPage.tsx"));
+const AppsPage = lazy(() => import("./pages/client/AppsPage.tsx"));
 const WebsiteEnquiriesPage = lazy(() => import("./pages/client/WebsiteEnquiriesPage.tsx"));
 const QuestionnairesPage = lazy(() => import("./pages/admin/QuestionnairesPage.tsx"));
 const PartnersAdminPage = lazy(() => import("./pages/admin/PartnersPage.tsx"));
@@ -155,6 +156,7 @@ export default function App() {
                 <Route path="accounts" element={<AccountsPage />} />
                 <Route path="newsletter" element={<NewsletterPage />} />
                 <Route path="qr-codes" element={<QrCodesPage />} />
+                <Route path="apps" element={<AppsPage />} />
                 <Route path="team" element={<TeamPage />} />
                 {/* The media library lives in Account settings now; old links land on that tab. */}
                 <Route path="media" element={<Navigate to="/account?tab=media" replace />} />

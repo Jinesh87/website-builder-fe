@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Button, Label, Spinner, Switch } from "@heroui/react";
+import { Button, Spinner } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { ArrowLeft } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -13,16 +13,9 @@ import {
 } from "../../auth/validation.ts";
 import { ClientStatusChip, formatDate, SOURCE_LABELS } from "../../components/admin/client-labels.tsx";
 import { joinEmails, toEmailFields, validateEmails } from "../../components/admin/client-emails.ts";
-import AiModelPricingPanel from "../../components/admin/AiModelPricingPanel.tsx";
-import AppointmentsFeaturePanel from "../../components/admin/AppointmentsFeaturePanel.tsx";
-import ChatbotFeaturePanel from "../../components/admin/ChatbotFeaturePanel.tsx";
+import ClientModelPricesPanel from "../../components/admin/ClientModelPricesPanel.tsx";
+import ClientModulesPanel from "../../components/admin/ClientModulesPanel.tsx";
 import FreeConnectsPanel from "../../components/admin/FreeConnectsPanel.tsx";
-import LanguagesFeaturePanel from "../../components/admin/LanguagesFeaturePanel.tsx";
-import NewsletterFeaturePanel from "../../components/admin/NewsletterFeaturePanel.tsx";
-import LoyaltyFeaturePanel from "../../components/admin/LoyaltyFeaturePanel.tsx";
-import GiftCardFeaturePanel from "../../components/admin/GiftCardFeaturePanel.tsx";
-import AccountsFeaturePanel from "../../components/admin/AccountsFeaturePanel.tsx";
-import SupportTicketsFeaturePanel from "../../components/admin/SupportTicketsFeaturePanel.tsx";
 import OwnAiKeyFeaturePanel from "../../components/admin/OwnAiKeyFeaturePanel.tsx";
 import ClientHostingPanel from "../../components/hosting/ClientHostingPanel.tsx";
 import CommonModal from "../../components/ui/CommonModal.tsx";
@@ -359,20 +352,12 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
 
     {client && (
       <div className="mt-6">
-        <ShopFeaturePanel client={client} onChange={setClient} />
+        <ClientModulesPanel clientId={client.id} />
       </div>
     )}
 
     {client && (
       <div className="mt-6">
-        <AppointmentsFeaturePanel client={client} onChange={setClient} />
-        <ChatbotFeaturePanel client={client} onChange={setClient} />
-        <LanguagesFeaturePanel client={client} onChange={setClient} />
-        <NewsletterFeaturePanel client={client} onChange={setClient} />
-        <LoyaltyFeaturePanel client={client} onChange={setClient} />
-        <GiftCardFeaturePanel client={client} onChange={setClient} />
-        <AccountsFeaturePanel client={client} onChange={setClient} />
-        <SupportTicketsFeaturePanel client={client} onChange={setClient} />
         <OwnAiKeyFeaturePanel clientId={client.id} />
         <FreeConnectsPanel clientId={client.id} />
       </div>
@@ -386,52 +371,10 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
 
     {client && (
       <div className="mt-6">
-        <AiModelPricingPanel clientId={client.id} />
+        <ClientModelPricesPanel clientId={client.id} />
       </div>
     )}
     </div>
-  );
-}
-
-function ShopFeaturePanel({ client, onChange }: { client: Client; onChange: (client: Client) => void }) {
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function toggle(shopFeatureEnabled: boolean) {
-    setSaving(true);
-    setError(null);
-    try {
-      onChange(await adminClientsApi.setShopFeature(client.id, shopFeatureEnabled));
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <section className="rounded-xl border border-line bg-surface p-6">
-      <h2 className="text-base font-semibold text-ink">Shop</h2>
-      <p className="mt-1 max-w-2xl text-sm text-ink-body">
-        Allow this company to turn on a shop for each website. They can then add categories, products, and a price for
-        every variant.
-      </p>
-      <div className="mt-4">
-        <Switch isSelected={client.shopFeatureEnabled} onChange={toggle} isDisabled={saving}>
-          <Switch.Content>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <Label className="text-sm text-ink">Shop available for this company</Label>
-          </Switch.Content>
-        </Switch>
-      </div>
-      {error && (
-        <div className="mt-4 max-w-2xl">
-          <FormAlert status="danger">{error}</FormAlert>
-        </div>
-      )}
-    </section>
   );
 }
 

@@ -27,15 +27,6 @@ export type Client = {
   /** More contact emails (not logins). */
   otherEmails?: string[];
   source: ClientSource;
-  shopFeatureEnabled: boolean;
-  appointmentsFeatureEnabled: boolean;
-  chatbotFeatureEnabled: boolean;
-  languagesFeatureEnabled: boolean;
-  newsletterFeatureEnabled: boolean;
-  supportTicketsFeatureEnabled: boolean;
-  loyaltyFeatureEnabled: boolean;
-  giftCardFeatureEnabled: boolean;
-  accountsFeatureEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   owner: ClientOwner | null;
@@ -99,46 +90,6 @@ export const adminClientsApi = {
 
   update: (id: string, input: ClientDetailsInput) =>
     request<ClientResponse>(`${BASE}/${id}`, { method: "PATCH", body: input }).then((data) => data.client),
-
-  setShopFeature: (id: string, shopFeatureEnabled: boolean) =>
-    request<ClientResponse>(`${BASE}/${id}/shop`, { method: "PATCH", body: { shopFeatureEnabled } }).then((data) => data.client),
-
-  setAppointmentsFeature: (id: string, appointmentsFeatureEnabled: boolean) =>
-    request<ClientResponse>(`${BASE}/${id}/appointments`, { method: "PATCH", body: { appointmentsFeatureEnabled } }).then(
-      (data) => data.client,
-    ),
-
-  setChatbotFeature: (id: string, chatbotFeatureEnabled: boolean) =>
-    request<ClientResponse>(`${BASE}/${id}/chatbot`, { method: "PATCH", body: { chatbotFeatureEnabled } }).then((data) => data.client),
-
-  setLanguagesFeature: (id: string, languagesFeatureEnabled: boolean) =>
-    request<ClientResponse>(`${BASE}/${id}/languages`, { method: "PATCH", body: { languagesFeatureEnabled } }).then(
-      (data) => data.client,
-    ),
-
-  setGiftCardFeature: (id: string, giftCardFeatureEnabled: boolean) =>
-    request<ClientResponse>(`${BASE}/${id}/gift-cards`, { method: "PATCH", body: { giftCardFeatureEnabled } }).then(
-      (data) => data.client,
-    ),
-  setAccountsFeature: (id: string, accountsFeatureEnabled: boolean) =>
-    request<ClientResponse>(`${BASE}/${id}/accounts`, { method: "PATCH", body: { accountsFeatureEnabled } }).then(
-      (data) => data.client,
-    ),
-
-  setLoyaltyFeature: (id: string, loyaltyFeatureEnabled: boolean) =>
-    request<ClientResponse>(`${BASE}/${id}/loyalty`, { method: "PATCH", body: { loyaltyFeatureEnabled } }).then(
-      (data) => data.client,
-    ),
-
-  setNewsletterFeature: (id: string, newsletterFeatureEnabled: boolean) =>
-    request<ClientResponse>(`${BASE}/${id}/newsletter`, { method: "PATCH", body: { newsletterFeatureEnabled } }).then(
-      (data) => data.client,
-    ),
-
-  setSupportTicketsFeature: (id: string, supportTicketsFeatureEnabled: boolean) =>
-    request<ClientResponse>(`${BASE}/${id}/support-tickets`, { method: "PATCH", body: { supportTicketsFeatureEnabled } }).then(
-      (data) => data.client,
-    ),
 
   suspend: (id: string) =>
     request<ClientResponse>(`${BASE}/${id}/suspend`, { method: "POST" }).then((data) => data.client),

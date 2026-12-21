@@ -5,7 +5,7 @@ import type { AuthUser } from "../api/auth.ts";
 import { AuthContext } from "../auth/auth-context.ts";
 import ClientLayout from "./ClientLayout.tsx";
 
-function render(shopFeatureEnabled: boolean, url: string, accountsFeatureEnabled = false): string {
+function render(shopFeatureEnabled: boolean, url: string, accountsFeatureEnabled = false, activeModules: string[] = []): string {
   const user = {
     id: "u1",
     email: "owner@example.com",
@@ -15,7 +15,7 @@ function render(shopFeatureEnabled: boolean, url: string, accountsFeatureEnabled
     role: "CLIENT",
     status: "ACTIVE",
     emailVerified: true,
-    client: { id: "c1", businessName: "Ramu", shopFeatureEnabled, accountsFeatureEnabled },
+    client: { id: "c1", businessName: "Ramu", shopFeatureEnabled, accountsFeatureEnabled, activeModules },
     createdAt: new Date(0).toISOString(),
   } as AuthUser;
   const auth = { user, loading: false, login: async () => ({ user }), logout: async () => {}, setSessionUser: () => {} };
@@ -62,13 +62,21 @@ describe("client sidebar media library", () => {
 });
 
 describe("client sidebar accounts links", () => {
-  it("shows Accounts without a shop once the Super Admin turns it on", () => {
-    const hrefs = links(render(false, "/dashboard", true));
+  it("shows Accounts without a shop once it is installed, with the parts that are on", () => {
+    const hrefs = links(render(false, "/dashboard", true, ["accounts", "accounts.stock", "accounts.purchases"]));
     expect(hrefs).toEqual(expect.arrayContaining(["/accounts?section=invoices", "/accounts?section=stock", "/accounts?section=purchases"]));
+    expect(hrefs).toContain("/accounts?section=suppliers");
+    expect(hrefs).not.toContain("/accounts?section=reports");
     expect(hrefs.some((href) => href.startsWith("/shop"))).toBe(false);
   });
 
   it("hides it otherwise", () => {
     expect(render(true, "/dashboard")).not.toContain("/accounts");
+  });
+});
+
+describe("client sidebar apps link", () => {
+  it("always shows Apps", () => {
+    expect(links(render(false, "/dashboard"))).toContain("/apps");
   });
 });

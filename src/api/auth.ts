@@ -17,21 +17,23 @@ export type AuthUser = {
   emailVerified: boolean;
   /**
    * posEnabled: one of the client's shops has the POS till on (shows POS under Shop).
-   * supportTicketsFeatureEnabled: Super Admin switch for support tickets and the Team page.
+   * supportTicketsFeatureEnabled: Apps page for support tickets and the Team page.
    */
   client: {
     id: string;
     businessName: string;
     shopFeatureEnabled?: boolean;
     posEnabled?: boolean;
-    /** Super Admin switch: appointments (shows the Appointments menu). */
+    /** Apps page: appointments (shows the Appointments menu). */
     appointmentsFeatureEnabled?: boolean;
     supportTicketsFeatureEnabled?: boolean;
-    /** Super Admin switches: AI chatbot and newsletter (show their menus). */
+    /** Apps pagees: AI chatbot and newsletter (show their menus). */
     chatbotFeatureEnabled?: boolean;
     newsletterFeatureEnabled?: boolean;
-    /** Super Admin switch: Accounts (invoices, stock, purchases; shows the Accounts menu). */
+    /** Apps page: Accounts (invoices, stock, purchases; shows the Accounts menu). */
     accountsFeatureEnabled?: boolean;
+    /** Keys of every module and submodule that is on, e.g. "accounts.reports" (Apps page). */
+    activeModules?: string[];
   } | null;
   createdAt: string;
 };

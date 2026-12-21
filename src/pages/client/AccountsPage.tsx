@@ -14,7 +14,7 @@ export default function AccountsPage() {
       empty={{
         icon: BookOpenText,
         title: "No accounts yet",
-        text: "You need a website to use Accounts. If you have one, contact us to have Accounts turned on.",
+        text: "You need a website, and Accounts installed under Apps.",
       }}
       picker={picker}
     >

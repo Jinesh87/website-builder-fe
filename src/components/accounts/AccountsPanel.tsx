@@ -4,7 +4,7 @@ import { accountsApi, type AccountsSettings } from "../../api/accounts.ts";
 import { errorMessage } from "../../api/http.ts";
 import type { WebsiteDetail } from "../../api/websites.ts";
 import { ShopInventoryLogPanel, ShopInventoryPanel } from "../shop/ShopInventoryPanel.tsx";
-import { ACCOUNTS_SECTIONS, parseAccountsSection, type AccountsSection } from "./accounts-sections.ts";
+import { accountsSections, parseAccountsSection, type AccountsSection } from "./accounts-sections.ts";
 import { ListState } from "./accounts-ui.tsx";
 import AccountsSettingsSection from "./AccountsSettingsSection.tsx";
 import ExpensesSection from "./expenses/ExpensesSection.tsx";
@@ -18,7 +18,7 @@ import ReportsSection from "./reports/ReportsSection.tsx";
 /** Accounts of one website: billing, stock, purchases, expenses and reports. Works without a shop; with one, both share products and stock. */
 export default function AccountsPanel({ website, onChange }: { website: WebsiteDetail; onChange: (website: WebsiteDetail) => void }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const section = parseAccountsSection(searchParams.get("section"));
+  const section = parseAccountsSection(searchParams.get("section"), website.activeModules);
   const api = useMemo(() => accountsApi(website.id), [website.id]);
   const [settings, setSettings] = useState<AccountsSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +45,7 @@ export default function AccountsPanel({ website, onChange }: { website: WebsiteD
   return (
     <div className="space-y-6">
       <div role="tablist" aria-label="Accounts" className="flex gap-1 overflow-x-auto border-b border-line">
-        {ACCOUNTS_SECTIONS.map(({ id, label }) => (
+        {accountsSections(website.activeModules).map(({ id, label }) => (
           <button
             key={id}
             type="button"

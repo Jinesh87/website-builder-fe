@@ -12,7 +12,7 @@ export type AccountsSection =
   | "settings";
 
 /** The Accounts views, in the order of the sidebar and the tabs. The first one is the default. */
-export const ACCOUNTS_SECTIONS: { id: AccountsSection; label: string }[] = [
+const ACCOUNTS_SECTIONS: { id: AccountsSection; label: string }[] = [
   { id: "invoices", label: "Invoices" },
   { id: "quotations", label: "Quotations" },
   { id: "customers", label: "Customers" },
@@ -26,8 +26,26 @@ export const ACCOUNTS_SECTIONS: { id: AccountsSection; label: string }[] = [
   { id: "settings", label: "Settings" },
 ];
 
-export function parseAccountsSection(value: string | null): AccountsSection {
-  return ACCOUNTS_SECTIONS.find((section) => section.id === value)?.id ?? "invoices";
+/** Views that belong to a part of Accounts the client can turn off under Apps. */
+const SECTION_MODULE: Partial<Record<AccountsSection, string>> = {
+  quotations: "accounts.quotations",
+  stock: "accounts.stock",
+  "stock-history": "accounts.stock",
+  purchases: "accounts.purchases",
+  suppliers: "accounts.purchases",
+  expenses: "accounts.expenses",
+  reports: "accounts.reports",
+};
+
+export function accountsSections(activeModules: string[]) {
+  return ACCOUNTS_SECTIONS.filter(({ id }) => {
+    const module = SECTION_MODULE[id];
+    return !module || activeModules.includes(module);
+  });
+}
+
+export function parseAccountsSection(value: string | null, activeModules: string[]): AccountsSection {
+  return accountsSections(activeModules).find((section) => section.id === value)?.id ?? "invoices";
 }
 
 /** The address parameter that opens one record of a section, e.g. `?section=invoices&invoice=<id>`. */

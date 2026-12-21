@@ -1,6 +1,6 @@
-import { BarChart3, BookOpenText, Bot, CalendarClock, Coins, Globe, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, QrCode, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, Blocks, BookOpenText, Bot, CalendarClock, Coins, Globe, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, QrCode, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
-import { ACCOUNTS_SECTIONS } from "../components/accounts/accounts-sections.ts";
+import { accountsSections } from "../components/accounts/accounts-sections.ts";
 import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
 import { useSupportUnread } from "../hooks/use-support-unread.ts";
 import { useWebsiteEnquiryCounts } from "../hooks/use-website-enquiry-counts.ts";
@@ -24,14 +24,14 @@ const POS_LINKS: ShellNavChild[] = [
   { label: "POS sales", to: "/shop/pos/sales" },
 ];
 
-/** Shown once the Super Admin turns Accounts on for the company, with or without a shop. */
-const ACCOUNTS_LINKS: ShellNavChild[] = ACCOUNTS_SECTIONS.map(({ id, label }, index) => ({
+/** Shown while Accounts is installed, with or without a shop. */
+const accountsLinks = (activeModules: string[]): ShellNavChild[] => accountsSections(activeModules).map(({ id, label }, index) => ({
   label,
   to: `/accounts?section=${id}`,
   isDefault: index === 0,
 }));
 
-/** Shown once the Super Admin turns appointments on for the company; Bookings is the page's default view. */
+/** Shown while Appointments is installed; Bookings is the page's default view. */
 const APPOINTMENT_LINKS: ShellNavChild[] = [
   { label: "Bookings", to: "/appointments?section=bookings", isDefault: true },
   { label: "Time slots", to: "/appointments?section=slots" },
@@ -39,15 +39,15 @@ const APPOINTMENT_LINKS: ShellNavChild[] = [
   { label: "WhatsApp", to: "/appointments?section=whatsapp" },
 ];
 
-/** Shown once the Super Admin turns support tickets on for the company. */
+/** Shown while Support tickets is installed. */
 const SUPPORT_LINKS: ShellNavChild[] = [
   { label: "Tickets", to: "/tickets" },
   { label: "Team", to: "/team" },
 ];
 
-type NavFlags = { shopOn: boolean; posOn: boolean; appointmentsOn: boolean; supportOn: boolean; chatbotOn: boolean; newsletterOn: boolean; accountsOn: boolean };
+type NavFlags = { shopOn: boolean; posOn: boolean; appointmentsOn: boolean; supportOn: boolean; chatbotOn: boolean; newsletterOn: boolean; accountsOn: boolean; activeModules: string[] };
 
-function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsletterOn, accountsOn }: NavFlags, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
+function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsletterOn, accountsOn, activeModules }: NavFlags, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
   const shopLinks = posOn ? [...SHOP_LINKS, ...POS_LINKS] : SHOP_LINKS;
   return [
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", end: true },
@@ -55,9 +55,9 @@ function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsle
     { label: "Enquiries", icon: Inbox, to: "/enquiries", badge: newEnquiries },
     { label: "Analytics", icon: BarChart3, to: "/analytics" },
     { label: "Offers", icon: Megaphone, to: "/offers" },
-    // Like Appointments: only companies the Super Admin gave the shop see it.
+    // Modules show while they are installed on the Apps page.
     ...(shopOn ? [{ label: "Shop", icon: ShoppingBag, to: "/shop", children: shopLinks, collapsible: true }] : []),
-    ...(accountsOn ? [{ label: "Accounts", icon: BookOpenText, to: "/accounts", children: ACCOUNTS_LINKS, collapsible: true }] : []),
+    ...(accountsOn ? [{ label: "Accounts", icon: BookOpenText, to: "/accounts", children: accountsLinks(activeModules), collapsible: true }] : []),
     ...(appointmentsOn
       ? [{ label: "Appointments", icon: CalendarClock, to: "/appointments", activePrefixes: ["/appointments"], children: APPOINTMENT_LINKS, collapsible: true }]
       : []),
@@ -67,6 +67,7 @@ function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsle
     ...(supportOn
       ? [{ label: "Support", icon: LifeBuoy, to: "/tickets", activePrefixes: ["/tickets", "/team"], badge: unreadTickets, children: SUPPORT_LINKS, collapsible: true }]
       : []),
+    { label: "Apps", icon: Blocks, to: "/apps" },
     { label: "Connects", icon: Coins, to: "/connects" },
     { label: "Account settings", icon: UserCog, to: "/account" },
   ];
@@ -86,6 +87,7 @@ export default function ClientLayout() {
       newsletterOn: Boolean(user?.client?.newsletterFeatureEnabled),
       accountsOn: Boolean(user?.client?.accountsFeatureEnabled),
       supportOn,
+      activeModules: user?.client?.activeModules ?? [],
     },
     enquiries.total,
     unreadTickets,
