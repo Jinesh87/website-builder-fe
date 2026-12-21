@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Placeholder illustration – replace with school photography -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="music"><rect width="600" height="400" fill="#f0e5fb"/><rect y="320" width="600" height="80" fill="#f3c9a0"/>
+      <rect x="60" y="60" width="150" height="190" fill="#fff" stroke="#8b5e34" stroke-width="6"/><circle cx="120" cy="130" r="30" fill="#f6b93b"/><path d="M70 230q50-60 130-20" fill="#3aa76d"/>
+      <g transform="translate(470 200)"><ellipse cx="0" cy="60" rx="38" ry="50" fill="#a0522d"/><rect x="-5" y="-60" width="10" height="90" fill="#6b3a1d"/></g>
+      <g transform="translate(330 220) scale(1.2)">
+    <path d="M-16 -4h32l6 56h-44z" fill="#f6b93b"/><path d="M-16 -4l32 30" stroke="#f6b93b" stroke-width="5"/>
+    <circle cx="0" cy="-18" r="13" fill="#b7794a"/><path d="M-13 -20a13 13 0 0126 0c0 6-3 8-3 8 0-8-6-12-10-12s-10 4-10 12c0 0-3-2-3-8z" fill="#1d1208"/>
+    <circle cx="0" cy="-34" r="5" fill="#1d1208"/><circle cx="0" cy="-23" r="1" fill="#c0392b"/>
+  </g>
+      <g transform="translate(200 290) scale(1)">
+    <rect x="-9" y="22" width="7" height="24" rx="3" fill="#12305a"/><rect x="2" y="22" width="7" height="24" rx="3" fill="#12305a"/>
+    <path d="M-14 20h28l-4 14h-20z" fill="#12305a"/>
+    <rect x="-13" y="-6" width="26" height="30" rx="9" fill="#dfeef7" stroke="rgba(0,0,0,.08)"/>
+    <path d="M-2 -6l2 10 2-10" fill="#c0392b"/>
+    <circle cx="0" cy="-18" r="12" fill="#8d5524"/>
+    <path d="M-12 -20a12 12 0 0124 0c-4-5-14-6-24 0z" fill="#1d1208"/>
+    <path d="M-12 -20c-3 8-1 14 2 16M12 -20c3 8 1 14-2 16" stroke="#1d1208" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="-4" cy="-17" r="1.4" fill="#1d1208"/><circle cx="4" cy="-17" r="1.4" fill="#1d1208"/>
+    <path d="M-4 -12q4 3 8 0" stroke="#1d1208" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <rect x="-20" y="-2" width="8" height="20" rx="4" fill="#dfeef7" transform="rotate(-30 -16 0)"/>
+    <rect x="12" y="-2" width="8" height="20" rx="4" fill="#dfeef7" transform="rotate(30 16 0)"/>
+  </g><g transform="translate(560 300) scale(0.9)">
+    <rect x="-9" y="22" width="7" height="24" rx="3" fill="#12305a"/><rect x="2" y="22" width="7" height="24" rx="3" fill="#12305a"/>
+    <path d="M-14 20h28l-4 14h-20z" fill="#12305a"/>
+    <rect x="-13" y="-6" width="26" height="30" rx="9" fill="#dfeef7" stroke="rgba(0,0,0,.08)"/>
+    <path d="M-2 -6l2 10 2-10" fill="#c0392b"/>
+    <circle cx="0" cy="-18" r="12" fill="#8d5524"/>
+    <path d="M-12 -20a12 12 0 0124 0c-4-5-14-6-24 0z" fill="#1d1208"/>
+    <path d="M-12 -20c-3 8-1 14 2 16M12 -20c3 8 1 14-2 16" stroke="#1d1208" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="-4" cy="-17" r="1.4" fill="#1d1208"/><circle cx="4" cy="-17" r="1.4" fill="#1d1208"/>
+    <path d="M-4 -12q4 3 8 0" stroke="#1d1208" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <rect x="-20" y="-2" width="8" height="20" rx="4" fill="#dfeef7" transform="rotate(-30 -16 0)"/>
+    <rect x="12" y="-2" width="8" height="20" rx="4" fill="#dfeef7" transform="rotate(30 16 0)"/>
+  </g>
+      <g fill="#12305a"><path d="M380 80v30" stroke="#12305a" stroke-width="3"/><circle cx="375" cy="110" r="7"/><path d="M420 60v30" stroke="#12305a" stroke-width="3"/><circle cx="415" cy="90" r="7"/><path d="M260 90v30" stroke="#12305a" stroke-width="3"/><circle cx="255" cy="120" r="7"/></g></svg>

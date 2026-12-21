@@ -38,6 +38,7 @@ const ConnectsPage = lazy(() => import("./pages/client/ConnectsPage.tsx"));
 const ShopPage = lazy(() => import("./pages/client/ShopPage.tsx"));
 const AppointmentsPage = lazy(() => import("./pages/client/AppointmentsPage.tsx"));
 const OffersPage = lazy(() => import("./pages/client/OffersPage.tsx"));
+const FestivalsPage = lazy(() => import("./pages/client/FestivalsPage.tsx"));
 const ChatbotPage = lazy(() => import("./pages/client/ChatbotPage.tsx"));
 const NewsletterPage = lazy(() => import("./pages/client/NewsletterPage.tsx"));
 const QrCodesPage = lazy(() => import("./pages/client/QrCodesPage.tsx"));
@@ -150,6 +151,7 @@ export default function App() {
                 <Route path="shop/sales" element={<ShopSalesSummaryPage />} />
                 <Route path="appointments" element={<AppointmentsPage />} />
                 <Route path="offers" element={<OffersPage />} />
+                <Route path="festivals" element={<FestivalsPage />} />
                 <Route path="chatbot" element={<ChatbotPage />} />
                 <Route path="newsletter" element={<NewsletterPage />} />
                 <Route path="qr-codes" element={<QrCodesPage />} />
@@ -200,6 +202,7 @@ export default function App() {
                 <Route path="transactions" element={<TransactionsPage />} />
                 <Route path="hosting" element={<HostingPage />} />
                 <Route path="offers" element={<OffersPage />} />
+                <Route path="festivals" element={<FestivalsPage />} />
                 <Route path="coupons" element={<CouponsPage />} />
                 <Route path="coupons/:couponId" element={<CouponDetailPage />} />
                 <Route path="templates" element={<TemplatesAdminPage />} />

@@ -110,7 +110,7 @@ export default function OffersPanel({ websiteId, clientId, shopOn }: Props) {
         <div className="mt-6 flex flex-col items-center rounded-xl border border-dashed border-line px-6 py-12 text-center">
           <Megaphone className="size-8 text-ink-muted" aria-hidden />
           <p className="mt-3 font-medium text-ink">No offers yet</p>
-          <p className="mt-1 max-w-md text-sm text-ink-muted">Add a sale, festival offer or announcement. Choose a banner or a popup, and pick when it starts and ends.</p>
+          <p className="mt-1 max-w-md text-sm text-ink-muted">Add a sale, festival offer or announcement. Choose a banner or a popup, make it match your brand, and pick when it starts and ends.</p>
         </div>
       ) : (
         <ul className="mt-5 divide-y divide-line rounded-xl border border-line">

@@ -1,4 +1,4 @@
-import { BarChart3, Bot, CalendarClock, Coins, Globe, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, QrCode, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, Bot, CalendarClock, Coins, Globe, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, PartyPopper, QrCode, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
 import { useSupportUnread } from "../hooks/use-support-unread.ts";
@@ -47,6 +47,7 @@ function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsle
     { label: "Enquiries", icon: Inbox, to: "/enquiries", badge: newEnquiries },
     { label: "Analytics", icon: BarChart3, to: "/analytics" },
     { label: "Offers", icon: Megaphone, to: "/offers" },
+    { label: "Festival display", icon: PartyPopper, to: "/festivals" },
     // Like Appointments: only companies the Super Admin gave the shop see it.
     ...(shopOn ? [{ label: "Shop", icon: ShoppingBag, to: "/shop", children: shopLinks, collapsible: true }] : []),
     ...(appointmentsOn

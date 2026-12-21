@@ -41,6 +41,7 @@ import CoursesPanel from "../institute/CoursesPanel.tsx";
 import WorkshopsPanel from "../institute/WorkshopsPanel.tsx";
 import CollectionsPanel from "../jewellery/CollectionsPanel.tsx";
 import PortfolioPanel from "../jewellery/PortfolioPanel.tsx";
+import SchoolSections from "../school/SchoolSections.tsx";
 import InstituteSetupCard from "../institute/InstituteSetupCard.tsx";
 import ShopTabs from "./ShopTabs.tsx";
 import { parseShopSection, type ShopSection } from "./shop-sections.ts";
@@ -495,6 +496,7 @@ export default function ShopPanel({
       {section === "temple-programmes" && website.hasTempleSchedule && <TempleProgrammesPanel website={website} />}
       {section === "institute-courses" && website.hasInstitute && <CoursesPanel website={website} />}
       {section === "institute-workshops" && website.hasInstitute && <WorkshopsPanel website={website} />}
+      {website.hasSchool && <SchoolSections section={section} website={website} />}
       {section === "jewellery-collections" && website.hasJewellery && <CollectionsPanel website={website} />}
       {section === "jewellery-portfolio" && website.hasJewellery && <PortfolioPanel website={website} />}
       {section === "razorpay-logs" && website.shopEnabled && <ShopPaymentLogsPanel websiteId={website.id} />}

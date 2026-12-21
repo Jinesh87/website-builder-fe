@@ -24,6 +24,12 @@ export type ShopSection =
   | "temple-programmes"
   | "institute-courses"
   | "institute-workshops"
+  | "school-admissions"
+  | "school-visits"
+  | "school-classes"
+  | "school-downloads"
+  | "school-news"
+  | "school-letter"
   | "jewellery-collections"
   | "jewellery-portfolio";
 
@@ -39,6 +45,13 @@ export const MAIN_SECTIONS: Tab[] = [
   // Institute template sites only.
   { id: "institute-courses", label: "Courses" },
   { id: "institute-workshops", label: "Workshops" },
+  // School template sites only.
+  { id: "school-admissions", label: "Admissions" },
+  { id: "school-visits", label: "Campus visits" },
+  { id: "school-classes", label: "Classes, seats & fees" },
+  { id: "school-downloads", label: "Downloads" },
+  { id: "school-news", label: "News & events" },
+  { id: "school-letter", label: "Admission letter" },
   // Jewellery Brand template sites only.
   { id: "jewellery-collections", label: "Collections" },
   { id: "jewellery-portfolio", label: "Portfolio" },
@@ -81,6 +94,12 @@ export const ALL_SECTIONS: Tab[] = (
     "temple-programmes",
     "institute-courses",
     "institute-workshops",
+    "school-admissions",
+    "school-visits",
+    "school-classes",
+    "school-downloads",
+    "school-news",
+    "school-letter",
     "jewellery-collections",
     "jewellery-portfolio",
     "products",
@@ -109,13 +128,14 @@ export const SETTINGS_SECTION_IDS: string[] = SETTINGS_SECTIONS.map(
 export const isSettingsSection = (id: string) =>
   SETTINGS_SECTION_IDS.includes(id);
 
-export type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean; hasJewellery?: boolean; loyaltyFeatureEnabled?: boolean; giftCardFeatureEnabled?: boolean };
+export type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean; hasSchool?: boolean; hasJewellery?: boolean; loyaltyFeatureEnabled?: boolean; giftCardFeatureEnabled?: boolean };
 
 /** Temple sites also get Temple schedule, Festivals and Community programmes; institute sites Courses and Workshops;
- * jewellery sites Collections and Portfolio. */
+ * jewellery sites Collections and Portfolio; school sites Admissions, Campus visits and the other school views. */
 export function sectionShown(id: string, site: SiteKind) {
   if (id.startsWith("temple-")) return site.hasTempleSchedule;
   if (id.startsWith("institute-")) return Boolean(site.hasInstitute);
+  if (id.startsWith("school-")) return Boolean(site.hasSchool);
   if (id.startsWith("jewellery-")) return Boolean(site.hasJewellery);
   if (id === "loyalty") return Boolean(site.loyaltyFeatureEnabled);
   if (id === "gift-cards") return Boolean(site.giftCardFeatureEnabled);
@@ -139,6 +159,12 @@ const SECTIONS_WITHOUT_SHOP = new Set<string>([
   "temple-programmes",
   "institute-courses",
   "institute-workshops",
+  "school-admissions",
+  "school-visits",
+  "school-classes",
+  "school-downloads",
+  "school-news",
+  "school-letter",
 ]);
 
 export function parseShopSection(

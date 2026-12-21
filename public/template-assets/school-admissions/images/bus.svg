@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="bus"><rect width="600" height="400" fill="#d9f1ef"/><rect y="310" width="600" height="90" fill="#9aa5b1"/><path d="M0 350h600" stroke="#fff" stroke-width="5" stroke-dasharray="40 30"/>
+      <g transform="translate(60 230) scale(1)" fill="none" stroke-linecap="round"><path d="M0 70q4-35-2-70" stroke="#7a5532" stroke-width="7"/><g stroke="#2f9160" stroke-width="6"><path d="M-2 0q-25-6-38 8"/><path d="M-2 0q25-8 38 6"/><path d="M-2 0q-14-18-32-18"/><path d="M-2 0q12-20 30-20"/><path d="M-2 0q-2-20 4-28"/></g></g><g transform="translate(530 280) scale(1)"><rect x="-3" y="0" width="6" height="26" fill="#6b4a2b"/><circle cx="0" cy="-10" r="20" fill="#3aa76d"/><circle cx="-12" cy="0" r="13" fill="#2f9160"/><circle cx="12" cy="-2" r="14" fill="#47b47a"/></g>
+      <rect x="140" y="170" width="330" height="150" rx="20" fill="#f6b93b"/><rect x="140" y="250" width="330" height="10" fill="#12305a"/>
+      <rect x="158" y="185" width="46" height="45" rx="5" fill="#bfe3f4"/><rect x="216" y="185" width="46" height="45" rx="5" fill="#bfe3f4"/><rect x="274" y="185" width="46" height="45" rx="5" fill="#bfe3f4"/><rect x="332" y="185" width="46" height="45" rx="5" fill="#bfe3f4"/><rect x="390" y="185" width="46" height="45" rx="5" fill="#bfe3f4"/>
+      <text x="305" y="288" text-anchor="middle" font-size="16" font-weight="800" fill="#12305a" font-family="sans-serif">SCHOOL BUS</text>
+      <circle cx="210" cy="322" r="24" fill="#222"/><circle cx="410" cy="322" r="24" fill="#222"/><circle cx="210" cy="322" r="9" fill="#aaa"/><circle cx="410" cy="322" r="9" fill="#aaa"/>
+      <g transform="translate(180 205) scale(0.5)">
+    <rect x="-9" y="22" width="7" height="24" rx="3" fill="#2b3a55"/><rect x="2" y="22" width="7" height="24" rx="3" fill="#2b3a55"/>
+    
+    <rect x="-13" y="-6" width="26" height="30" rx="9" fill="#12305a" stroke="rgba(0,0,0,.08)"/>
+    
+    <circle cx="0" cy="-18" r="12" fill="#a8693a"/>
+    <path d="M-12 -20a12 12 0 0124 0c-4-5-14-6-24 0z" fill="#1d1208"/>
+    
+    <circle cx="-4" cy="-17" r="1.4" fill="#1d1208"/><circle cx="4" cy="-17" r="1.4" fill="#1d1208"/>
+    <path d="M-4 -12q4 3 8 0" stroke="#1d1208" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <rect x="-20" y="-2" width="8" height="20" rx="4" fill="#12305a" transform="rotate(12 -16 0)"/>
+    <rect x="12" y="-2" width="8" height="20" rx="4" fill="#12305a" transform="rotate(-12 16 0)"/>
+  </g><g transform="translate(238 205) scale(0.5)">
+    <rect x="-9" y="22" width="7" height="24" rx="3" fill="#12305a"/><rect x="2" y="22" width="7" height="24" rx="3" fill="#12305a"/>
+    
+    <rect x="-13" y="-6" width="26" height="30" rx="9" fill="#ffffff" stroke="rgba(0,0,0,.08)"/>
+    <path d="M-2 -6l2 10 2-10" fill="#c0392b"/>
+    <circle cx="0" cy="-18" r="12" fill="#a8693a"/>
+    <path d="M-12 -20a12 12 0 0124 0c-4-5-14-6-24 0z" fill="#1d1208"/>
+    
+    <circle cx="-4" cy="-17" r="1.4" fill="#1d1208"/><circle cx="4" cy="-17" r="1.4" fill="#1d1208"/>
+    <path d="M-4 -12q4 3 8 0" stroke="#1d1208" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <rect x="-20" y="-2" width="8" height="20" rx="4" fill="#ffffff" transform="rotate(12 -16 0)"/>
+    <rect x="12" y="-2" width="8" height="20" rx="4" fill="#ffffff" transform="rotate(-12 16 0)"/>
+  </g><g transform="translate(296 205) scale(0.5)">
+    <rect x="-9" y="22" width="7" height="24" rx="3" fill="#2b3a55"/><rect x="2" y="22" width="7" height="24" rx="3" fill="#2b3a55"/>
+    
+    <rect x="-13" y="-6" width="26" height="30" rx="9" fill="#12305a" stroke="rgba(0,0,0,.08)"/>
+    
+    <circle cx="0" cy="-18" r="12" fill="#a8693a"/>
+    <path d="M-12 -20a12 12 0 0124 0c-4-5-14-6-24 0z" fill="#1d1208"/>
+    
+    <circle cx="-4" cy="-17" r="1.4" fill="#1d1208"/><circle cx="4" cy="-17" r="1.4" fill="#1d1208"/>
+    <path d="M-4 -12q4 3 8 0" stroke="#1d1208" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <rect x="-20" y="-2" width="8" height="20" rx="4" fill="#12305a" transform="rotate(12 -16 0)"/>
+    <rect x="12" y="-2" width="8" height="20" rx="4" fill="#12305a" transform="rotate(-12 16 0)"/>
+  </g></svg>
