@@ -1,0 +1,226 @@
+import { accountsBooksApi, queryString, type Payment } from "./accounts-books.ts";
+import { request, requestBlob } from "./http.ts";
+
+export type AccountsSettings = {
+  invoicePrefix: string;
+  nextInvoiceNumber: number;
+  /** How the next invoice will be numbered, e.g. INV-A0001. */
+  nextInvoiceLabel: string;
+  /** Items with this many units or fewer are low on stock. */
+  lowStockAt: number;
+  business: {
+    businessName: string | null;
+    gstin: string | null;
+    address: string | null;
+    contactPhone: string | null;
+    contactEmail: string | null;
+  };
+  defaultGstPercent: number;
+  defaultPriceIncludesGst: boolean;
+  /** The website's shop is on, so products can be shown there. */
+  shopOn: boolean;
+};
+
+export type ItemType = "product" | "service";
+
+export type AccountsItemVariant = {
+  id: string;
+  name: string;
+  sku: string | null;
+  barcode: string | null;
+  pricePaise: number;
+  /** What the customer pays per unit, GST included. */
+  payablePaise: number;
+  costPaise: number | null;
+  quantity: number;
+};
+
+export type AccountsItem = {
+  id: string;
+  type: ItemType;
+  name: string;
+  description: string | null;
+  gstPercent: number;
+  priceIncludesGst: boolean;
+  listed: boolean;
+  variants: AccountsItemVariant[];
+};
+
+type Page = { page: number; pageSize: number; total: number };
+export type AccountsItemPage = Page & { items: AccountsItem[] };
+
+type ItemVariantInput = { pricePaise: number; costPaise: number | null; sku: string | null; barcode: string | null };
+type ItemBaseInput = { name: string; description: string | null; gstPercent: number; priceIncludesGst: boolean; listed: boolean };
+export type ItemCreateInput = ItemBaseInput & ItemVariantInput & { type: ItemType; openingStock: number };
+export type ItemUpdateInput = ItemBaseInput & { variants: (ItemVariantInput & { id: string })[] };
+
+export type InvoiceStatus = "paid" | "partial" | "unpaid" | "cancelled";
+/** "unpaid" finds partly paid invoices too. */
+export type InvoiceFilter = "paid" | "unpaid" | "cancelled";
+export type InvoicePaymentMethod = "cash" | "upi" | "card" | "bank";
+/** Money handed over with a new bill; null amount = all of it. */
+export type NewBillPayment = { method: InvoicePaymentMethod; reference: string | null; amountPaise: number | null };
+
+export type InvoiceBuyer = { name: string; phone: string | null; email: string | null; gstin: string | null; address: string | null };
+
+export type InvoiceRow = {
+  id: string;
+  number: string;
+  status: InvoiceStatus;
+  customer: InvoiceBuyer;
+  totalPaise: number;
+  /** Still to be paid. Negative on a cancelled invoice whose money hasn't been given back. */
+  duePaise: number;
+  createdAt: string;
+};
+
+export type InvoiceDetail = InvoiceRow & {
+  items: {
+    id: string;
+    productName: string;
+    variantName: string;
+    quantity: number;
+    gstPercent: number;
+    taxablePaise: number;
+    gstPaise: number;
+    totalPaise: number;
+  }[];
+  /** Already taken off the lines. */
+  discountPaise: number;
+  taxablePaise: number;
+  gstPaise: number;
+  customerId: string | null;
+  payments: Payment[];
+  quotation: { id: string; number: string } | null;
+  note: string | null;
+  cancelReason: string | null;
+  createdBy: string | null;
+};
+
+export type InvoicePage = Page & { invoices: InvoiceRow[]; unpaid: { count: number; duePaise: number } };
+
+export type InvoiceCreateInput = {
+  customerId: string | null;
+  /** Without `customerId`: also keeps the details in the customer list. */
+  saveCustomer: boolean;
+  customer: InvoiceBuyer;
+  /** `pricePaise` replaces the item's own price on this invoice only. */
+  items: { variantId: string; quantity: number; pricePaise: number | null }[];
+  discount: { type: "amount" | "percent"; value: number } | null;
+  note: string | null;
+  payment: NewBillPayment | null;
+};
+
+/** "unknown": saved before payments were recorded. "refund": the supplier owes money back. */
+export type PurchaseStatus = "unknown" | "paid" | "partial" | "unpaid" | "refund";
+
+export type PurchaseRow = {
+  id: string;
+  number: string;
+  supplierName: string;
+  billNumber: string | null;
+  /** YYYY-MM-DD */
+  purchasedOn: string;
+  /** Units kept (bought less returned). */
+  units: number;
+  totalPaise: number;
+  returnedPaise: number;
+  status: PurchaseStatus;
+  /** Still to be paid. Negative when the supplier owes money back. */
+  duePaise: number;
+};
+
+export type PurchaseItem = {
+  id: string;
+  productName: string;
+  variantName: string;
+  quantity: number;
+  returnedQuantity: number;
+  unitCostPaise: number;
+  gstPercent: number;
+  totalPaise: number;
+};
+
+export type PurchaseDetail = PurchaseRow & {
+  supplierId: string | null;
+  payments: Payment[];
+  supplierPhone: string | null;
+  supplierGstin: string | null;
+  note: string | null;
+  taxablePaise: number;
+  gstPaise: number;
+  createdBy: string | null;
+  createdAt: string;
+  items: PurchaseItem[];
+};
+
+export type PurchasePage = Page & { purchases: PurchaseRow[] };
+
+export type PurchaseCreateInput = {
+  supplierId: string | null;
+  saveSupplier: boolean;
+  payment: NewBillPayment | null;
+  supplierName: string;
+  supplierPhone: string | null;
+  supplierGstin: string | null;
+  billNumber: string | null;
+  purchasedOn: string;
+  note: string | null;
+  items: { variantId: string; quantity: number; unitCostPaise: number; gstPercent: number }[];
+  updateCosts: boolean;
+};
+
+export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = { paid: "Paid", partial: "Partly paid", unpaid: "Unpaid", cancelled: "Cancelled" };
+
+export const PAYMENT_METHODS: { value: InvoicePaymentMethod; label: string }[] = [
+  { value: "cash", label: "Cash" },
+  { value: "upi", label: "UPI" },
+  { value: "card", label: "Card" },
+  { value: "bank", label: "Bank transfer" },
+];
+
+/** "Name", or "Name (Large)" for an item sold in options. */
+export function itemLabel(item: { productName: string; variantName: string }): string {
+  return item.variantName === "Standard" ? item.productName : `${item.productName} (${item.variantName})`;
+}
+
+/** Accounts of one website, with or without a shop. */
+export function accountsApi(websiteId: string) {
+  const base = `/websites/${websiteId}/accounts`;
+  const invoice = (data: { invoice: InvoiceDetail }) => data.invoice;
+  const purchase = (data: { purchase: PurchaseDetail }) => data.purchase;
+  return {
+    ...accountsBooksApi(base),
+    settings: () => request<{ settings: AccountsSettings }>(`${base}/settings`).then((data) => data.settings),
+    saveSettings: (patch: Partial<Pick<AccountsSettings, "invoicePrefix" | "nextInvoiceNumber" | "lowStockAt">>) =>
+      request<{ settings: AccountsSettings }>(`${base}/settings`, { method: "PATCH", body: patch }).then((data) => data.settings),
+
+    items: (query: { search?: string; type?: ItemType; page?: number }) => request<AccountsItemPage>(`${base}/items${queryString(query)}`),
+    createItem: (input: ItemCreateInput) =>
+      request<{ item: AccountsItem }>(`${base}/items`, { method: "POST", body: input }).then((data) => data.item),
+    updateItem: (id: string, input: ItemUpdateInput) =>
+      request<{ item: AccountsItem }>(`${base}/items/${id}`, { method: "PUT", body: input }).then((data) => data.item),
+    removeItem: (id: string) => request<void>(`${base}/items/${id}`, { method: "DELETE" }),
+
+    invoices: (query: { search?: string; status?: InvoiceFilter; page?: number }) =>
+      request<InvoicePage>(`${base}/invoices${queryString(query)}`),
+    invoice: (id: string) => request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}`).then(invoice),
+    createInvoice: (input: InvoiceCreateInput) =>
+      request<{ invoice: InvoiceDetail }>(`${base}/invoices`, { method: "POST", body: input }).then(invoice),
+    cancelInvoice: (id: string, reason: string | null) =>
+      request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}/cancel`, { method: "POST", body: { reason } }).then(invoice),
+    invoiceHtml: (id: string) => requestBlob(`${base}/invoices/${id}/print`).then((blob) => blob.text()),
+    invoicePdf: (id: string) => requestBlob(`${base}/invoices/${id}/pdf`),
+    emailInvoice: (id: string, to: string | null) =>
+      request<{ to: string }>(`${base}/invoices/${id}/email`, { method: "POST", body: { to } }),
+
+    purchases: (query: { search?: string; page?: number }) => request<PurchasePage>(`${base}/purchases${queryString(query)}`),
+    purchase: (id: string) => request<{ purchase: PurchaseDetail }>(`${base}/purchases/${id}`).then(purchase),
+    createPurchase: (input: PurchaseCreateInput) =>
+      request<{ purchase: PurchaseDetail }>(`${base}/purchases`, { method: "POST", body: input }).then(purchase),
+    returnPurchase: (id: string, input: { items: { itemId: string; quantity: number }[]; note: string | null }) =>
+      request<{ purchase: PurchaseDetail }>(`${base}/purchases/${id}/returns`, { method: "POST", body: input }).then(purchase),
+  };
+}
+
+export type AccountsApi = ReturnType<typeof accountsApi>;

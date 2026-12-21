@@ -292,7 +292,7 @@ export default function ShopPanel({
           )}
 
           {/* COD, delivery slots and delivery areas belong to templates that ship them (e.g. ARA Shops). */}
-          {website.shopEnabled && website.shopDeliveryOptions && <DeliverySettingsCard website={website} onChange={onChange} />}
+          {website.shopEnabled && website.shopDeliveryOptions && (website.shopDeliveryPicker || website.activeModules.includes("shop.cod")) && <DeliverySettingsCard website={website} onChange={onChange} />}
 
           {website.shopEnabled && website.shopDeliveryOptions && website.shopDeliveryPicker && <DeliveryAreasCard website={website} onChange={onChange} />}
 
@@ -302,7 +302,7 @@ export default function ShopPanel({
 
           {website.shopEnabled && <PriceRequestCard website={website} onChange={onChange} />}
 
-          {website.shopEnabled && <PosSettingsCard website={website} onChange={onChange} />}
+          {website.shopEnabled && website.activeModules.includes("shop.pos") && <PosSettingsCard website={website} onChange={onChange} />}
 
           {website.shopEnabled && (
             <section className="rounded-xl border border-line bg-surface p-6">

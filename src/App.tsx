@@ -40,6 +40,7 @@ const AppointmentsPage = lazy(() => import("./pages/client/AppointmentsPage.tsx"
 const OffersPage = lazy(() => import("./pages/client/OffersPage.tsx"));
 const FestivalsPage = lazy(() => import("./pages/client/FestivalsPage.tsx"));
 const ChatbotPage = lazy(() => import("./pages/client/ChatbotPage.tsx"));
+const AccountsPage = lazy(() => import("./pages/client/AccountsPage.tsx"));
 const NewsletterPage = lazy(() => import("./pages/client/NewsletterPage.tsx"));
 const QrCodesPage = lazy(() => import("./pages/client/QrCodesPage.tsx"));
 const TeamPage = lazy(() => import("./pages/client/TeamPage.tsx"));
@@ -67,6 +68,7 @@ const PartnerSetPasswordPage = lazy(() => import("./pages/partner/PartnerSetPass
 // Admin pages
 const ClientsPage = lazy(() => import("./pages/admin/ClientsPage.tsx"));
 const EnquiriesPage = lazy(() => import("./pages/admin/EnquiriesPage.tsx"));
+const AppsPage = lazy(() => import("./pages/client/AppsPage.tsx"));
 const WebsiteEnquiriesPage = lazy(() => import("./pages/client/WebsiteEnquiriesPage.tsx"));
 const QuestionnairesPage = lazy(() => import("./pages/admin/QuestionnairesPage.tsx"));
 const PartnersAdminPage = lazy(() => import("./pages/admin/PartnersPage.tsx"));
@@ -153,8 +155,10 @@ export default function App() {
                 <Route path="offers" element={<OffersPage />} />
                 <Route path="festivals" element={<FestivalsPage />} />
                 <Route path="chatbot" element={<ChatbotPage />} />
+                <Route path="accounts" element={<AccountsPage />} />
                 <Route path="newsletter" element={<NewsletterPage />} />
                 <Route path="qr-codes" element={<QrCodesPage />} />
+                <Route path="apps" element={<AppsPage />} />
                 <Route path="team" element={<TeamPage />} />
                 {/* The media library lives in Account settings now; old links land on that tab. */}
                 <Route path="media" element={<Navigate to="/account?tab=media" replace />} />

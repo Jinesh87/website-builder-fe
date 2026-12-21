@@ -21,7 +21,10 @@ import StockUploadModal from "./StockUploadModal.tsx";
 import { stockAlertKey, stockAlertsApi } from "../../api/stock-alerts.ts";
 
 
-export function ShopInventoryPanel({ websiteId }: { websiteId: string }) {
+/** `lowStockAt` (Accounts) adds a button that lists only variants with that many units or fewer. */
+export function ShopInventoryPanel({ websiteId, lowStockAt }: { websiteId: string; lowStockAt?: number }) {
+  const [lowOnly, setLowOnly] = useState(false);
+  const maxQuantity = lowOnly ? lowStockAt : undefined;
   const [search, setSearch] = useState("");
   const query = useDebouncedValue(search.trim(), 250);
   const [page, setPage] = useState(1);
@@ -53,13 +56,13 @@ export function ShopInventoryPanel({ websiteId }: { websiteId: string }) {
 
   useEffect(() => {
     setPage(1);
-  }, [query, pageSize]);
+  }, [query, pageSize, maxQuantity]);
 
   useEffect(() => {
     let cancelled = false;
     setError(null);
     shopApi
-      .inventory(websiteId, { search: query, page, pageSize })
+      .inventory(websiteId, { search: query, page, pageSize, maxQuantity })
       .then((next) => {
         if (cancelled) return;
         setData(next);
@@ -71,7 +74,7 @@ export function ShopInventoryPanel({ websiteId }: { websiteId: string }) {
     return () => {
       cancelled = true;
     };
-  }, [websiteId, query, page, pageSize, reloadKey]);
+  }, [websiteId, query, page, pageSize, maxQuantity, reloadKey]);
 
   function saved(item: InventoryItem) {
     setData((current) => (current ? { ...current, items: current.items.map((row) => (row.variantId === item.variantId ? item : row)) } : current));
@@ -99,11 +102,16 @@ export function ShopInventoryPanel({ websiteId }: { websiteId: string }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ShopSearchField value={search} onChange={setSearch} label="Search inventory" />
+          {lowStockAt !== undefined && (
+            <Button size="sm" variant={lowOnly ? "primary" : "outline"} aria-pressed={lowOnly} onPress={() => setLowOnly((value) => !value)}>
+              Low stock ({lowStockAt} or fewer)
+            </Button>
+          )}
           <StockListDownloadButton websiteId={websiteId} onError={setError} size="sm" />
-          <Button size="sm" variant="outline" onPress={() => setUploading(true)} isDisabled={!data || (data.total === 0 && !query)}>
+          <Button size="sm" variant="outline" onPress={() => setUploading(true)} isDisabled={!data || (data.total === 0 && !query && !lowOnly)}>
             <Upload className="size-4" aria-hidden /> Upload stock list
           </Button>
-          <Button size="sm" onPress={() => setAdding({})} isDisabled={!data || (data.total === 0 && !query)}>
+          <Button size="sm" onPress={() => setAdding({})} isDisabled={!data || (data.total === 0 && !query && !lowOnly)}>
             <Plus className="size-4" aria-hidden /> Add quantity
           </Button>
         </div>
@@ -120,7 +128,7 @@ export function ShopInventoryPanel({ websiteId }: { websiteId: string }) {
       )}
       {items?.length === 0 && (
         <p className="px-5 py-10 text-center text-sm text-ink-muted">
-          {query ? "No variants match this search." : "No products yet. Add one in Products, then add quantity here."}
+          {lowOnly && !query ? "Nothing is low on stock." : query ? "No variants match this search." : "No products yet. Add one in Products, then add quantity here."}
         </p>
       )}
       {items && items.length > 0 && (

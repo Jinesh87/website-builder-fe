@@ -1,0 +1,115 @@
+import { useState } from "react";
+import { Button } from "@heroui/react";
+import type { AccountsApi } from "../../../api/accounts.ts";
+import { formatWhen } from "../../shop/shop-format.ts";
+import FormAlert from "../../ui/FormAlert.tsx";
+import { BackButton, Card, ListState } from "../accounts-ui.tsx";
+import DocumentButtons from "../documents/DocumentButtons.tsx";
+import DocumentTable from "../documents/DocumentTable.tsx";
+import PaymentsCard from "../payments/PaymentsCard.tsx";
+import { useList } from "../use-list.ts";
+import { useOpenRecord } from "../use-record-view.ts";
+import CancelInvoiceDialog from "./CancelInvoiceDialog.tsx";
+import InvoiceStatusBadge from "./InvoiceStatusBadge.tsx";
+
+/** One invoice: print, PDF, email, its payments, and cancel. */
+export default function InvoiceView({ api, invoiceId, onBack }: { api: AccountsApi; invoiceId: string; onBack: () => void }) {
+  const { data: invoice, error, setData: setInvoice } = useList(() => api.invoice(invoiceId), invoiceId);
+  const [message, setMessage] = useState<{ status: "success" | "danger"; text: string } | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const openRecord = useOpenRecord();
+
+  if (!invoice) {
+    return (
+      <div className="space-y-4">
+        <BackButton label="Invoices" onPress={onBack} />
+        <ListState error={error} loading={!error} empty={null} />
+      </div>
+    );
+  }
+
+  const { customer, customerId, quotation } = invoice;
+  const details = [customer.phone, customer.email, customer.gstin && `GSTIN ${customer.gstin}`, customer.address].filter(Boolean);
+  return (
+    <div className="space-y-4">
+      <BackButton label="Invoices" onPress={onBack} />
+      {message && <FormAlert status={message.status}>{message.text}</FormAlert>}
+      <Card
+        title={`Invoice ${invoice.number}`}
+        text={`${formatWhen(invoice.createdAt)}${invoice.createdBy ? ` · made by ${invoice.createdBy}` : ""}`}
+        actions={
+          <>
+            <InvoiceStatusBadge status={invoice.status} />
+            <DocumentButtons
+              name="invoice"
+              number={invoice.number}
+              savedEmail={customer.email}
+              html={() => api.invoiceHtml(invoice.id)}
+              pdf={() => api.invoicePdf(invoice.id)}
+              email={(to) => api.emailInvoice(invoice.id, to)}
+              onMessage={setMessage}
+            />
+          </>
+        }
+      >
+        <div className="grid gap-5 p-5 sm:grid-cols-2">
+          <div>
+            <p className="text-xs text-ink-muted">Customer</p>
+            {customerId ? (
+              <button type="button" className="mt-1 text-sm font-medium text-ink underline" onClick={() => openRecord("customers", customerId)}>
+                {customer.name}
+              </button>
+            ) : (
+              <p className="mt-1 text-sm font-medium text-ink">{customer.name}</p>
+            )}
+            {details.map((line) => (
+              <p key={line} className="whitespace-pre-line text-sm text-ink-body">
+                {line}
+              </p>
+            ))}
+          </div>
+          <div className="text-sm text-ink-body">
+            {quotation && (
+              <p>
+                Made from quotation{" "}
+                <button type="button" className="font-medium text-ink underline" onClick={() => openRecord("quotations", quotation.id)}>
+                  {quotation.number}
+                </button>
+              </p>
+            )}
+            {invoice.status === "cancelled" && <p>Cancelled{invoice.cancelReason ? `: ${invoice.cancelReason}` : ""}</p>}
+          </div>
+        </div>
+        <DocumentTable {...invoice} />
+        {invoice.status !== "cancelled" && (
+          <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
+            <Button size="sm" variant="outline" onPress={() => setCancelling(true)}>
+              Cancel invoice
+            </Button>
+          </div>
+        )}
+      </Card>
+      {(invoice.status !== "cancelled" || invoice.payments.length > 0) && (
+        <PaymentsCard
+          side="in"
+          payments={invoice.payments}
+          duePaise={invoice.duePaise}
+          onRecord={async (input) => setInvoice(await api.payInvoice(invoice.id, input))}
+          onRemove={async (paymentId) => setInvoice(await api.removeInvoicePayment(invoice.id, paymentId))}
+        />
+      )}
+      {cancelling && (
+        <CancelInvoiceDialog
+          api={api}
+          invoice={invoice}
+          onClose={() => setCancelling(false)}
+          onDone={(next) => {
+            setInvoice(next);
+            setCancelling(false);
+            setMessage({ status: "success", text: "Invoice cancelled. Its products are back in stock." });
+          }}
+        />
+      )}
+    </div>
+  );
+}

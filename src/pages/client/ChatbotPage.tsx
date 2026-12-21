@@ -14,7 +14,7 @@ export default function ChatbotPage() {
       empty={{
         icon: Bot,
         title: "No AI chatbot yet",
-        text: "The AI chatbot isn't available for your websites. Contact us to have it turned on.",
+        text: "You need a website, and AI Chatbot installed under Apps.",
       }}
       picker={picker}
     >

@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Button, Spinner } from "@heroui/react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../../auth/auth-context.ts";
+import { INVOICE_STATUS_LABEL } from "../../../api/accounts.ts";
 import { errorMessage } from "../../../api/http.ts";
 import { shopApi, type ShopOrder, type ShopOrderPage } from "../../../api/shop.ts";
 import { POS_METHOD_LABEL } from "../../../api/shop-pos.ts";
 import type { DayRange } from "../pos/pos-period.ts";
 import FormAlert from "../../ui/FormAlert.tsx";
-import { OnlineBadge, PosBadge, RefundBadge, StatusBadge } from "../ShopOrderBadges.tsx";
+import { InvoiceBadge, OnlineBadge, PosBadge, RefundBadge, StatusBadge } from "../ShopOrderBadges.tsx";
 import { formatInr, formatWhen } from "../shop-format.ts";
 
 type ChannelFilter = "" | ShopOrder["channel"];
@@ -14,6 +17,7 @@ const FILTERS: { value: ChannelFilter; label: string }[] = [
   { value: "", label: "All" },
   { value: "online", label: "Online" },
   { value: "pos", label: "POS" },
+  { value: "accounts", label: "Accounts" },
 ];
 
 /** Every order in the period from both channels, filterable by channel; a row opens the order. */
@@ -28,6 +32,10 @@ export default function SalesOrdersList({
   reloadKey: number;
   onOpen: (orderId: string) => void;
 }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const accountsOn = Boolean(user?.client?.accountsFeatureEnabled);
+  const filters = accountsOn ? FILTERS : FILTERS.filter((filter) => filter.value !== "accounts");
   const [channel, setChannel] = useState<ChannelFilter>("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<ShopOrderPage | null>(null);
@@ -51,6 +59,12 @@ export default function SalesOrdersList({
     };
   }, [websiteId, from, to, channel, page, reloadKey]);
 
+  /** Invoices open in Accounts, where they can be paid or cancelled. */
+  function open(order: ShopOrder) {
+    if (order.channel !== "accounts") onOpen(order.id);
+    else if (accountsOn) navigate(`/accounts?website=${websiteId}&section=invoices&invoice=${order.id}`);
+  }
+
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
   return (
@@ -61,7 +75,7 @@ export default function SalesOrdersList({
           {data && <span className="text-xs text-ink-muted">{data.total} in this period</span>}
         </div>
         <div className="inline-flex rounded-lg border border-line p-0.5" role="group" aria-label="Filter by channel">
-          {FILTERS.map((filter) => (
+          {filters.map((filter) => (
             <button
               key={filter.label}
               type="button"
@@ -106,12 +120,12 @@ export default function SalesOrdersList({
                 <tr
                   key={order.id}
                   tabIndex={0}
-                  onClick={() => onOpen(order.id)}
-                  onKeyDown={(event) => event.key === "Enter" && onOpen(order.id)}
+                  onClick={() => open(order)}
+                  onKeyDown={(event) => event.key === "Enter" && open(order)}
                   className="cursor-pointer hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand"
                 >
-                  <td className="px-5 py-3 font-medium text-ink">#{order.number}</td>
-                  <td className="px-3 py-3">{order.channel === "pos" ? <PosBadge /> : <OnlineBadge />}</td>
+                  <td className="px-5 py-3 font-medium text-ink">{order.invoiceNumber ?? `#${order.number}`}</td>
+                  <td className="px-3 py-3">{order.channel === "pos" ? <PosBadge /> : order.channel === "accounts" ? <InvoiceBadge /> : <OnlineBadge />}</td>
                   <td className="max-w-48 px-3 py-3">
                     <p className="truncate text-ink">{order.customer.fullName}</p>
                     <p className="truncate text-xs text-ink-muted">{order.customer.email ?? order.customer.phone ?? ""}</p>
@@ -121,13 +135,15 @@ export default function SalesOrdersList({
                       ? order.pos?.paymentMethod
                         ? POS_METHOD_LABEL[order.pos.paymentMethod]
                         : "—"
-                      : order.paidAt
-                        ? "Online checkout"
-                        : "—"}
+                      : order.channel === "accounts"
+                        ? INVOICE_STATUS_LABEL[order.paidAt ? "paid" : "unpaid"]
+                        : order.paidAt
+                          ? "Online checkout"
+                          : "—"}
                   </td>
                   <td className="px-3 py-3">
                     <div className="flex flex-wrap gap-1">
-                      <StatusBadge status={order.status} />
+                      {(order.channel !== "accounts" || order.status === "cancelled") && <StatusBadge status={order.status} />}
                       <RefundBadge status={order.refundStatus} />
                     </div>
                   </td>

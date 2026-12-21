@@ -68,6 +68,8 @@ export default function DeliverySettingsCard({
     setSlots(toDrafts(website.shopDeliverySlots));
   }, [website.id, website.shopDeliverySlots]);
 
+  const codInstalled = website.activeModules.includes("shop.cod");
+
   async function toggleCod(shopCodEnabled: boolean) {
     setSavingCod(true);
     setError(null);
@@ -122,22 +124,24 @@ export default function DeliverySettingsCard({
 
   return (
     <section className="rounded-xl border border-line bg-surface p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl">
-          <h2 className="text-base font-semibold text-ink">Cash on Delivery</h2>
-          <p className="mt-1 text-sm text-ink-body">
-            Let shoppers place an order and pay the delivery person in cash. The order shows as “Cash on Delivery –
-            unpaid” until you set it to Delivered.
-          </p>
+      {codInstalled && (
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <h2 className="text-base font-semibold text-ink">Cash on Delivery</h2>
+            <p className="mt-1 text-sm text-ink-body">
+              Let shoppers place an order and pay the delivery person in cash. The order shows as “Cash on Delivery –
+              unpaid” until you set it to Delivered.
+            </p>
+          </div>
+          <SettingSwitch
+            on={website.shopCodEnabled}
+            onChange={(on) => void toggleCod(on)}
+            disabled={savingCod}
+            onLabel="Cash on Delivery on"
+            offLabel="Cash on Delivery off"
+          />
         </div>
-        <SettingSwitch
-          on={website.shopCodEnabled}
-          onChange={(on) => void toggleCod(on)}
-          disabled={savingCod}
-          onLabel="Cash on Delivery on"
-          offLabel="Cash on Delivery off"
-        />
-      </div>
+      )}
       {!website.shopDeliveryPicker && error && (
         <div className="mt-4 max-w-xl">
           <FormAlert status="danger">{error}</FormAlert>
@@ -145,7 +149,7 @@ export default function DeliverySettingsCard({
       )}
 
       {website.shopDeliveryPicker && (
-        <div className="mt-6 border-t border-line pt-6">
+        <div className={codInstalled ? "mt-6 border-t border-line pt-6" : ""}>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-2xl">
               <h2 className="text-base font-semibold text-ink">Delivery slots</h2>
