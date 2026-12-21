@@ -21,6 +21,7 @@ import LanguagesFeaturePanel from "../../components/admin/LanguagesFeaturePanel.
 import NewsletterFeaturePanel from "../../components/admin/NewsletterFeaturePanel.tsx";
 import LoyaltyFeaturePanel from "../../components/admin/LoyaltyFeaturePanel.tsx";
 import GiftCardFeaturePanel from "../../components/admin/GiftCardFeaturePanel.tsx";
+import AccountsFeaturePanel from "../../components/admin/AccountsFeaturePanel.tsx";
 import SupportTicketsFeaturePanel from "../../components/admin/SupportTicketsFeaturePanel.tsx";
 import OwnAiKeyFeaturePanel from "../../components/admin/OwnAiKeyFeaturePanel.tsx";
 import ClientHostingPanel from "../../components/hosting/ClientHostingPanel.tsx";
@@ -370,6 +371,7 @@ function ClientForm({ clientId }: { clientId: string | undefined }) {
         <NewsletterFeaturePanel client={client} onChange={setClient} />
         <LoyaltyFeaturePanel client={client} onChange={setClient} />
         <GiftCardFeaturePanel client={client} onChange={setClient} />
+        <AccountsFeaturePanel client={client} onChange={setClient} />
         <SupportTicketsFeaturePanel client={client} onChange={setClient} />
         <OwnAiKeyFeaturePanel clientId={client.id} />
         <FreeConnectsPanel clientId={client.id} />

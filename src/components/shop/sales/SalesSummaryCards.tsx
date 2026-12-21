@@ -6,7 +6,7 @@ import StatCard from "../StatCard.tsx";
 import { formatInr } from "../shop-format.ts";
 
 /** Channel colours, shared with the split bar and the orders list. */
-export const CHANNEL_DOT = { online: "bg-emerald-500", pos: "bg-violet-500" } as const;
+export const CHANNEL_DOT = { online: "bg-emerald-500", pos: "bg-violet-500", accounts: "bg-sky-500" } as const;
 
 const PAYMENT_ROWS = [
   { key: "online", label: "Online checkout" },
@@ -14,6 +14,7 @@ const PAYMENT_ROWS = [
   { key: "upi", label: `${POS_METHOD_LABEL.upi} (POS)` },
   { key: "card", label: `${POS_METHOD_LABEL.card} (POS)` },
   { key: "razorpay_qr", label: `${POS_METHOD_LABEL.razorpay_qr} (POS)` },
+  { key: "accounts", label: "Accounts invoices" },
 ] as const;
 
 function plural(count: number, word: string): string {
@@ -30,19 +31,29 @@ function share(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 100) : 0;
 }
 
-/** How total revenue splits between the online store and the till. */
+/** The company bills from Accounts in this period, so the report shows it as a third channel. */
+function usesAccounts({ accounts }: SalesSummary): boolean {
+  return accounts.ordersCount > 0 || accounts.cancelledCount > 0;
+}
+
+/** How total revenue splits between the channels. */
 function ChannelSplit({ summary }: { summary: SalesSummary }) {
-  const online = share(summary.online.revenuePaise, summary.total.revenuePaise);
   if (summary.total.revenuePaise === 0) return null;
+  const online = share(summary.online.revenuePaise, summary.total.revenuePaise);
+  const accounts = share(summary.accounts.revenuePaise, summary.total.revenuePaise);
+  const pos = 100 - online - accounts;
+  const showAccounts = usesAccounts(summary);
   return (
     <div className="mt-3">
-      <div className="flex h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={`Online ${online}%, POS ${100 - online}%`}>
+      <div className="flex h-2 overflow-hidden rounded-full bg-line" role="img" aria-label={`Online ${online}%, POS ${pos}%${showAccounts ? `, Accounts ${accounts}%` : ""}`}>
         <div className={CHANNEL_DOT.online} style={{ width: `${online}%` }} />
-        <div className={CHANNEL_DOT.pos} style={{ width: `${100 - online}%` }} />
+        <div className={CHANNEL_DOT.pos} style={{ width: `${pos}%` }} />
+        {showAccounts && <div className={CHANNEL_DOT.accounts} style={{ width: `${accounts}%` }} />}
       </div>
       <p className="mt-1.5 flex justify-between text-xs text-ink-muted">
         <span>Online {online}%</span>
-        <span>POS {100 - online}%</span>
+        <span>POS {pos}%</span>
+        {showAccounts && <span>Accounts {accounts}%</span>}
       </p>
     </div>
   );
@@ -65,7 +76,9 @@ const COMPARE_ROWS: { label: string; value: (totals: SalesChannelTotals) => stri
 
 /** Sales across the online store and the POS till: headline cards, a channel comparison and the split by payment. */
 export default function SalesSummaryCards({ summary }: { summary: SalesSummary }) {
-  const { total, online, pos, fulfilment, byPayment, refunds } = summary;
+  const { total, online, pos, accounts, fulfilment, byPayment, refunds } = summary;
+  const showAccounts = usesAccounts(summary);
+  const paymentRows = PAYMENT_ROWS.filter((row) => row.key !== "accounts" || showAccounts);
   return (
     <div className="space-y-4">
       {total.uncostedItems > 0 && (
@@ -78,8 +91,8 @@ export default function SalesSummaryCards({ summary }: { summary: SalesSummary }
           .
         </FormAlert>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total sales" value={formatInr(total.revenuePaise)} note={`${plural(total.ordersCount, "order")} across both channels`}>
+      <div className={`grid gap-4 sm:grid-cols-2 ${showAccounts ? "xl:grid-cols-5" : "xl:grid-cols-4"}`}>
+        <StatCard label="Total sales" value={formatInr(total.revenuePaise)} note={`${plural(total.ordersCount, showAccounts ? "sale" : "order")} across ${showAccounts ? "all" : "both"} channels`}>
           <ChannelSplit summary={summary} />
         </StatCard>
         <StatCard
@@ -94,6 +107,14 @@ export default function SalesSummaryCards({ summary }: { summary: SalesSummary }
           value={formatInr(pos.revenuePaise)}
           note={`${plural(pos.ordersCount, "sale")} · avg ${formatInr(pos.averagePaise)}`}
         />
+        {showAccounts && (
+          <StatCard
+            label="Accounts invoices"
+            accent={CHANNEL_DOT.accounts}
+            value={formatInr(accounts.revenuePaise)}
+            note={`${plural(accounts.ordersCount, "paid invoice")} · avg ${formatInr(accounts.averagePaise)}`}
+          />
+        )}
         <StatCard
           label="Profit"
           value={formatInr(total.profitPaise)}
@@ -105,7 +126,7 @@ export default function SalesSummaryCards({ summary }: { summary: SalesSummary }
         <StatCard
           label="Items sold"
           value={String(total.itemsSold)}
-          note={`${online.itemsSold} online · ${pos.itemsSold} in store · avg order ${formatInr(total.averagePaise)}`}
+          note={`${online.itemsSold} online · ${pos.itemsSold} in store${showAccounts ? ` · ${accounts.itemsSold} invoiced` : ""} · avg order ${formatInr(total.averagePaise)}`}
         />
         <StatCard label="Discounts given" value={formatInr(total.discountPaise)} note="Coupons online, discounts at the till" />
         <StatCard
@@ -124,7 +145,7 @@ export default function SalesSummaryCards({ summary }: { summary: SalesSummary }
 
       <div className="grid gap-4 lg:grid-cols-5">
         <section className="rounded-xl border border-line bg-surface p-5 lg:col-span-3">
-          <h2 className="text-sm font-semibold text-ink">Online vs POS</h2>
+          <h2 className="text-sm font-semibold text-ink">{showAccounts ? "By channel" : "Online vs POS"}</h2>
           <div className="overflow-x-auto">
             <table className="mt-3 w-full text-sm">
               <thead>
@@ -142,6 +163,13 @@ export default function SalesSummaryCards({ summary }: { summary: SalesSummary }
                       <span className={`size-2 rounded-full ${CHANNEL_DOT.pos}`} aria-hidden /> POS
                     </span>
                   </th>
+                  {showAccounts && (
+                    <th className="py-1 text-right font-medium">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className={`size-2 rounded-full ${CHANNEL_DOT.accounts}`} aria-hidden /> Accounts
+                      </span>
+                    </th>
+                  )}
                   <th className="py-1 text-right font-medium">Total</th>
                 </tr>
               </thead>
@@ -151,6 +179,7 @@ export default function SalesSummaryCards({ summary }: { summary: SalesSummary }
                     <td className="py-2 text-ink">{row.label}</td>
                     <td className="py-2 text-right tabular-nums text-ink-body">{row.value(online)}</td>
                     <td className="py-2 text-right tabular-nums text-ink-body">{row.value(pos)}</td>
+                    {showAccounts && <td className="py-2 text-right tabular-nums text-ink-body">{row.value(accounts)}</td>}
                     <td className="py-2 text-right font-medium tabular-nums text-ink">{row.value(total)}</td>
                   </tr>
                 ))}
@@ -170,7 +199,7 @@ export default function SalesSummaryCards({ summary }: { summary: SalesSummary }
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {PAYMENT_ROWS.map((row) => (
+              {paymentRows.map((row) => (
                 <tr key={row.key}>
                   <td className="py-2 text-ink">{row.label}</td>
                   <td className="py-2 text-right tabular-nums text-ink-body">{byPayment[row.key].count}</td>

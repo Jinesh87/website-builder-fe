@@ -35,6 +35,7 @@ export type Client = {
   supportTicketsFeatureEnabled: boolean;
   loyaltyFeatureEnabled: boolean;
   giftCardFeatureEnabled: boolean;
+  accountsFeatureEnabled: boolean;
   createdAt: string;
   updatedAt: string;
   owner: ClientOwner | null;
@@ -117,6 +118,10 @@ export const adminClientsApi = {
 
   setGiftCardFeature: (id: string, giftCardFeatureEnabled: boolean) =>
     request<ClientResponse>(`${BASE}/${id}/gift-cards`, { method: "PATCH", body: { giftCardFeatureEnabled } }).then(
+      (data) => data.client,
+    ),
+  setAccountsFeature: (id: string, accountsFeatureEnabled: boolean) =>
+    request<ClientResponse>(`${BASE}/${id}/accounts`, { method: "PATCH", body: { accountsFeatureEnabled } }).then(
       (data) => data.client,
     ),
 

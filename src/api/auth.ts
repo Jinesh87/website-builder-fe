@@ -30,6 +30,8 @@ export type AuthUser = {
     /** Super Admin switches: AI chatbot and newsletter (show their menus). */
     chatbotFeatureEnabled?: boolean;
     newsletterFeatureEnabled?: boolean;
+    /** Super Admin switch: Accounts (invoices, stock, purchases; shows the Accounts menu). */
+    accountsFeatureEnabled?: boolean;
   } | null;
   createdAt: string;
 };

@@ -39,6 +39,7 @@ const ShopPage = lazy(() => import("./pages/client/ShopPage.tsx"));
 const AppointmentsPage = lazy(() => import("./pages/client/AppointmentsPage.tsx"));
 const OffersPage = lazy(() => import("./pages/client/OffersPage.tsx"));
 const ChatbotPage = lazy(() => import("./pages/client/ChatbotPage.tsx"));
+const AccountsPage = lazy(() => import("./pages/client/AccountsPage.tsx"));
 const NewsletterPage = lazy(() => import("./pages/client/NewsletterPage.tsx"));
 const QrCodesPage = lazy(() => import("./pages/client/QrCodesPage.tsx"));
 const TeamPage = lazy(() => import("./pages/client/TeamPage.tsx"));
@@ -151,6 +152,7 @@ export default function App() {
                 <Route path="appointments" element={<AppointmentsPage />} />
                 <Route path="offers" element={<OffersPage />} />
                 <Route path="chatbot" element={<ChatbotPage />} />
+                <Route path="accounts" element={<AccountsPage />} />
                 <Route path="newsletter" element={<NewsletterPage />} />
                 <Route path="qr-codes" element={<QrCodesPage />} />
                 <Route path="team" element={<TeamPage />} />

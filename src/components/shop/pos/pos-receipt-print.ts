@@ -1,3 +1,4 @@
+import { printHtml } from "../../../utils/print-html.ts";
 import { POS_METHOD_LABEL, type PosReceipt } from "../../../api/shop-pos.ts";
 import { formatInr } from "../shop-format.ts";
 
@@ -83,24 +84,5 @@ export function receiptHtml(receipt: PosReceipt): string {
 
 /** Prints the receipt through a hidden frame, so the till page itself isn't printed. */
 export function printReceipt(receipt: PosReceipt): void {
-  const frame = document.createElement("iframe");
-  frame.setAttribute("aria-hidden", "true");
-  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
-  document.body.appendChild(frame);
-  const doc = frame.contentDocument;
-  if (!doc || !frame.contentWindow) {
-    frame.remove();
-    return;
-  }
-  doc.open();
-  doc.write(receiptHtml(receipt));
-  doc.close();
-  const cleanup = () => setTimeout(() => frame.remove(), 1000);
-  frame.contentWindow.addEventListener("afterprint", cleanup, { once: true });
-  // Give the frame a moment to lay out before opening the print dialog.
-  setTimeout(() => {
-    frame.contentWindow?.focus();
-    frame.contentWindow?.print();
-    setTimeout(cleanup, 60_000);
-  }, 50);
+  printHtml(receiptHtml(receipt));
 }

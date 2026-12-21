@@ -1,5 +1,6 @@
-import { BarChart3, Bot, CalendarClock, Coins, Globe, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, QrCode, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, BookOpenText, Bot, CalendarClock, Coins, Globe, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, QrCode, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
+import { ACCOUNTS_SECTIONS } from "../components/accounts/accounts-sections.ts";
 import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
 import { useSupportUnread } from "../hooks/use-support-unread.ts";
 import { useWebsiteEnquiryCounts } from "../hooks/use-website-enquiry-counts.ts";
@@ -23,6 +24,13 @@ const POS_LINKS: ShellNavChild[] = [
   { label: "POS sales", to: "/shop/pos/sales" },
 ];
 
+/** Shown once the Super Admin turns Accounts on for the company, with or without a shop. */
+const ACCOUNTS_LINKS: ShellNavChild[] = ACCOUNTS_SECTIONS.map(({ id, label }, index) => ({
+  label,
+  to: `/accounts?section=${id}`,
+  isDefault: index === 0,
+}));
+
 /** Shown once the Super Admin turns appointments on for the company; Bookings is the page's default view. */
 const APPOINTMENT_LINKS: ShellNavChild[] = [
   { label: "Bookings", to: "/appointments?section=bookings", isDefault: true },
@@ -37,9 +45,9 @@ const SUPPORT_LINKS: ShellNavChild[] = [
   { label: "Team", to: "/team" },
 ];
 
-type NavFlags = { shopOn: boolean; posOn: boolean; appointmentsOn: boolean; supportOn: boolean; chatbotOn: boolean; newsletterOn: boolean };
+type NavFlags = { shopOn: boolean; posOn: boolean; appointmentsOn: boolean; supportOn: boolean; chatbotOn: boolean; newsletterOn: boolean; accountsOn: boolean };
 
-function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsletterOn }: NavFlags, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
+function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsletterOn, accountsOn }: NavFlags, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
   const shopLinks = posOn ? [...SHOP_LINKS, ...POS_LINKS] : SHOP_LINKS;
   return [
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", end: true },
@@ -49,6 +57,7 @@ function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsle
     { label: "Offers", icon: Megaphone, to: "/offers" },
     // Like Appointments: only companies the Super Admin gave the shop see it.
     ...(shopOn ? [{ label: "Shop", icon: ShoppingBag, to: "/shop", children: shopLinks, collapsible: true }] : []),
+    ...(accountsOn ? [{ label: "Accounts", icon: BookOpenText, to: "/accounts", children: ACCOUNTS_LINKS, collapsible: true }] : []),
     ...(appointmentsOn
       ? [{ label: "Appointments", icon: CalendarClock, to: "/appointments", activePrefixes: ["/appointments"], children: APPOINTMENT_LINKS, collapsible: true }]
       : []),
@@ -75,6 +84,7 @@ export default function ClientLayout() {
       appointmentsOn: Boolean(user?.client?.appointmentsFeatureEnabled),
       chatbotOn: Boolean(user?.client?.chatbotFeatureEnabled),
       newsletterOn: Boolean(user?.client?.newsletterFeatureEnabled),
+      accountsOn: Boolean(user?.client?.accountsFeatureEnabled),
       supportOn,
     },
     enquiries.total,

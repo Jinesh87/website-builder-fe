@@ -85,6 +85,8 @@ export type WebsiteSummary = {
   loyaltyFeatureEnabled: boolean;
   /** The company may sell gift cards on its shops (Super Admin switch). */
   giftCardFeatureEnabled: boolean;
+  /** The company has the Accounts module: invoices, stock and purchases (Super Admin switch). */
+  accountsFeatureEnabled: boolean;
   /** Made from a temple template: shows the Temple schedule tab. */
   hasTempleSchedule: boolean;
   /** Institute templates: Shop shows Courses and Workshops. */
