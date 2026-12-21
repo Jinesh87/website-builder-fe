@@ -287,6 +287,7 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
         if(!p||!v){ toast("Please choose an option."); return; }
         items.push({ id:v.id, name:p.name, count:count(all[i]), note:[noteText(all[i].notes),common].filter(Boolean).join(" \\u00b7 ").slice(0,300) });
       }
+      if(items.length===1&&form.hasAttribute("data-wb-booking-checkout")){ addAndPay(items[0]); return; }
       if(items.length===1){ addToCart(items[0].id,items[0].count,items[0].note,items[0].name); return; }
       if(submit) submit.disabled=true;
       var done=0;

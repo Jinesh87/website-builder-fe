@@ -209,6 +209,7 @@ const LABELS = {
   save: "Save changes",
   emptyOrders: "You haven't placed any orders yet.",
   emptyCart: "Your cart is empty.",
+  shopLink: "Browse the shop",
   emptyAddresses: "No saved addresses yet.",
   guestHeading: "Sign in to see your account",
   guestText: "Your orders, cart and profile details are only shown to signed-in customers.",
@@ -823,7 +824,7 @@ function OrdersPanel({
       <div className="wb-acct-empty" data-wb-account-empty="orders" hidden={account.orders.length > 0}>
         <p>{empty}</p>
         <a className="wb-acct-link" href={safeHref(shopHref)}>
-          Browse the shop
+          {data.shopLinkLabel?.trim() || LABELS.shopLink}
         </a>
       </div>
       {detail && (
@@ -1266,7 +1267,7 @@ function CartPanel({
       <div className="wb-acct-empty" data-wb-account-empty="cart" hidden={items.length > 0}>
         <p>{empty}</p>
         <a className="wb-acct-link" href={safeHref(shopHref)}>
-          Browse the shop
+          {data.shopLinkLabel?.trim() || LABELS.shopLink}
         </a>
       </div>
       {removeModal}
@@ -1275,6 +1276,7 @@ function CartPanel({
 }
 
 function WishlistPanel({
+  data,
   account,
   websiteId,
   interactive,
@@ -1282,6 +1284,7 @@ function WishlistPanel({
   onWishlistChange,
   onCartChange,
 }: {
+  data: AccountData;
   account: ShopCustomerAccount;
   websiteId?: string;
   interactive: boolean;
@@ -1410,7 +1413,7 @@ function WishlistPanel({
       <div className="wb-acct-empty" data-wb-account-empty="wishlist" hidden={items.length > 0}>
         <p>No saved wishlist items yet.</p>
         <a className="wb-acct-link" href={safeHref(shopHref)}>
-          Browse the shop
+          {data.shopLinkLabel?.trim() || LABELS.shopLink}
         </a>
       </div>
       <p className={`wb-acct-message${message ? (message.ok ? " is-ok" : " is-error") : ""}`} hidden={!message}>
@@ -2069,6 +2072,7 @@ function MemberView({ data, variant, account, websiteId, interactive, logoutRedi
       case "wishlist":
         return (
           <WishlistPanel
+            data={data}
             account={liveAccount}
             websiteId={websiteId}
             interactive={interactive}

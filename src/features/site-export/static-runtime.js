@@ -298,7 +298,7 @@
       form.reset();
       formStatus(form, message, true);
       // Lets the page move on, e.g. to the application fee after an admission form (imported-ui-runtime.js).
-      form.dispatchEvent(new CustomEvent("wb:form-sent", { bubbles: true }));
+      form.dispatchEvent(new CustomEvent("wb:form-sent", { bubbles: true, detail: { reference: result.reference || "" } }));
     } catch (error) {
       formStatus(form, error instanceof Error ? error.message : SEND_FAILED, false);
     } finally {

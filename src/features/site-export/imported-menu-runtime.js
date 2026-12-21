@@ -216,6 +216,8 @@
     event.preventDefault();
     var current = null;
     for (var j = 0; j < opened.length; j++) if (opened[j].toggle === toggle) current = opened[j];
+    // A separate Close button inside the menu closes what the menu button opened.
+    for (var k = 0; k < opened.length && !current; k++) if (opened[k].el === found.el) current = opened[k];
     if (current) setOpen(current, false);
     else setOpen({ el: found.el, state: found.state, menu: found.menu, toggle: toggle }, true);
   });

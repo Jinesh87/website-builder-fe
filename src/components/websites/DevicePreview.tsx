@@ -6,6 +6,9 @@ import { isExternalHref, isOffsiteHref, linkHash } from "../../site-kit/links.ts
 import "../../features/site-export/imported-menu-runtime.js";
 // Gallery filters, picture viewer and form steps of imported HTML blocks.
 import "../../features/site-export/imported-ui-runtime.js";
+// Step-by-step forms, age check and other form helpers of imported HTML blocks.
+import "../../features/site-export/imported-forms-runtime.js";
+import "../../features/site-export/imported-track-runtime.js";
 
 export type Device = "desktop" | "tablet" | "mobile";
 

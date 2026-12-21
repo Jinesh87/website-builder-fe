@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Placeholder illustration – replace with school photography -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="principal"><rect width="600" height="500" fill="#e3eef8"/><rect y="440" width="600" height="60" fill="#c5d6e8"/><rect x="380" y="50" width="160" height="200" rx="6" fill="#8b5e34"/><rect x="390" y="62" width="140" height="34" fill="#0f8b8d" opacity=".85"/><rect x="390" y="108" width="140" height="34" fill="#f6b93b" opacity=".85"/><rect x="390" y="154" width="140" height="34" fill="#ef6f5e" opacity=".85"/><rect x="390" y="200" width="140" height="34" fill="#12305a" opacity=".85"/>
+      <g transform="translate(250 290) scale(2.3)">
+    <path d="M-16 -4h32l6 56h-44z" fill="#0f8b8d"/><path d="M-16 -4l32 30" stroke="#f6b93b" stroke-width="5"/>
+    <circle cx="0" cy="-18" r="13" fill="#c68642"/><path d="M-13 -20a13 13 0 0126 0c0 6-3 8-3 8 0-8-6-12-10-12s-10 4-10 12c0 0-3-2-3-8z" fill="#1d1208"/>
+    <circle cx="0" cy="-34" r="5" fill="#1d1208"/><circle cx="0" cy="-23" r="1" fill="#c0392b"/>
+  </g></svg>

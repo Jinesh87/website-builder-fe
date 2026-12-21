@@ -1,81 +1,22 @@
 import { useState, type ReactNode } from "react";
 import { Label, Switch } from "@heroui/react";
 import { errorMessage } from "../../api/http.ts";
-import { offersApi, type Offer, type OfferDisplay, type OfferInput } from "../../api/offers.ts";
+import { offersApi, type Offer, type OfferDisplay } from "../../api/offers.ts";
 import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
-import { defaultWindow, istParts, istToIso } from "./offer-dates.ts";
-import OfferDiscountFields, { type DiscountForm } from "./OfferDiscountFields.tsx";
+import { check, initialForm, type OfferForm } from "./offer-form.ts";
+import OfferDesignFields from "./OfferDesignFields.tsx";
+import OfferDiscountFields from "./OfferDiscountFields.tsx";
+import OfferPreview from "./OfferPreview.tsx";
 
 const inputClass = "h-10 w-full rounded-lg border border-ed-border bg-surface px-3 text-sm font-normal text-ink";
 
 const DISPLAYS: { value: OfferDisplay; label: string; hint: string }[] = [
-  { value: "bar", label: "Banner", hint: "A strip at the bottom of every page. Visitors can close it." },
+  { value: "bar", label: "Banner", hint: "A strip on every page. Visitors can close it." },
   { value: "popup", label: "Popup", hint: "Opens once for each visitor, a moment after the page loads." },
 ];
-
-type Form = DiscountForm & {
-  title: string;
-  message: string;
-  display: OfferDisplay;
-  buttonLabel: string;
-  buttonLink: string;
-  imageUrl: string;
-  startDate: string;
-  startTime: string;
-  endDate: string;
-  endTime: string;
-  paused: boolean;
-};
-
-function initialForm(offer: Offer | null): Form {
-  if (!offer) {
-    const { start, end } = defaultWindow();
-    return { title: "", message: "", display: "bar", buttonLabel: "", buttonLink: "", discountPercent: "", appliesTo: "all", categoryIds: [], productIds: [], imageUrl: "", startDate: start.date, startTime: start.time, endDate: end.date, endTime: end.time, paused: false };
-  }
-  const start = istParts(offer.startsAt);
-  const end = istParts(offer.endsAt);
-  return {
-    title: offer.title,
-    message: offer.message ?? "",
-    display: offer.display,
-    buttonLabel: offer.buttonLabel ?? "",
-    buttonLink: offer.buttonLink ?? "",
-    discountPercent: offer.discountPercent ? String(offer.discountPercent) : "",
-    appliesTo: offer.appliesTo,
-    categoryIds: offer.categoryIds,
-    productIds: offer.productIds,
-    imageUrl: offer.imageUrl ?? "",
-    startDate: start.date,
-    startTime: start.time,
-    endDate: end.date,
-    endTime: end.time,
-    paused: offer.paused,
-  };
-}
-
-/** Problems the server would also reject, shown before saving. */
-function check(form: Form): { input: OfferInput | null; problem: string | null } {
-  const startsAt = istToIso(form.startDate, form.startTime);
-  const endsAt = istToIso(form.endDate, form.endTime);
-  if (form.title.trim().length < 2) return { input: null, problem: "Give the offer a title." };
-  if (!startsAt || !endsAt) return { input: null, problem: "Pick the start and end date and time." };
-  if (endsAt <= startsAt) return { input: null, problem: "The offer must end after it starts." };
-  if (new Date(endsAt).getTime() <= Date.now()) return { input: null, problem: "The end time has already passed." };
-  const link = form.buttonLink.trim();
-  if (link && !/^(\/|https?:\/\/)/i.test(link)) return { input: null, problem: "Button links start with / (a page on your site) or https://" };
-  if (link && !form.buttonLabel.trim()) return { input: null, problem: "Add the button text for the link." };
-  const percent = form.discountPercent === "" ? null : Number(form.discountPercent);
-  if (percent !== null && !(Number.isInteger(percent) && percent >= 1 && percent <= 90)) {
-    return { input: null, problem: "The discount is 1% to 90%." };
-  }
-  if (percent && form.appliesTo === "categories" && form.categoryIds.length === 0) return { input: null, problem: "Pick at least one category for the discount." };
-  if (percent && form.appliesTo === "products" && form.productIds.length === 0) return { input: null, problem: "Pick at least one product for the discount." };
-  const { startDate: _sd, startTime: _st, endDate: _ed, endTime: _et, ...rest } = form;
-  return { input: { ...rest, title: form.title.trim(), discountPercent: percent, startsAt, endsAt }, problem: null };
-}
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -99,11 +40,20 @@ type Props = {
 };
 
 /** Add or edit an offer: what it says, how it shows and when it runs. */
-export default function OfferFormModal({ websiteId, shopOn, offer, onSaved, onClose }: Props) {
-  const [form, setForm] = useState<Form>(() => initialForm(offer));
+export default function OfferFormModal({ websiteId, clientId, shopOn, offer, onSaved, onClose }: Props) {
+  const [form, setForm] = useState<OfferForm>(() => initialForm(offer));
+  const [siteColor, setSiteColor] = useState("#0f7b6c");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const set = <K extends keyof OfferForm>(key: K, value: OfferForm[K]) => setForm((current) => ({ ...current, [key]: value }));
+
+  // A popup starts white and a banner solid, until the owner picks another style.
+  const setDisplay = (display: OfferDisplay) =>
+    setForm((current) => {
+      const usual = (kind: OfferDisplay) => (kind === "popup" ? "light" : "solid");
+      const look = current.design.look === usual(current.display) ? usual(display) : current.design.look;
+      return { ...current, display, design: { ...current.design, look } };
+    });
 
   const save = async () => {
     const { input, problem } = check(form);
@@ -125,6 +75,8 @@ export default function OfferFormModal({ websiteId, shopOn, offer, onSaved, onCl
       <CommonModal
         isOpen
         onClose={onClose}
+        // A stray click outside (e.g. the second of a double click on a photo) must not lose what was typed.
+        enableBackdropClose={false}
         size="lg"
         title={offer ? "Edit offer" : "Add an offer"}
         subtitle="Goes live at the start time and comes down by itself at the end (India time)."
@@ -144,7 +96,7 @@ export default function OfferFormModal({ websiteId, shopOn, offer, onSaved, onCl
                   key={option.value}
                   type="button"
                   aria-pressed={form.display === option.value}
-                  onClick={() => set("display", option.value)}
+                  onClick={() => setDisplay(option.value)}
                   className={`rounded-lg border p-3 text-left transition ${form.display === option.value ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-ed-border hover:border-ink-muted"}`}
                 >
                   <span className="block text-sm font-semibold text-ink">{option.label}</span>
@@ -168,6 +120,25 @@ export default function OfferFormModal({ websiteId, shopOn, offer, onSaved, onCl
               <input type="time" className={inputClass} value={form.endTime} onChange={(e) => set("endTime", e.target.value)} />
             </Field>
           </div>
+
+          <section className="space-y-4 rounded-xl border border-line p-4">
+            <h3 className="text-sm font-semibold text-ink">Design</h3>
+            <OfferPreview
+              websiteId={websiteId}
+              onSiteColor={setSiteColor}
+              input={{ title: form.title, message: form.message, display: form.display, buttonLabel: form.buttonLabel, discountPercent: Number(form.discountPercent) || null, imageUrl: form.imageUrl, design: form.design }}
+            />
+            <OfferDesignFields
+              websiteId={websiteId}
+              clientId={clientId}
+              display={form.display}
+              design={form.design}
+              imageUrl={form.imageUrl}
+              siteColor={siteColor}
+              onDesign={(patch) => setForm((current) => ({ ...current, design: { ...current.design, ...patch } }))}
+              onImage={(url) => set("imageUrl", url)}
+            />
+          </section>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <TextInput label="Button text" name="offer-button" value={form.buttonLabel} onChange={(value) => set("buttonLabel", value)} placeholder="Shop now" />

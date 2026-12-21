@@ -6,6 +6,8 @@ import { googleFontLinks, toGoogleFontNames, usedFonts } from "./export-fonts.ts
 import siteRuntimeJs from "./static-runtime.js?raw";
 import importedMenuJs from "./imported-menu-runtime.js?raw";
 import importedUiJs from "./imported-ui-runtime.js?raw";
+import importedFormsJs from "./imported-forms-runtime.js?raw";
+import importedTrackJs from "./imported-track-runtime.js?raw";
 
 /** "/" is index.html; "/services/web" is services-web.html. Every page sits at the root so relative links work offline. */
 function fileNameFor(slug: string, taken: Set<string>): string {
@@ -131,7 +133,7 @@ export async function buildStaticSite(site: ExportSite, onProgress: ExportProgre
 
   files.push(
     { path: "css/styles.css", data: `${EXPORT_BASE_CSS}\n${STATIC_STATE_CSS}\n${SITE_CSS.trim()}\n` },
-    { path: "js/site.js", data: `${importedMenuJs}\n${importedUiJs}\n${siteRuntimeJs}` },
+    { path: "js/site.js", data: `${importedMenuJs}\n${importedUiJs}\n${importedFormsJs}\n${importedTrackJs}\n${siteRuntimeJs}` },
     { path: "README.md", data: readme(site, pageList) },
   );
   return files;

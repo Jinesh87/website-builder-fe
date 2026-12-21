@@ -1,4 +1,5 @@
 import { SHOP_BOOKING_FORMS_SCRIPT } from "./shop-booking-script.ts";
+import { SHOP_PAY_FORMS_SCRIPT, SHOP_PAY_PENDING_SCRIPT } from "./shop-pay-form-script.ts";
 import { SHOP_PRODUCT_PAGE_SCRIPT } from "./shop-design-product-page.ts";
 
 /**
@@ -71,7 +72,9 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
   });
   var site=document.querySelector(".wb-site");
   var id=site&&site.getAttribute("data-wb-shop-website");
-  if(!id||!document.querySelector("[data-wb-products],[data-wb-booking],[data-wb-pd]")) return;
+  if(!id) return;
+${SHOP_PAY_PENDING_SCRIPT}
+  if(!pendingPay()&&!document.querySelector("[data-wb-products],[data-wb-booking],[data-wb-pd]")) return;
   function apiBase(){
     var meta=document.querySelector('meta[name="wb-api"]');
     var content=meta&&meta.getAttribute("content");
@@ -321,6 +324,7 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
   // data-wb-products-wait: filled later (a product page's related list, once the product is known).
   document.querySelectorAll("[data-wb-products]:not([data-wb-products-wait])").forEach(fillList);
 
+${SHOP_PAY_FORMS_SCRIPT}
 ${SHOP_BOOKING_FORMS_SCRIPT}
 ${SHOP_PRODUCT_PAGE_SCRIPT}
 })();`;

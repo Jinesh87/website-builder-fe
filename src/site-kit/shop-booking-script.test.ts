@@ -29,7 +29,7 @@ async function setup(html: string) {
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
       if (url.includes("/products")) return new Response(JSON.stringify({ products: PRODUCTS }));
-      added.push(JSON.parse(String(init?.body)));
+      if (init?.body) added.push(JSON.parse(String(init.body)));
       return new Response(JSON.stringify({ ok: true }));
     }),
   );
@@ -175,5 +175,22 @@ describe("booking form with its own product (course and workshop pages)", () => 
     const product = document.querySelector<HTMLSelectElement>("[data-wb-booking-product]")!;
     expect(product.options[product.selectedIndex]?.textContent).toContain("Pushpanjali");
     window.history.replaceState(null, "", "/");
+  });
+
+  it("keeps a pay form's choice when the visitor must log in, and adds it once they are logged in", async () => {
+    window.sessionStorage.clear();
+    const html = '<div class="wb-site" data-wb-shop-website="w1">' + POOJA_FORM.slice(POOJA_FORM.indexOf("<form")).replace("data-wb-booking=\"\"", 'data-wb-booking="" data-wb-booking-single data-wb-booking-checkout');
+    await setup(html);
+    const posts: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => { posts.push(init?.method ?? "GET"); return new Response("{}", { status: 401 }); }));
+    pick(document.querySelector("[data-wb-booking-option]"), "Rohini");
+    document.querySelector("form")!.dispatchEvent(new Event("submit", { cancelable: true }));
+    await flush(); await flush(); await flush();
+    expect(JSON.parse(window.sessionStorage.getItem("wb:pay:w1")!).id).toBe("pu-Rohini");
+
+    const added = await setup('<div class="wb-site" data-wb-shop-website="w1"><h1>Account</h1></div>');
+    await flush(); await flush();
+    expect(added.some((line) => line?.variantId === "pu-Rohini")).toBe(true);
+    expect(window.sessionStorage.getItem("wb:pay:w1")).toBeNull();
   });
 });
