@@ -1,3 +1,4 @@
+import { accountsBooksApi, queryString, type Payment } from "./accounts-books.ts";
 import { request, requestBlob } from "./http.ts";
 
 export type AccountsSettings = {
@@ -53,9 +54,12 @@ type ItemBaseInput = { name: string; description: string | null; gstPercent: num
 export type ItemCreateInput = ItemBaseInput & ItemVariantInput & { type: ItemType; openingStock: number };
 export type ItemUpdateInput = ItemBaseInput & { variants: (ItemVariantInput & { id: string })[] };
 
-export type InvoiceStatus = "paid" | "unpaid" | "cancelled";
+export type InvoiceStatus = "paid" | "partial" | "unpaid" | "cancelled";
+/** "unpaid" finds partly paid invoices too. */
+export type InvoiceFilter = "paid" | "unpaid" | "cancelled";
 export type InvoicePaymentMethod = "cash" | "upi" | "card" | "bank";
-export type InvoicePayment = { method: InvoicePaymentMethod; reference: string | null };
+/** Money handed over with a new bill; null amount = all of it. */
+export type NewBillPayment = { method: InvoicePaymentMethod; reference: string | null; amountPaise: number | null };
 
 export type InvoiceBuyer = { name: string; phone: string | null; email: string | null; gstin: string | null; address: string | null };
 
@@ -65,9 +69,9 @@ export type InvoiceRow = {
   status: InvoiceStatus;
   customer: InvoiceBuyer;
   totalPaise: number;
+  /** Still to be paid. Negative on a cancelled invoice whose money hasn't been given back. */
+  duePaise: number;
   createdAt: string;
-  paidAt: string | null;
-  paymentMethod: InvoicePaymentMethod | null;
 };
 
 export type InvoiceDetail = InvoiceRow & {
@@ -85,22 +89,30 @@ export type InvoiceDetail = InvoiceRow & {
   discountPaise: number;
   taxablePaise: number;
   gstPaise: number;
-  paymentReference: string | null;
+  customerId: string | null;
+  payments: Payment[];
+  quotation: { id: string; number: string } | null;
   note: string | null;
   cancelReason: string | null;
   createdBy: string | null;
 };
 
-export type InvoicePage = Page & { invoices: InvoiceRow[]; unpaid: { count: number; totalPaise: number } };
+export type InvoicePage = Page & { invoices: InvoiceRow[]; unpaid: { count: number; duePaise: number } };
 
 export type InvoiceCreateInput = {
+  customerId: string | null;
+  /** Without `customerId`: also keeps the details in the customer list. */
+  saveCustomer: boolean;
   customer: InvoiceBuyer;
   /** `pricePaise` replaces the item's own price on this invoice only. */
   items: { variantId: string; quantity: number; pricePaise: number | null }[];
   discount: { type: "amount" | "percent"; value: number } | null;
   note: string | null;
-  payment: InvoicePayment | null;
+  payment: NewBillPayment | null;
 };
+
+/** "unknown": saved before payments were recorded. "refund": the supplier owes money back. */
+export type PurchaseStatus = "unknown" | "paid" | "partial" | "unpaid" | "refund";
 
 export type PurchaseRow = {
   id: string;
@@ -113,6 +125,9 @@ export type PurchaseRow = {
   units: number;
   totalPaise: number;
   returnedPaise: number;
+  status: PurchaseStatus;
+  /** Still to be paid. Negative when the supplier owes money back. */
+  duePaise: number;
 };
 
 export type PurchaseItem = {
@@ -127,6 +142,8 @@ export type PurchaseItem = {
 };
 
 export type PurchaseDetail = PurchaseRow & {
+  supplierId: string | null;
+  payments: Payment[];
   supplierPhone: string | null;
   supplierGstin: string | null;
   note: string | null;
@@ -140,6 +157,9 @@ export type PurchaseDetail = PurchaseRow & {
 export type PurchasePage = Page & { purchases: PurchaseRow[] };
 
 export type PurchaseCreateInput = {
+  supplierId: string | null;
+  saveSupplier: boolean;
+  payment: NewBillPayment | null;
   supplierName: string;
   supplierPhone: string | null;
   supplierGstin: string | null;
@@ -150,7 +170,7 @@ export type PurchaseCreateInput = {
   updateCosts: boolean;
 };
 
-export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = { paid: "Paid", unpaid: "Unpaid", cancelled: "Cancelled" };
+export const INVOICE_STATUS_LABEL: Record<InvoiceStatus, string> = { paid: "Paid", partial: "Partly paid", unpaid: "Unpaid", cancelled: "Cancelled" };
 
 export const PAYMENT_METHODS: { value: InvoicePaymentMethod; label: string }[] = [
   { value: "cash", label: "Cash" },
@@ -164,18 +184,13 @@ export function itemLabel(item: { productName: string; variantName: string }): s
   return item.variantName === "Standard" ? item.productName : `${item.productName} (${item.variantName})`;
 }
 
-function queryString(values: Record<string, string | number | undefined>): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(values)) if (value) params.set(key, String(value));
-  return params.size > 0 ? `?${params}` : "";
-}
-
-/** Accounts of one website: invoices, items and purchases, with or without a shop. */
+/** Accounts of one website, with or without a shop. */
 export function accountsApi(websiteId: string) {
   const base = `/websites/${websiteId}/accounts`;
   const invoice = (data: { invoice: InvoiceDetail }) => data.invoice;
   const purchase = (data: { purchase: PurchaseDetail }) => data.purchase;
   return {
+    ...accountsBooksApi(base),
     settings: () => request<{ settings: AccountsSettings }>(`${base}/settings`).then((data) => data.settings),
     saveSettings: (patch: Partial<Pick<AccountsSettings, "invoicePrefix" | "nextInvoiceNumber" | "lowStockAt">>) =>
       request<{ settings: AccountsSettings }>(`${base}/settings`, { method: "PATCH", body: patch }).then((data) => data.settings),
@@ -187,14 +202,11 @@ export function accountsApi(websiteId: string) {
       request<{ item: AccountsItem }>(`${base}/items/${id}`, { method: "PUT", body: input }).then((data) => data.item),
     removeItem: (id: string) => request<void>(`${base}/items/${id}`, { method: "DELETE" }),
 
-    invoices: (query: { search?: string; status?: InvoiceStatus; page?: number }) =>
+    invoices: (query: { search?: string; status?: InvoiceFilter; page?: number }) =>
       request<InvoicePage>(`${base}/invoices${queryString(query)}`),
     invoice: (id: string) => request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}`).then(invoice),
     createInvoice: (input: InvoiceCreateInput) =>
       request<{ invoice: InvoiceDetail }>(`${base}/invoices`, { method: "POST", body: input }).then(invoice),
-    /** null marks it unpaid again. */
-    setPayment: (id: string, payment: InvoicePayment | null) =>
-      request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}/payment`, { method: "PUT", body: { payment } }).then(invoice),
     cancelInvoice: (id: string, reason: string | null) =>
       request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}/cancel`, { method: "POST", body: { reason } }).then(invoice),
     invoiceHtml: (id: string) => requestBlob(`${base}/invoices/${id}/print`).then((blob) => blob.text()),

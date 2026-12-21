@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, payablePaise, purchaseLinePaise, readDiscount, rupeeText, wholeUnits } from "./accounts-draft.ts";
+import { formatDate, formatDay, payablePaise, purchaseLinePaise, readBillPayment, readDiscount, rupeeText, wholeUnits } from "./accounts-draft.ts";
 
 describe("accounts draft numbers", () => {
   it("reads whole units only", () => {
@@ -28,5 +28,20 @@ describe("accounts draft numbers", () => {
 
   it("keeps the calendar day", () => {
     expect(formatDay("2026-12-01")).toBe("1 Dec 2026");
+  });
+
+  it("reads how much of a new bill was paid", () => {
+    const read = (amount: string, method = "cash") => readBillPayment({ method, amount, reference: "" }, 100_000);
+    expect(read("")).toEqual({ amountPaise: null, error: null });
+    expect(read("₹400")).toEqual({ amountPaise: 40_000, error: null });
+    expect(read("1,000")).toEqual({ amountPaise: 100_000, error: null });
+    expect(read("1000.01").error).toBe("More than the total");
+    for (const bad of ["0", "-5", "abc"]) expect(read(bad).error).toBe("Enter an amount");
+    expect(read("abc", "").error).toBeNull();
+  });
+
+  it("shows moments by their day in India", () => {
+    expect(formatDate("2026-12-20T20:00:00.000Z")).toBe(formatDay("2026-12-21"));
+    expect(formatDate("2026-12-21")).toBe(formatDay("2026-12-21"));
   });
 });

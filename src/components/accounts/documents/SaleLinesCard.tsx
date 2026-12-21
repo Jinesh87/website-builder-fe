@@ -1,0 +1,117 @@
+import { Button } from "@heroui/react";
+import { Trash2 } from "lucide-react";
+import type { AccountsApi } from "../../../api/accounts.ts";
+import { formatInr } from "../../shop/shop-format.ts";
+import SelectInput from "../../ui/SelectInput.tsx";
+import TextInput from "../../ui/TextInput.tsx";
+import { Card, CellInput } from "../accounts-ui.tsx";
+import ItemPicker from "../ItemPicker.tsx";
+import type { SaleLines } from "./use-sale-lines.ts";
+
+/** The items, prices and discount of an invoice or quotation. */
+export default function SaleLinesCard({ api, lines, text }: { api: AccountsApi; lines: SaleLines; text: string }) {
+  const { priced, subtotal, off, totalPaise, discount, setDiscount, change, remove } = lines;
+  return (
+    <Card title="Items" text={text}>
+      <div className="p-5">
+        <ItemPicker api={api} onPick={lines.add} />
+      </div>
+      {priced.length > 0 && (
+        <div className="overflow-x-auto border-t border-line">
+          <table className="w-full min-w-[42rem] text-left text-sm">
+            <thead>
+              <tr className="border-b border-line text-xs text-ink-muted">
+                <th className="px-5 py-2 font-medium">Item</th>
+                <th className="px-3 py-2 text-right font-medium">Quantity</th>
+                <th className="px-3 py-2 text-right font-medium">Price each (₹)</th>
+                <th className="px-3 py-2 text-right font-medium">GST</th>
+                <th className="px-3 py-2 text-right font-medium">Total</th>
+                <th className="px-5 py-2" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {priced.map(({ line, quantity, price, short, totalPaise }) => (
+                <tr key={line.variant.id}>
+                  <td className="max-w-64 px-5 py-3">
+                    <p className="truncate font-medium text-ink">
+                      {line.item.name}
+                      {line.variant.name !== "Standard" && ` (${line.variant.name})`}
+                    </p>
+                    <p className={`text-xs ${short ? "text-danger" : "text-ink-muted"}`}>
+                      {line.item.type === "service" ? "Service" : short ? `Only ${line.variant.quantity} in stock` : `${line.variant.quantity} in stock`}
+                    </p>
+                  </td>
+                  <td className="px-3 py-3 text-right">
+                    <CellInput
+                      label={`Quantity of ${line.item.name}`}
+                      width="w-20"
+                      value={line.quantity}
+                      invalid={quantity === null || short}
+                      onChange={(value) => change(line.variant.id, { quantity: value })}
+                    />
+                  </td>
+                  <td className="px-3 py-3 text-right">
+                    <CellInput
+                      label={`Price of ${line.item.name}`}
+                      width="w-28"
+                      value={line.price}
+                      invalid={price === null}
+                      onChange={(value) => change(line.variant.id, { price: value })}
+                    />
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right text-ink-body">
+                    {line.item.gstPercent}% {line.item.priceIncludesGst ? "included" : "extra"}
+                  </td>
+                  <td className="px-3 py-3 text-right font-medium tabular-nums text-ink">{formatInr(totalPaise)}</td>
+                  <td className="px-5 py-3 text-right">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      isIconOnly
+                      aria-label={`Remove ${line.item.name}`}
+                      onPress={() => remove(line.variant.id)}
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-t border-line p-5">
+        <div className="flex items-end gap-2">
+          <div className="w-28">
+            <TextInput
+              label="Discount"
+              name="discount"
+              value={discount.text}
+              onChange={(text) => setDiscount((current) => ({ ...current, text }))}
+              error={off.error ?? undefined}
+            />
+          </div>
+          <SelectInput
+            ariaLabel="Discount type"
+            className="w-20"
+            value={discount.type}
+            onChange={(type) => setDiscount((current) => ({ ...current, type }))}
+            options={[
+              { value: "amount", label: "₹" },
+              { value: "percent", label: "%" },
+            ]}
+          />
+        </div>
+        <div className="text-right">
+          {off.paise > 0 && (
+            <p className="text-sm text-ink-muted">
+              {formatInr(subtotal)} − {formatInr(off.paise)}
+            </p>
+          )}
+          <p className="text-xs text-ink-muted">Total, GST included</p>
+          <p className="text-2xl font-semibold tabular-nums text-ink">{formatInr(totalPaise)}</p>
+        </div>
+      </div>
+    </Card>
+  );
+}

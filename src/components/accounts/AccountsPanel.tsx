@@ -7,11 +7,15 @@ import { ShopInventoryLogPanel, ShopInventoryPanel } from "../shop/ShopInventory
 import { ACCOUNTS_SECTIONS, parseAccountsSection, type AccountsSection } from "./accounts-sections.ts";
 import { ListState } from "./accounts-ui.tsx";
 import AccountsSettingsSection from "./AccountsSettingsSection.tsx";
+import ExpensesSection from "./expenses/ExpensesSection.tsx";
 import InvoicesSection from "./invoices/InvoicesSection.tsx";
 import ItemsSection from "./items/ItemsSection.tsx";
+import PeopleSection from "./people/PeopleSection.tsx";
 import PurchasesSection from "./purchases/PurchasesSection.tsx";
+import QuotationsSection from "./quotations/QuotationsSection.tsx";
+import ReportsSection from "./reports/ReportsSection.tsx";
 
-/** Accounts of one website: invoices, items, stock and purchases. Works without a shop; with one, both share products and stock. */
+/** Accounts of one website: billing, stock, purchases, expenses and reports. Works without a shop; with one, both share products and stock. */
 export default function AccountsPanel({ website, onChange }: { website: WebsiteDetail; onChange: (website: WebsiteDetail) => void }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const section = parseAccountsSection(searchParams.get("section"));
@@ -61,6 +65,11 @@ export default function AccountsPanel({ website, onChange }: { website: WebsiteD
       ) : (
         <>
           {section === "invoices" && <InvoicesSection api={api} settings={settings} onInvoiceMade={reload} />}
+          {section === "quotations" && <QuotationsSection api={api} onInvoiceMade={reload} />}
+          {section === "customers" && <PeopleSection key="customer" api={api} kind="customer" />}
+          {section === "suppliers" && <PeopleSection key="supplier" api={api} kind="supplier" />}
+          {section === "expenses" && <ExpensesSection api={api} />}
+          {section === "reports" && <ReportsSection api={api} />}
           {section === "items" && <ItemsSection api={api} settings={settings} />}
           {section === "stock" && <ShopInventoryPanel websiteId={website.id} lowStockAt={settings.lowStockAt} />}
           {section === "stock-history" && <ShopInventoryLogPanel websiteId={website.id} />}

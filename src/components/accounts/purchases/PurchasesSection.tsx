@@ -1,21 +1,22 @@
 import { useEffect, useState } from "react";
 import { Button } from "@heroui/react";
 import { Plus, Undo2 } from "lucide-react";
-import { itemLabel, type AccountsApi, type PurchaseDetail, type PurchasePage } from "../../../api/accounts.ts";
-import { errorMessage } from "../../../api/http.ts";
+import { itemLabel, type AccountsApi } from "../../../api/accounts.ts";
 import { useDebouncedValue } from "../../../hooks/use-debounced-value.ts";
 import ShopSearchField from "../../shop/ShopSearchField.tsx";
 import { formatInr, formatWhen } from "../../shop/shop-format.ts";
 import { formatDay } from "../accounts-draft.ts";
 import { BackButton, Card, ListState, Pager } from "../accounts-ui.tsx";
+import PaymentsCard from "../payments/PaymentsCard.tsx";
+import { useList } from "../use-list.ts";
+import { useOpenRecord, useRecordView } from "../use-record-view.ts";
 import PurchaseForm from "./PurchaseForm.tsx";
 import PurchaseReturnDialog from "./PurchaseReturnDialog.tsx";
-
-type View = { kind: "list" } | { kind: "new" } | { kind: "open"; id: string };
+import PurchaseStatusBadge from "./PurchaseStatusBadge.tsx";
 
 /** Accounts → Purchases: what was bought, from whom and for how much. */
 export default function PurchasesSection({ api }: { api: AccountsApi }) {
-  const [view, setView] = useState<View>({ kind: "list" });
+  const [view, setView] = useRecordView("purchases");
   const back = () => setView({ kind: "list" });
   if (view.kind === "new") return <PurchaseForm api={api} onBack={back} onCreated={(purchase) => setView({ kind: "open", id: purchase.id })} />;
   if (view.kind === "open") return <PurchaseView api={api} purchaseId={view.id} onBack={back} />;
@@ -26,25 +27,9 @@ function PurchaseList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => v
   const [search, setSearch] = useState("");
   const query = useDebouncedValue(search.trim(), 250);
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<PurchasePage | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
   useEffect(() => setPage(1), [query]);
 
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .purchases({ search: query, page })
-      .then((next) => {
-        if (cancelled) return;
-        setData(next);
-        setError(null);
-      })
-      .catch((err: unknown) => !cancelled && setError(errorMessage(err)));
-    return () => {
-      cancelled = true;
-    };
-  }, [api, query, page]);
+  const { data, error } = useList(() => api.purchases({ search: query, page }), `${query}|${page}`);
 
   return (
     <Card
@@ -67,6 +52,7 @@ function PurchaseList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => v
               <tr className="border-b border-line text-xs text-ink-muted">
                 <th className="px-5 py-2 font-medium">Purchase</th>
                 <th className="px-3 py-2 font-medium">Supplier</th>
+                <th className="px-3 py-2 font-medium">Payment</th>
                 <th className="px-3 py-2 text-right font-medium">Units kept</th>
                 <th className="px-3 py-2 text-right font-medium">Total</th>
                 <th className="px-5 py-2 text-right font-medium">Date</th>
@@ -84,10 +70,14 @@ function PurchaseList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => v
                     <p className="truncate text-ink">{purchase.supplierName}</p>
                     {purchase.billNumber && <p className="truncate text-xs text-ink-muted">Bill {purchase.billNumber}</p>}
                   </td>
+                  <td className="px-3 py-3">
+                    <PurchaseStatusBadge status={purchase.status} />
+                  </td>
                   <td className="px-3 py-3 text-right tabular-nums text-ink">{purchase.units}</td>
                   <td className="px-3 py-3 text-right tabular-nums text-ink">
                     <p className="font-medium">{formatInr(purchase.totalPaise)}</p>
                     {purchase.returnedPaise > 0 && <p className="text-xs text-ink-muted">{formatInr(purchase.returnedPaise)} returned</p>}
+                    {purchase.status === "partial" && <p className="text-xs text-ink-muted">{formatInr(purchase.duePaise)} due</p>}
                   </td>
                   <td className="whitespace-nowrap px-5 py-3 text-right text-ink-muted">{formatDay(purchase.purchasedOn)}</td>
                 </tr>
@@ -102,20 +92,9 @@ function PurchaseList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => v
 }
 
 function PurchaseView({ api, purchaseId, onBack }: { api: AccountsApi; purchaseId: string; onBack: () => void }) {
-  const [purchase, setPurchase] = useState<PurchaseDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: purchase, error, setData: setPurchase } = useList(() => api.purchase(purchaseId), purchaseId);
   const [returning, setReturning] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .purchase(purchaseId)
-      .then((loaded) => !cancelled && setPurchase(loaded))
-      .catch((err: unknown) => !cancelled && setError(errorMessage(err)));
-    return () => {
-      cancelled = true;
-    };
-  }, [api, purchaseId]);
+  const openRecord = useOpenRecord();
 
   if (!purchase) {
     return (
@@ -133,11 +112,19 @@ function PurchaseView({ api, purchaseId, onBack }: { api: AccountsApi; purchaseI
         title={`${purchase.number} from ${purchase.supplierName}`}
         text={[formatDay(purchase.purchasedOn), ...details, `saved ${formatWhen(purchase.createdAt)}${purchase.createdBy ? ` by ${purchase.createdBy}` : ""}`].join(" · ")}
         actions={
-          purchase.units > 0 && (
-            <Button size="sm" variant="outline" onPress={() => setReturning(true)}>
-              <Undo2 className="size-4" aria-hidden /> Return goods
-            </Button>
-          )
+          <>
+            <PurchaseStatusBadge status={purchase.status} />
+            {purchase.supplierId && (
+              <Button size="sm" variant="ghost" onPress={() => openRecord("suppliers", purchase.supplierId!)}>
+                Open supplier
+              </Button>
+            )}
+            {purchase.units > 0 && (
+              <Button size="sm" variant="outline" onPress={() => setReturning(true)}>
+                <Undo2 className="size-4" aria-hidden /> Return goods
+              </Button>
+            )}
+          </>
         }
       >
         <div className="overflow-x-auto">
@@ -177,6 +164,14 @@ function PurchaseView({ api, purchaseId, onBack }: { api: AccountsApi; purchaseI
           </div>
         </div>
       </Card>
+      <PaymentsCard
+        side="out"
+        payments={purchase.payments}
+        duePaise={purchase.duePaise}
+        recordablePaise={purchase.status === "unknown" ? purchase.totalPaise - purchase.returnedPaise : undefined}
+        onRecord={async (input) => setPurchase(await api.payPurchase(purchase.id, input))}
+        onRemove={async (paymentId) => setPurchase(await api.removePurchasePayment(purchase.id, paymentId))}
+      />
       {returning && (
         <PurchaseReturnDialog
           api={api}

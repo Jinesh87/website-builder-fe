@@ -55,3 +55,20 @@ export const todayInIndia = () => new Date(Date.now() + 330 * 60_000).toISOStrin
 export function formatDay(day: string): string {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
+
+/** The payment typed on a new bill: how much was handed over, or an error to show. An empty amount is all of it. */
+export function readBillPayment(
+  draft: { method: string; amount: string; reference: string },
+  totalPaise: number,
+): { amountPaise: number | null; error: string | null } {
+  if (!draft.method || !draft.amount.trim()) return { amountPaise: null, error: null };
+  const value = Number(draft.amount.replace(/[,\s₹]/g, ""));
+  if (!Number.isFinite(value) || value <= 0) return { amountPaise: null, error: "Enter an amount" };
+  const paise = Math.round(value * 100);
+  return paise > totalPaise ? { amountPaise: null, error: "More than the total" } : { amountPaise: paise, error: null };
+}
+
+/** The day of a date or a moment, in India: "21 Dec 2026". */
+export function formatDate(value: string): string {
+  return formatDay(value.length === 10 ? value : new Date(Date.parse(value) + 330 * 60_000).toISOString().slice(0, 10));
+}

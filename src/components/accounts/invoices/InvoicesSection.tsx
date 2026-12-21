@@ -1,19 +1,17 @@
 import { useEffect, useState } from "react";
 import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
-import type { AccountsApi, AccountsSettings, InvoicePage, InvoiceStatus } from "../../../api/accounts.ts";
-import { errorMessage } from "../../../api/http.ts";
+import type { AccountsApi, AccountsSettings, InvoiceFilter } from "../../../api/accounts.ts";
 import { useDebouncedValue } from "../../../hooks/use-debounced-value.ts";
 import ShopSearchField from "../../shop/ShopSearchField.tsx";
 import { formatInr, formatWhen } from "../../shop/shop-format.ts";
 import SelectInput from "../../ui/SelectInput.tsx";
 import { Card, ListState, Pager } from "../accounts-ui.tsx";
+import { useList } from "../use-list.ts";
+import { useRecordView } from "../use-record-view.ts";
 import InvoiceForm from "./InvoiceForm.tsx";
 import InvoiceStatusBadge from "./InvoiceStatusBadge.tsx";
 import InvoiceView from "./InvoiceView.tsx";
-
-type View = { kind: "list" } | { kind: "new" } | { kind: "open"; id: string };
 
 /** Accounts → Invoices. `?invoice=<id>` (from Shop → Sales summary) opens that invoice. */
 export default function InvoicesSection({
@@ -26,23 +24,7 @@ export default function InvoicesSection({
   /** The next invoice number has moved on. */
   onInvoiceMade: () => void;
 }) {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const linked = searchParams.get("invoice");
-  const [view, setView] = useState<View>(linked ? { kind: "open", id: linked } : { kind: "list" });
-
-  // Taken off the address once opened, so going back to the list and reloading shows the list.
-  useEffect(() => {
-    if (!linked) return;
-    setView({ kind: "open", id: linked });
-    setSearchParams(
-      (current) => {
-        const params = new URLSearchParams(current);
-        params.delete("invoice");
-        return params;
-      },
-      { replace: true },
-    );
-  }, [linked, setSearchParams]);
+  const [view, setView] = useRecordView("invoices");
 
   if (view.kind === "new") {
     return (
@@ -64,34 +46,18 @@ export default function InvoicesSection({
 function InvoiceList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => void; onOpen: (id: string) => void }) {
   const [search, setSearch] = useState("");
   const query = useDebouncedValue(search.trim(), 250);
-  const [status, setStatus] = useState<InvoiceStatus | "">("");
+  const [status, setStatus] = useState<InvoiceFilter | "">("");
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<InvoicePage | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
   useEffect(() => setPage(1), [query, status]);
 
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .invoices({ search: query, status: status || undefined, page })
-      .then((next) => {
-        if (cancelled) return;
-        setData(next);
-        setError(null);
-      })
-      .catch((err: unknown) => !cancelled && setError(errorMessage(err)));
-    return () => {
-      cancelled = true;
-    };
-  }, [api, query, status, page]);
+  const { data, error } = useList(() => api.invoices({ search: query, status: status || undefined, page }), `${query}|${status}|${page}`);
 
   return (
     <Card
       title="Invoices"
       text={
         data && data.unpaid.count > 0
-          ? `${data.unpaid.count} unpaid, ${formatInr(data.unpaid.totalPaise)} to collect`
+          ? `${data.unpaid.count} not fully paid, ${formatInr(data.unpaid.duePaise)} to collect`
           : "Bills you make here. Online and POS orders stay under Shop."
       }
       actions={
@@ -99,12 +65,12 @@ function InvoiceList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => vo
           <ShopSearchField value={search} onChange={setSearch} label="Number, customer or phone" />
           <SelectInput
             ariaLabel="Status"
-            className="w-36"
+            className="w-40"
             value={status}
             onChange={setStatus}
             options={[
               { value: "", label: "All invoices" },
-              { value: "unpaid", label: "Unpaid" },
+              { value: "unpaid", label: "Not fully paid" },
               { value: "paid", label: "Paid" },
               { value: "cancelled", label: "Cancelled" },
             ]}
@@ -147,7 +113,11 @@ function InvoiceList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => vo
                   <td className="px-3 py-3">
                     <InvoiceStatusBadge status={invoice.status} />
                   </td>
-                  <td className="px-3 py-3 text-right font-medium tabular-nums text-ink">{formatInr(invoice.totalPaise)}</td>
+                  <td className="px-3 py-3 text-right tabular-nums text-ink">
+                    <p className="font-medium">{formatInr(invoice.totalPaise)}</p>
+                    {invoice.status === "partial" && <p className="text-xs text-ink-muted">{formatInr(invoice.duePaise)} due</p>}
+                    {invoice.duePaise < 0 && <p className="text-xs text-ink-muted">{formatInr(-invoice.duePaise)} to give back</p>}
+                  </td>
                   <td className="whitespace-nowrap px-5 py-3 text-right text-ink-muted">{formatWhen(invoice.createdAt)}</td>
                 </tr>
               ))}

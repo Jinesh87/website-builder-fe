@@ -102,3 +102,32 @@ export function CheckRow({ checked, onChange, children }: { checked: boolean; on
     </label>
   );
 }
+
+/** A date box with its label, for days up to `max`. */
+export function DateInput({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  min?: string;
+  max?: string;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-medium text-ink">{label}</span>
+      <input
+        type="date"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-9 w-full rounded-lg border border-ed-border bg-surface px-3 text-sm text-ink"
+      />
+    </label>
+  );
+}

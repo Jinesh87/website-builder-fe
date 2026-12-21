@@ -8,16 +8,19 @@ import { formatInr } from "../../shop/shop-format.ts";
 import FormAlert from "../../ui/FormAlert.tsx";
 import TextInput from "../../ui/TextInput.tsx";
 import { purchaseLinePaise, rupeeText, todayInIndia, wholeUnits, type PickedItem } from "../accounts-draft.ts";
-import { BackButton, Card, CellInput, CheckRow } from "../accounts-ui.tsx";
+import { BackButton, Card, CellInput, CheckRow, DateInput } from "../accounts-ui.tsx";
 import ItemPicker from "../ItemPicker.tsx";
+import BillPaymentFields, { useBillPayment } from "../payments/BillPaymentFields.tsx";
+import BillPartyFields from "../people/BillPartyFields.tsx";
+import { personDetails, trimmed, useBillParty } from "../people/use-bill-party.tsx";
 
 type Line = PickedItem & { quantity: string; cost: string; gst: string };
 
-const trimmed = (text: string) => text.trim() || null;
-
 /** A new purchase: the supplier's bill and what came with it. */
 export default function PurchaseForm({ api, onBack, onCreated }: { api: AccountsApi; onBack: () => void; onCreated: (purchase: PurchaseDetail) => void }) {
-  const [supplier, setSupplier] = useState({ name: "", phone: "", gstin: "", bill: "", note: "" });
+  const supplier = useBillParty(api, "supplier");
+  const [bill, setBill] = useState("");
+  const [note, setNote] = useState("");
   const [date, setDate] = useState(todayInIndia());
   const [lines, setLines] = useState<Line[]>([]);
   const [updateCosts, setUpdateCosts] = useState(true);
@@ -30,10 +33,10 @@ export default function PurchaseForm({ api, onBack, onCreated }: { api: Accounts
     const gst = /^\d{1,3}$/.test(line.gst.trim()) && Number(line.gst) <= 100 ? Number(line.gst) : null;
     return { line, quantity, cost, gst, totalPaise: quantity !== null && cost !== null && gst !== null ? purchaseLinePaise(quantity, cost, gst) : 0 };
   });
+  const payment = useBillPayment(priced.reduce((sum, row) => sum + row.totalPaise, 0));
   const ready =
-    supplier.name.trim() !== "" && date !== "" && priced.length > 0 && priced.every((row) => row.quantity !== null && row.cost !== null && row.gst !== null);
+    !payment.error && supplier.details.name.trim() !== "" && date !== "" && priced.length > 0 && priced.every((row) => row.quantity !== null && row.cost !== null && row.gst !== null);
 
-  const setField = (key: keyof typeof supplier) => (value: string) => setSupplier((current) => ({ ...current, [key]: value }));
   const setLine = (variantId: string, patch: Partial<Line>) =>
     setLines((current) => current.map((line) => (line.variant.id === variantId ? { ...line, ...patch } : line)));
 
@@ -50,14 +53,20 @@ export default function PurchaseForm({ api, onBack, onCreated }: { api: Accounts
     setSaving(true);
     setError(null);
     try {
+      const party = await supplier.settle();
+      if (!party) return;
+      const { name, phone, gstin } = personDetails(supplier.details);
       onCreated(
         await api.createPurchase({
-          supplierName: supplier.name.trim(),
-          supplierPhone: trimmed(supplier.phone),
-          supplierGstin: trimmed(supplier.gstin),
-          billNumber: trimmed(supplier.bill),
+          supplierId: party.partyId,
+          saveSupplier: party.save,
+          payment: payment.payment,
+          supplierName: name,
+          supplierPhone: phone,
+          supplierGstin: gstin,
+          billNumber: trimmed(bill),
           purchasedOn: date,
-          note: trimmed(supplier.note),
+          note: trimmed(note),
           items: priced.map(({ line, quantity, cost, gst }) => ({
             variantId: line.variant.id,
             quantity: quantity!,
@@ -79,24 +88,9 @@ export default function PurchaseForm({ api, onBack, onCreated }: { api: Accounts
       <BackButton label="Purchases" onPress={onBack} />
       <Card title="Supplier">
         <div className="grid gap-4 p-5 sm:grid-cols-2">
-          <TextInput label="Supplier name" name="supplierName" value={supplier.name} onChange={setField("name")} isRequired autoFocus />
-          <TextInput label="Phone" name="supplierPhone" type="tel" value={supplier.phone} onChange={setField("phone")} />
-          <TextInput label="GSTIN" name="supplierGstin" value={supplier.gstin} onChange={(value) => setField("gstin")(value.toUpperCase())} />
-          <TextInput label="Supplier's bill number" name="billNumber" value={supplier.bill} onChange={setField("bill")} />
-          <div>
-            <label htmlFor="purchase-date" className="mb-1 block text-sm font-medium text-ink">
-              Date
-            </label>
-            <input
-              id="purchase-date"
-              type="date"
-              max={todayInIndia()}
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              className="h-9 w-full rounded-lg border border-ed-border bg-surface px-3 text-sm text-ink"
-            />
-          </div>
-          <TextInput label="Note (optional)" name="note" value={supplier.note} onChange={setField("note")} />
+          <BillPartyFields api={api} kind="supplier" state={supplier} />
+          <TextInput label="Supplier's bill number" name="billNumber" value={bill} onChange={setBill} />
+          <DateInput label="Date" value={date} onChange={setDate} max={todayInIndia()} />
         </div>
       </Card>
 
@@ -167,6 +161,13 @@ export default function PurchaseForm({ api, onBack, onCreated }: { api: Accounts
         </div>
       </Card>
 
+      <Card title="Payment and note">
+        <div className="grid gap-4 p-5 sm:grid-cols-2">
+          <BillPaymentFields state={payment} />
+          <TextInput label="Note (optional)" name="note" value={note} onChange={setNote} />
+        </div>
+      </Card>
+
       {error && <FormAlert status="danger">{error}</FormAlert>}
       <div className="flex items-center gap-3">
         <Button onPress={() => void save()} isDisabled={!ready || saving} isPending={saving}>
@@ -174,6 +175,7 @@ export default function PurchaseForm({ api, onBack, onCreated }: { api: Accounts
         </Button>
         <p className="text-sm text-ink-muted">The quantities are added to your stock.</p>
       </div>
+      {supplier.dialog}
     </div>
   );
 }
