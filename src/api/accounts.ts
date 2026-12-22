@@ -107,13 +107,17 @@ export type InvoiceDetail = InvoiceRow & {
 
 export type InvoicePage = Page & { invoices: InvoiceRow[]; unpaid: { count: number; duePaise: number } };
 
+/** A line of a new invoice or quotation: an item from the list (`pricePaise` replaces its own price on this bill only), or a line typed on the bill. */
+export type SaleItemInput =
+  | { variantId: string; quantity: number; pricePaise: number | null }
+  | { description: string; detail: string | null; quantity: number; pricePaise: number; gstPercent: number; priceIncludesGst: boolean };
+
 export type InvoiceCreateInput = {
   customerId: string | null;
   /** Without `customerId`: also keeps the details in the customer list. */
   saveCustomer: boolean;
   customer: InvoiceBuyer;
-  /** `pricePaise` replaces the item's own price on this invoice only. */
-  items: { variantId: string; quantity: number; pricePaise: number | null }[];
+  items: SaleItemInput[];
   discount: { type: "amount" | "percent"; value: number } | null;
   note: string | null;
   payment: NewBillPayment | null;
@@ -189,7 +193,7 @@ export const PAYMENT_METHODS: { value: InvoicePaymentMethod; label: string }[] =
 
 /** "Name", or "Name (Large)" for an item sold in options. */
 export function itemLabel(item: { productName: string; variantName: string }): string {
-  return item.variantName === "Standard" ? item.productName : `${item.productName} (${item.variantName})`;
+  return !item.variantName || item.variantName === "Standard" ? item.productName : `${item.productName} (${item.variantName})`;
 }
 
 /** Accounts of one website, with or without a shop. */

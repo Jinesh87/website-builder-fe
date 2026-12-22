@@ -1,4 +1,4 @@
-import type { AccountsItem, InvoiceBuyer, InvoiceDetail, InvoicePaymentMethod, LineAmounts, NewBillPayment, PurchaseDetail } from "./accounts.ts";
+import type { AccountsItem, InvoiceBuyer, InvoiceDetail, InvoicePaymentMethod, LineAmounts, NewBillPayment, PurchaseDetail, SaleItemInput } from "./accounts.ts";
 import { request, requestBlob } from "./http.ts";
 
 /** Accounts, second part: customers, suppliers, payments, quotations, expenses and reports. */
@@ -82,7 +82,11 @@ export type QuotationDetail = QuotationRow & {
     totalPaise: number;
     /** The line at its own price, before the discount: what is shown. */
     beforeDiscount: LineAmounts;
-    /** The item as it is now; null once deleted. */
+    /** Typed on the quotation, not an item from the list: `productName` is its description, `variantName` its detail. */
+    typed: boolean;
+    /** Typed lines: whether `pricePaise` includes GST. */
+    priceIncludesGst: boolean;
+    /** The item as it is now; null once deleted (and for typed lines). */
     current: { item: AccountsItem; variantId: string } | null;
   }[];
   discount: { type: "amount" | "percent"; value: number } | null;
@@ -100,7 +104,7 @@ export type QuotationInput = {
   customerId: string | null;
   saveCustomer: boolean;
   customer: InvoiceBuyer;
-  items: { variantId: string; quantity: number; pricePaise: number | null }[];
+  items: SaleItemInput[];
   discount: { type: "amount" | "percent"; value: number } | null;
   validUntil: string | null;
   note: string | null;

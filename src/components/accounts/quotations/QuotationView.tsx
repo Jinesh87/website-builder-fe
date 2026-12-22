@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { FileText, Pencil } from "lucide-react";
-import type { AccountsApi, InvoiceDetail } from "../../../api/accounts.ts";
+import type { AccountsApi, AccountsSettings, InvoiceDetail } from "../../../api/accounts.ts";
 import type { QuotationDetail } from "../../../api/accounts-books.ts";
 import { errorMessage } from "../../../api/http.ts";
 import { formatInr, formatWhen } from "../../shop/shop-format.ts";
@@ -20,11 +20,13 @@ import QuotationStatusBadge from "./QuotationStatusBadge.tsx";
 /** One quotation: print, PDF, email, change it, or turn it into an invoice. */
 export default function QuotationView({
   api,
+  settings,
   quotationId,
   onBack,
   onInvoiceMade,
 }: {
   api: AccountsApi;
+  settings: AccountsSettings;
   quotationId: string;
   onBack: () => void;
   onInvoiceMade: () => void;
@@ -47,6 +49,7 @@ export default function QuotationView({
     return (
       <QuotationForm
         api={api}
+        settings={settings}
         quotation={quotation}
         onBack={() => setMode("view")}
         onSaved={(next) => {

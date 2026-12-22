@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
-import type { AccountsApi } from "../../../api/accounts.ts";
+import type { AccountsApi, AccountsSettings } from "../../../api/accounts.ts";
 import type { QuotationDetail } from "../../../api/accounts-books.ts";
 import { errorMessage } from "../../../api/http.ts";
 import FormAlert from "../../ui/FormAlert.tsx";
@@ -8,13 +8,25 @@ import TextAreaInput from "../../ui/TextAreaInput.tsx";
 import { rupeeText, todayInIndia, type DiscountDraft } from "../accounts-draft.ts";
 import { BackButton, Card, DateInput } from "../accounts-ui.tsx";
 import SaleLinesCard from "../documents/SaleLinesCard.tsx";
-import { NO_DISCOUNT, useSaleLines, type SaleLine } from "../documents/use-sale-lines.ts";
+import { NO_DISCOUNT, typedLine, useSaleLines, type SaleLine } from "../documents/use-sale-lines.ts";
 import BillPartyFields from "../people/BillPartyFields.tsx";
 import { EMPTY_PERSON, personDetails, personDraft, useBillParty } from "../people/use-bill-party.tsx";
 
 /** The saved lines as they were offered. Items deleted since are left out. */
 function savedLines(quotation: QuotationDetail | null): SaleLine[] {
-  return (quotation?.items ?? []).flatMap((line) => {
+  return (quotation?.items ?? []).flatMap((line): SaleLine[] => {
+    if (line.typed) {
+      return [
+        typedLine({
+          description: line.productName,
+          detail: line.variantName,
+          quantity: String(line.quantity),
+          price: rupeeText(line.pricePaise),
+          gst: String(line.gstPercent),
+          priceIncludesGst: line.priceIncludesGst,
+        }),
+      ];
+    }
     const variant = line.current?.item.variants.find((row) => row.id === line.current?.variantId);
     if (!line.current || !variant) return [];
     return [{ item: line.current.item, variant, quantity: String(line.quantity), price: rupeeText(line.pricePaise) }];
@@ -30,11 +42,13 @@ function savedDiscount(quotation: QuotationDetail | null): DiscountDraft {
 /** A new quotation, or changes to one that is still open. */
 export default function QuotationForm({
   api,
+  settings,
   quotation,
   onBack,
   onSaved,
 }: {
   api: AccountsApi;
+  settings: AccountsSettings;
   quotation: QuotationDetail | null;
   onBack: () => void;
   onSaved: (quotation: QuotationDetail) => void;
@@ -48,7 +62,7 @@ export default function QuotationForm({
   const [note, setNote] = useState(quotation?.note ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const gone = quotation?.items.filter((item) => !item.current) ?? [];
+  const gone = quotation?.items.filter((item) => !item.typed && !item.current) ?? [];
   const ready = customer.details.name.trim() !== "" && lines.ready;
 
   async function save() {
@@ -63,7 +77,7 @@ export default function QuotationForm({
         saveCustomer: party.save,
         customer: personDetails(customer.details),
         // Always sent, so the price offered stays even if the item's own price changes later.
-        items: lines.priced.map(({ line, quantity, price }) => ({ variantId: line.variant.id, quantity: quantity!, pricePaise: price })),
+        items: lines.items().map((item, index) => ("variantId" in item ? { ...item, pricePaise: lines.priced[index]!.price } : item)),
         discount: lines.off.discount,
         validUntil: validUntil || null,
         note: note.trim() || null,
@@ -87,7 +101,12 @@ export default function QuotationForm({
           <BillPartyFields api={api} kind="customer" state={customer} />
         </div>
       </Card>
-      <SaleLinesCard api={api} lines={lines} text="The prices you offer here are kept if the customer says yes." />
+      <SaleLinesCard
+        api={api}
+        lines={lines}
+        typedDefaults={{ gstPercent: settings.defaultGstPercent, priceIncludesGst: settings.defaultPriceIncludesGst }}
+        text="The prices you offer here are kept if the customer says yes."
+      />
       <Card title="Offer">
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           <DateInput label="Valid until (optional)" value={validUntil} onChange={setValidUntil} min={todayInIndia()} />

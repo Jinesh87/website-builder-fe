@@ -67,7 +67,12 @@ export default function InvoiceForm({
           <BillPartyFields api={api} kind="customer" state={customer} />
         </div>
       </Card>
-      <SaleLinesCard api={api} lines={lines} text="Change a price here to charge something different on this invoice only." />
+      <SaleLinesCard
+        api={api}
+        lines={lines}
+        typedDefaults={{ gstPercent: settings.defaultGstPercent, priceIncludesGst: settings.defaultPriceIncludesGst }}
+        text="Change a price here to charge something different on this invoice only."
+      />
       <Card title="Payment and note">
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           <BillPaymentFields state={payment} />
