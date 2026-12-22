@@ -9,17 +9,20 @@ import { useShopWebsites } from "../../hooks/use-shop-websites.ts";
  * `?website=<id>` so the page can be linked and survives a reload.
  */
 export default function ShopPage() {
+  const picker = useShopWebsites();
+  // A school website: admissions and fees, not products.
+  const school = Boolean(picker.websites?.find((site) => site.id === picker.selectedId)?.hasSchool);
   return (
     <WebsiteFeaturePage
-      title="Shop"
-      describeOne={(name) => `Products, orders and payments for ${name}.`}
-      describeMany="Choose a website to manage its shop."
+      title={school ? "School" : "Shop"}
+      describeOne={(name) => (school ? `Admissions, fees and parents for ${name}.` : `Products, orders and payments for ${name}.`)}
+      describeMany={school ? "Choose a website to manage its admissions and fees." : "Choose a website to manage its shop."}
       empty={{
         icon: ShoppingBag,
         title: "No shop yet",
         text: "You need a website, and E-Commerce installed under Apps.",
       }}
-      picker={useShopWebsites()}
+      picker={picker}
     >
       {(website, setWebsite) => <ShopPanel key={website.id} website={website} onChange={setWebsite} settingsInSidebar />}
     </WebsiteFeaturePage>

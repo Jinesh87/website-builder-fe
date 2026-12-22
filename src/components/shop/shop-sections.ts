@@ -130,9 +130,20 @@ export const isSettingsSection = (id: string) =>
 
 export type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean; hasSchool?: boolean; hasJewellery?: boolean; loyaltyFeatureEnabled?: boolean; giftCardFeatureEnabled?: boolean };
 
+/** School sites take fees and nothing else: no products, stock, delivery, returns or shop promotions. */
+const NOT_FOR_SCHOOLS = new Set<string>(["category", "products", "returns", "coupons", "delivery", "inventory", "inventory-log", "stock-alerts", "loyalty", "gift-cards", "whatsapp"]);
+
+/** School sites call orders fee payments and customers parents. */
+const SCHOOL_LABELS: Record<string, string> = { orders: "Fee payments", customers: "Parents" };
+
+export function sectionLabel(tab: Tab, site: SiteKind): string {
+  return (site.hasSchool && SCHOOL_LABELS[tab.id]) || tab.label;
+}
+
 /** Temple sites also get Temple schedule, Festivals and Community programmes; institute sites Courses and Workshops;
  * jewellery sites Collections and Portfolio; school sites Admissions, Campus visits and the other school views. */
 export function sectionShown(id: string, site: SiteKind) {
+  if (site.hasSchool && NOT_FOR_SCHOOLS.has(id)) return false;
   if (id.startsWith("temple-")) return site.hasTempleSchedule;
   if (id.startsWith("institute-")) return Boolean(site.hasInstitute);
   if (id.startsWith("school-")) return Boolean(site.hasSchool);
@@ -146,7 +157,8 @@ const SHOP_SECTION_IDS = new Set<string>(
   [...MAIN_SECTIONS, ...SETTINGS_SECTIONS].map((section) => section.id),
 );
 
-function defaultShopSection(shopEnabled: boolean): ShopSection {
+function defaultShopSection(shopEnabled: boolean, site: SiteKind): ShopSection {
+  if (site.hasSchool) return "school-admissions";
   return shopEnabled ? "products" : "settings";
 }
 
@@ -172,12 +184,12 @@ export function parseShopSection(
   shopEnabled: boolean,
   site: SiteKind = { hasTempleSchedule: false },
 ): ShopSection {
-  if (raw && !sectionShown(raw, site)) return defaultShopSection(shopEnabled);
+  if (raw && !sectionShown(raw, site)) return defaultShopSection(shopEnabled, site);
   if (
     raw &&
     SHOP_SECTION_IDS.has(raw) &&
     (shopEnabled || SECTIONS_WITHOUT_SHOP.has(raw))
   )
     return raw as ShopSection;
-  return defaultShopSection(shopEnabled);
+  return defaultShopSection(shopEnabled, site);
 }

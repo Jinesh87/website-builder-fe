@@ -1,8 +1,9 @@
 import { request } from "./http.ts";
 
 export type FestivalStatus = "scheduled" | "live" | "ended" | "paused";
-export type FestivalEffect = "none" | "petals" | "konna" | "snow" | "confetti" | "stars" | "diyas" | "lanterns";
-export type FestivalDecoration = "none" | "lights" | "marigold" | "bunting";
+export type FestivalEffect = "none" | "petals" | "konna" | "snow" | "confetti" | "stars" | "diyas" | "lanterns" | "hearts" | "balloons" | "fireworks";
+export type FestivalDecoration = "none" | "lights" | "marigold" | "bunting" | "stars" | "lanterns";
+export type FestivalRibbon = "classic" | "gradient" | "soft" | "dark" | "floating";
 
 /** What the form sends; times are ISO strings, colours #rrggbb. */
 export type FestivalInput = {
@@ -10,6 +11,7 @@ export type FestivalInput = {
   greeting: string;
   message: string;
   showGreeting: boolean;
+  ribbon: FestivalRibbon;
   effect: FestivalEffect;
   decoration: FestivalDecoration;
   color: string;

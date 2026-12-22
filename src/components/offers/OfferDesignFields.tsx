@@ -10,7 +10,25 @@ const LOOKS: Choice<"look"> = [
   { value: "gradient", label: "Gradient" },
   { value: "light", label: "White" },
   { value: "ticket", label: "Coupon" },
+  { value: "dark", label: "Dark" },
+  { value: "outline", label: "Outline" },
+  { value: "glass", label: "Glass" },
+  { value: "pattern", label: "Stripes" },
 ];
+const ANIMATIONS: Choice<"animation"> = [
+  { value: "slide", label: "Slide up" },
+  { value: "fade", label: "Fade in" },
+  { value: "zoom", label: "Zoom in" },
+  { value: "bounce", label: "Bounce" },
+  { value: "none", label: "None" },
+];
+const BUTTON_EFFECTS: Choice<"buttonEffect"> = [
+  { value: "none", label: "None" },
+  { value: "pulse", label: "Pulse" },
+  { value: "shine", label: "Shine" },
+];
+/** Styles with a white face: dark text and a button in the main colour. */
+const LIGHT_LOOKS: OfferDesign["look"][] = ["light", "outline", "glass"];
 const POSITIONS: Choice<"position"> = [
   { value: "bottom", label: "Bottom" },
   { value: "top", label: "Top" },
@@ -87,6 +105,7 @@ type Props = {
 /** How the offer looks: style, place, shape, size, colours, picture and countdown. */
 export default function OfferDesignFields({ websiteId, clientId, display, design, imageUrl, siteColor, onDesign, onImage }: Props) {
   const popup = display === "popup";
+  const light = LIGHT_LOOKS.includes(design.look);
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -94,11 +113,13 @@ export default function OfferDesignFields({ websiteId, clientId, display, design
         {!popup && <Pick<"position"> label="Where it shows" options={POSITIONS} value={design.position} onPick={(position) => onDesign({ position })} />}
         <Pick<"shape"> label="Corners" options={SHAPES} value={design.shape} onPick={(shape) => onDesign({ shape })} />
         <Pick<"size"> label="Size" options={SIZES} value={design.size} onPick={(size) => onDesign({ size })} />
+        <Pick<"animation"> label="How it appears" options={ANIMATIONS} value={design.animation} onPick={(animation) => onDesign({ animation })} />
+        <Pick<"buttonEffect"> label="Button effect" options={BUTTON_EFFECTS} value={design.buttonEffect} onPick={(buttonEffect) => onDesign({ buttonEffect })} />
       </div>
       <div className="grid grid-cols-3 gap-4">
         <Colour label="Main colour" auto="Your website's colour" value={design.color} start={siteColor} onChange={(color) => onDesign({ color })} />
-        <Colour label="Text" auto="Picked to be readable" value={design.textColor} start={design.look === "light" ? "#0f172a" : "#ffffff"} onChange={(textColor) => onDesign({ textColor })} />
-        <Colour label="Button" auto="Picked to match" value={design.buttonColor} start={design.look === "light" ? (design.color ?? siteColor) : "#ffffff"} onChange={(buttonColor) => onDesign({ buttonColor })} />
+        <Colour label="Text" auto="Picked to be readable" value={design.textColor} start={light ? "#0f172a" : "#ffffff"} onChange={(textColor) => onDesign({ textColor })} />
+        <Colour label="Button" auto="Picked to match" value={design.buttonColor} start={light ? (design.color ?? siteColor) : "#ffffff"} onChange={(buttonColor) => onDesign({ buttonColor })} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <ImageField clientId={clientId} websiteId={websiteId} value={{ mediaId: null, url: imageUrl }} onChange={(image) => onImage(image.url)} />
