@@ -1,4 +1,4 @@
-import { Bot, CalendarClock, Globe, Languages, Layers, LayoutDashboard, Mail, QrCode, Search, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
+import { BookOpenText, Bot, CalendarClock, Globe, Languages, Layers, LayoutDashboard, Mail, QrCode, Search, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
 
 export type ProjectTab =
   | "overview"
@@ -7,6 +7,7 @@ export type ProjectTab =
   | "domains"
   | "hosting"
   | "shop"
+  | "accounts"
   | "appointments"
   | "chatbot"
   | "languages"
@@ -21,6 +22,7 @@ const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
   { id: "domains", label: "Domains", icon: Globe },
   { id: "hosting", label: "Hosting", icon: Server },
   { id: "shop", label: "Shop", icon: ShoppingBag },
+  { id: "accounts", label: "Accounts", icon: BookOpenText },
   { id: "appointments", label: "Appointments", icon: CalendarClock },
   { id: "chatbot", label: "AI Chatbot", icon: Bot },
   { id: "languages", label: "Languages", icon: Languages },
@@ -37,6 +39,7 @@ export function parseProjectTab(
   showLanguages = false,
   showNewsletter = false,
   showQr = false,
+  showAccounts = false,
 ): ProjectTab {
   const tab = TABS.find((item) => item.id === value)?.id ?? "overview";
   if (tab === "shop" && !showShop) return "overview";
@@ -45,6 +48,7 @@ export function parseProjectTab(
   if (tab === "languages" && !showLanguages) return "overview";
   if (tab === "newsletter" && !showNewsletter) return "overview";
   if (tab === "qr" && !showQr) return "overview";
+  if (tab === "accounts" && !showAccounts) return "overview";
   return tab;
 }
 
@@ -57,6 +61,7 @@ export default function ProjectTabs({
   showLanguages,
   showNewsletter,
   showQr,
+  showAccounts,
 }: {
   value: ProjectTab;
   onChange: (tab: ProjectTab) => void;
@@ -66,6 +71,7 @@ export default function ProjectTabs({
   showLanguages: boolean;
   showNewsletter: boolean;
   showQr: boolean;
+  showAccounts: boolean;
 }) {
   const tabs = TABS.filter(
     (tab) =>
@@ -74,7 +80,8 @@ export default function ProjectTabs({
       (tab.id !== "chatbot" || showChatbot) &&
       (tab.id !== "languages" || showLanguages) &&
       (tab.id !== "newsletter" || showNewsletter) &&
-      (tab.id !== "qr" || showQr),
+      (tab.id !== "qr" || showQr) &&
+      (tab.id !== "accounts" || showAccounts),
   );
   return (
     <div role="tablist" aria-label="Website sections" className="flex gap-1 overflow-x-auto border-b border-line">

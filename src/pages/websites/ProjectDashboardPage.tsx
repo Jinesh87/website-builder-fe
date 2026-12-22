@@ -36,6 +36,7 @@ import ProjectTabs, {
   parseProjectTab,
   type ProjectTab,
 } from "../../components/dashboard/ProjectTabs.tsx";
+import AccountsPanel from "../../components/accounts/AccountsPanel.tsx";
 import ShopPanel from "../../components/shop/ShopPanel.tsx";
 import SearchConsolePanel from "../../components/search-console/SearchConsolePanel.tsx";
 import AppointmentsPanel from "../../components/appointments/AppointmentsPanel.tsx";
@@ -137,9 +138,11 @@ export default function ProjectDashboardPage() {
   const showLanguages = Boolean(website?.languagesFeatureEnabled);
   // Like the chatbot: clients use their sidebar Newsletter page, admins and partners this tab.
   const showNewsletter = user?.role !== "CLIENT" && Boolean(website?.newsletterFeatureEnabled);
+  // Like Newsletter: clients use their sidebar Accounts page, admins and partners this tab.
+  const showAccounts = user?.role !== "CLIENT" && Boolean(website?.accountsFeatureEnabled);
   // Clients use their sidebar QR codes page, admins and partners this tab.
   const showQr = user?.role !== "CLIENT";
-  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages, showNewsletter, showQr);
+  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages, showNewsletter, showQr, showAccounts);
   const [hosting, setHosting] = useState<WebsiteHosting | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [success, setSuccess] = useState<{ title?: string } | null>(null);
@@ -443,6 +446,7 @@ export default function ProjectDashboardPage() {
           showLanguages={showLanguages}
           showNewsletter={showNewsletter}
           showQr={showQr}
+          showAccounts={showAccounts}
         />
 
         {tab === "overview" && (
@@ -613,6 +617,7 @@ export default function ProjectDashboardPage() {
         {tab === "search" && <SearchConsolePanel websiteId={website.id} />}
 
         {tab === "shop" && <ShopPanel website={website} onChange={setWebsite} />}
+        {tab === "accounts" && <AccountsPanel website={website} onChange={setWebsite} />}
         {tab === "appointments" && <AppointmentsPanel website={website} onChange={setWebsite} />}
         {tab === "chatbot" && <ChatbotPanel website={website} />}
         {tab === "languages" && <LanguagesPanel website={website} />}

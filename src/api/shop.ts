@@ -401,7 +401,9 @@ export type ShopOrder = {
     walkIn: boolean;
   };
   /** Online checkout or the in-store till. */
-  channel: "online" | "pos";
+  channel: "online" | "pos" | "accounts";
+  /** Accounts invoices: the printed number, e.g. INV-A0001. */
+  invoiceNumber: string | null;
   /** Online order placed as Cash on Delivery; paid once paidAt is set (when delivered). */
   cashOnDelivery?: boolean;
   /** Delivery slot the shopper picked, e.g. "Today, 1:00 PM". */
@@ -603,8 +605,9 @@ export const shopApi = {
     request<{ config: ShopPaymentConfig }>(`${base(websiteId)}/payments`, { method: "PUT", body: input }).then((data) => data.config),
 
   /** One page of variants, matching `search` in product, variant, category, SKU or barcode. */
-  inventory: (websiteId: string, params: { search?: string; page?: number; pageSize?: number } = {}) => {
+  inventory: (websiteId: string, params: { search?: string; page?: number; pageSize?: number; maxQuantity?: number } = {}) => {
     const query = new URLSearchParams({ page: String(params.page ?? 1), pageSize: String(params.pageSize ?? 50) });
+    if (params.maxQuantity !== undefined) query.set("maxQuantity", String(params.maxQuantity));
     if (params.search) query.set("search", params.search);
     return request<InventoryPage>(`${base(websiteId)}/inventory?${query}`);
   },

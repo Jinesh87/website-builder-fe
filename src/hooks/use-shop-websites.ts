@@ -12,7 +12,7 @@ const SELECTED_WEBSITE_KEY = "shop:selectedWebsiteId";
 export function useShopWebsites({ posOnly = false }: { posOnly?: boolean } = {}) {
   return useWebsitePicker(
     SELECTED_WEBSITE_KEY,
-    (item) => item.shopFeatureEnabled && (!posOnly || (item.shopEnabled && item.shopPosEnabled)),
+    (item) => item.shopFeatureEnabled && (!posOnly || (item.shopEnabled && item.shopPosEnabled && item.activeModules.includes("shop.pos"))),
     posOnly ? "pos" : "shop",
   );
 }

@@ -65,9 +65,9 @@ export const MAIN_SECTIONS: Tab[] = [
   { id: "inventory", label: "Inventory" },
   { id: "inventory-log", label: "Inventory log" },
   { id: "stock-alerts", label: "Stock alerts" },
-  // Clients with the Super Admin loyalty switch only.
+  // While Loyalty points is on under Apps.
   { id: "loyalty", label: "Loyalty points" },
-  // Clients with the Super Admin gift cards switch only.
+  // While Gift cards is on under Apps.
   { id: "gift-cards", label: "Gift cards" },
 ];
 

@@ -81,10 +81,14 @@ export type WebsiteSummary = {
   languagesFeatureEnabled: boolean;
   /** Super Admin has allowed this company to collect subscribers and send newsletters. */
   newsletterFeatureEnabled: boolean;
-  /** The company may run loyalty points on its shops (Super Admin switch). */
+  /** The company may run loyalty points on its shops (Apps page). */
   loyaltyFeatureEnabled: boolean;
-  /** The company may sell gift cards on its shops (Super Admin switch). */
+  /** The company may sell gift cards on its shops (Apps page). */
   giftCardFeatureEnabled: boolean;
+  /** The company has the Accounts module: invoices, stock and purchases (Apps page). */
+  accountsFeatureEnabled: boolean;
+  /** Keys of every module and submodule the company has on, e.g. "shop.cod" (Apps page). */
+  activeModules: string[];
   /** Made from a temple template: shows the Temple schedule tab. */
   hasTempleSchedule: boolean;
   /** Institute templates: Shop shows Courses and Workshops. */

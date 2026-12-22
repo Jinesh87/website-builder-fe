@@ -17,7 +17,7 @@ export default function ShopPage() {
       empty={{
         icon: ShoppingBag,
         title: "No shop yet",
-        text: "The shop isn't available for your websites. Contact us to have it turned on.",
+        text: "You need a website, and E-Commerce installed under Apps.",
       }}
       picker={useShopWebsites()}
     >

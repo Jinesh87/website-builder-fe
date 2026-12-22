@@ -52,6 +52,14 @@ export function CodBadge({ paid }: { paid: boolean }) {
 }
 
 /** Marks an order placed on the online store. */
+export function InvoiceBadge() {
+  return (
+    <span className="inline-flex rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-inset ring-sky-200">
+      Accounts
+    </span>
+  );
+}
+
 export function OnlineBadge() {
   return (
     <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200">

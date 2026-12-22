@@ -17,7 +17,7 @@ export default function TeamPage() {
           <div className="rounded-xl border border-line bg-surface px-6 py-14 text-center">
             <Users className="mx-auto size-8 text-ink-muted" aria-hidden />
             <p className="mt-3 font-medium text-ink">Team isn't available yet</p>
-            <p className="mt-1 text-sm text-ink-muted">Support tickets aren't turned on for your account. Contact us to have them turned on.</p>
+            <p className="mt-1 text-sm text-ink-muted">Install Support tickets under Apps to add your team.</p>
           </div>
         )}
       </div>

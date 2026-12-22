@@ -29,8 +29,10 @@ export type SalesSummary = {
   total: SalesChannelTotals;
   online: SalesChannelTotals;
   pos: SalesChannelTotals;
+  /** Paid invoices made in the Accounts module. */
+  accounts: SalesChannelTotals;
   fulfilment: { toFulfil: number; shipped: number; delivered: number };
-  byPayment: Record<"online" | PosPaymentMethod, { count: number; totalPaise: number }>;
+  byPayment: Record<"online" | "accounts" | PosPaymentMethod, { count: number; totalPaise: number }>;
   refunds: { count: number; totalPaise: number };
 };
 

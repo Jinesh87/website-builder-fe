@@ -14,7 +14,7 @@ export default function NewsletterPage() {
       empty={{
         icon: Mail,
         title: "No newsletter yet",
-        text: "Newsletters aren't available for your websites. Contact us to have them turned on.",
+        text: "You need a website, and Newsletter installed under Apps.",
       }}
       picker={picker}
     >
