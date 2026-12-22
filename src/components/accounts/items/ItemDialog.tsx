@@ -68,7 +68,7 @@ export default function ItemDialog({
     if (!ready || gstPercent === null || stock === null) return;
     setSaving(true);
     setError(null);
-    const base = { name: name.trim(), description: trimmed(description), unit: trimmed(unit), gstPercent, priceIncludesGst: includesGst, listed: isProduct && listed };
+    const base = { name: name.trim(), description: trimmed(description), unit: isProduct ? trimmed(unit) : null, gstPercent, priceIncludesGst: includesGst, listed: isProduct && listed };
     const fields = (variant: VariantDraft) => ({
       pricePaise: rupeesToPaise(variant.price) ?? 0,
       costPaise: rupeesToPaise(variant.cost),
@@ -121,9 +121,10 @@ export default function ItemDialog({
             ))}
           </div>
         )}
-        <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+        {/* Units are for goods; a service's unit, if any, is typed on the invoice line. */}
+        <div className={`grid gap-4 ${isProduct ? "sm:grid-cols-[1fr_10rem]" : ""}`}>
           <TextInput label="Name" name="name" value={name} onChange={setName} isRequired autoFocus />
-          <UnitField label="Unit (optional)" value={unit} onChange={setUnit} className="w-full" />
+          {isProduct && <UnitField label="Unit (optional)" value={unit} onChange={setUnit} className="w-full" />}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextInput label="GST %" name="gst" value={gst} onChange={setGst} error={gstPercent === null ? "Enter 0 to 100" : undefined} />
@@ -148,15 +149,19 @@ export default function ItemDialog({
                 onChange={(price) => setVariant(variant.id, { price })}
                 isRequired
               />
-              <TextInput
-                label="Cost price (₹)"
-                name={`cost-${variant.id}`}
-                value={variant.cost}
-                onChange={(cost) => setVariant(variant.id, { cost })}
-                description="What it costs you, without GST. Customers never see it."
-                error={costOk(variant.cost) ? undefined : "Enter an amount"}
-              />
-              <TextInput label="SKU" name={`sku-${variant.id}`} value={variant.sku} onChange={(sku) => setVariant(variant.id, { sku })} />
+              <div>
+                <TextInput
+                  label="Cost price (₹)"
+                  name={`cost-${variant.id}`}
+                  value={variant.cost}
+                  onChange={(cost) => setVariant(variant.id, { cost })}
+                  description={variant.cost.trim() ? "What it costs you, without GST. Customers never see it." : undefined}
+                  error={costOk(variant.cost) ? undefined : "Enter an amount"}
+                />
+                {!variant.cost.trim() && <CostHint isProduct={isProduct} />}
+              </div>
+              {/* Stock codes are for goods. A service keeps any SKU it already has, unseen. */}
+              {isProduct && <TextInput label="SKU" name={`sku-${variant.id}`} value={variant.sku} onChange={(sku) => setVariant(variant.id, { sku })} />}
               {isProduct && (
                 <TextInput
                   label="Barcode (optional)"
@@ -190,5 +195,14 @@ export default function ItemDialog({
         {error && <FormAlert status="danger">{error}</FormAlert>}
       </div>
     </CommonModal>
+  );
+}
+
+/** Without a cost price the reports count the item as costing nothing, so they say so before it's saved. */
+function CostHint({ isProduct }: { isProduct: boolean }) {
+  return isProduct ? (
+    <p className="mt-1 text-xs text-amber-700">Leave it empty and profit figures count it as costing you nothing, so they'll look higher than they are.</p>
+  ) : (
+    <p className="mt-1 text-xs text-ink-muted">Leave it empty if it costs you nothing, such as your own work. Otherwise profit figures look too high.</p>
   );
 }
