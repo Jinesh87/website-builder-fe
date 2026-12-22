@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
+import { Eye } from "lucide-react";
 import type { AccountsApi, AccountsSettings } from "../../../api/accounts.ts";
 import type { QuotationDetail } from "../../../api/accounts-books.ts";
 import { errorMessage } from "../../../api/http.ts";
@@ -7,6 +8,7 @@ import FormAlert from "../../ui/FormAlert.tsx";
 import TextAreaInput from "../../ui/TextAreaInput.tsx";
 import { rupeeText, todayInIndia, type DiscountDraft } from "../accounts-draft.ts";
 import { BackButton, Card, DateInput } from "../accounts-ui.tsx";
+import PreviewDialog from "../documents/PreviewDialog.tsx";
 import SaleLinesCard from "../documents/SaleLinesCard.tsx";
 import { NO_DISCOUNT, typedLine, useSaleLines, type SaleLine } from "../documents/use-sale-lines.ts";
 import BillPartyFields from "../people/BillPartyFields.tsx";
@@ -39,6 +41,17 @@ function savedDiscount(quotation: QuotationDetail | null): DiscountDraft {
   return { type: discount.type, text: discount.type === "amount" ? rupeeText(discount.value) : String(discount.value) };
 }
 
+/** A draft is changed as it is; a sent one is kept as it was, and saving makes the next version as a draft. */
+function changingText(quotation: QuotationDetail): string {
+  if (quotation.status === "draft") return `Changing quotation ${quotation.number}.`;
+  return `${quotation.number} was sent, so it is kept as it was. Saving makes ${nextNumber(quotation)}, a new draft.`;
+}
+
+/** The number the quotation has once saved: the same for a draft, the next version for a sent one. */
+function nextNumber(quotation: QuotationDetail): string {
+  return quotation.status === "draft" ? quotation.number : `${quotation.number.replace(/-R\d+$/, "")}-R${quotation.revision + 1}`;
+}
+
 /** A new quotation, or changes to one that is still open. */
 export default function QuotationForm({
   api,
@@ -63,8 +76,21 @@ export default function QuotationForm({
   const [terms, setTerms] = useState((quotation ? quotation.terms : settings.quotationTerms) ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(false);
   const gone = quotation?.items.filter((item) => !item.typed && !item.current) ?? [];
   const ready = customer.details.name.trim() !== "" && lines.ready;
+
+  const formInput = (party: { partyId: string | null; save: boolean }) => ({
+    customerId: party.partyId,
+    saveCustomer: party.save,
+    customer: personDetails(customer.details),
+    // Always sent, so the price offered stays even if the item's own price changes later.
+    items: lines.items().map((item, index) => ("variantId" in item ? { ...item, pricePaise: lines.priced[index]!.price } : item)),
+    discount: lines.off.discount,
+    validUntil: validUntil || null,
+    note: note.trim() || null,
+    terms: terms.trim() || null,
+  });
 
   async function save() {
     if (!ready) return;
@@ -73,17 +99,7 @@ export default function QuotationForm({
     try {
       const party = await customer.settle();
       if (!party) return;
-      const input = {
-        customerId: party.partyId,
-        saveCustomer: party.save,
-        customer: personDetails(customer.details),
-        // Always sent, so the price offered stays even if the item's own price changes later.
-        items: lines.items().map((item, index) => ("variantId" in item ? { ...item, pricePaise: lines.priced[index]!.price } : item)),
-        discount: lines.off.discount,
-        validUntil: validUntil || null,
-        note: note.trim() || null,
-        terms: terms.trim() || null,
-      };
+      const input = formInput(party);
       onSaved(quotation ? await api.updateQuotation(quotation.id, input) : await api.createQuotation(input));
     } catch (err) {
       setError(errorMessage(err));
@@ -98,7 +114,7 @@ export default function QuotationForm({
       {gone.length > 0 && (
         <FormAlert status="warning">{`No longer in your items, so left out below: ${gone.map((item) => item.productName).join(", ")}.`}</FormAlert>
       )}
-      <Card title="Customer" text={quotation ? `Changing quotation ${quotation.number}.` : undefined}>
+      <Card title="Customer" text={quotation ? changingText(quotation) : undefined}>
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           <BillPartyFields api={api} kind="customer" state={customer} />
         </div>
@@ -132,8 +148,24 @@ export default function QuotationForm({
         <Button onPress={() => void save()} isDisabled={!ready || saving} isPending={saving}>
           {quotation ? "Save changes" : "Create quotation"}
         </Button>
+        <Button variant="outline" onPress={() => setPreviewing(true)} isDisabled={!ready || saving}>
+          <Eye className="size-4" aria-hidden /> Preview
+        </Button>
         <p className="text-sm text-ink-muted">Stock doesn't change until you make the invoice.</p>
       </div>
+      {previewing && (
+        <PreviewDialog
+          title={quotation ? `Quotation ${nextNumber(quotation)}` : "New quotation"}
+          load={() => api.previewQuotation(quotation?.id ?? null, formInput({ partyId: customer.partyId, save: false }))}
+          saveLabel={quotation ? "Save changes" : "Create quotation"}
+          saving={saving}
+          onSave={() => {
+            setPreviewing(false);
+            void save();
+          }}
+          onClose={() => setPreviewing(false)}
+        />
+      )}
       {customer.dialog}
     </div>
   );

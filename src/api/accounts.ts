@@ -133,6 +133,15 @@ export type InvoiceDetail = InvoiceRow & {
   terms: string | null;
   cancelReason: string | null;
   createdBy: string | null;
+  /** Earlier versions, kept each time it was edited; oldest first. */
+  versions: InvoiceVersionRow[];
+};
+
+export type InvoiceVersionRow = { version: number; totalPaise: number; replacedAt: string; replacedBy: string | null };
+
+/** An earlier version of an invoice, read-only. */
+export type InvoiceSnapshot = Omit<InvoiceDetail, "payments" | "versions" | "items"> & {
+  items: Omit<InvoiceDetail["items"][number], "current">[];
 };
 
 export type InvoicePage = Page & { invoices: InvoiceRow[]; unpaid: { count: number; duePaise: number } };
@@ -255,6 +264,12 @@ export function accountsApi(websiteId: string) {
     invoices: (query: { search?: string; status?: InvoiceFilter; page?: number }) =>
       request<InvoicePage>(`${base}/invoices${queryString(query)}`),
     invoice: (id: string) => request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}`).then(invoice),
+    previewInvoice: (input: InvoiceCreateInput) =>
+      requestBlob(`${base}/invoices/preview`, { method: "POST", body: input }).then((blob) => blob.text()),
+    previewInvoiceChange: (id: string, input: InvoiceUpdateInput) =>
+      requestBlob(`${base}/invoices/${id}/preview`, { method: "POST", body: input }).then((blob) => blob.text()),
+    invoiceVersion: (id: string, version: number) =>
+      request<{ invoice: InvoiceSnapshot }>(`${base}/invoices/${id}/versions/${version}`).then((data) => data.invoice),
     createInvoice: (input: InvoiceCreateInput) =>
       request<{ invoice: InvoiceDetail }>(`${base}/invoices`, { method: "POST", body: input }).then(invoice),
     updateInvoice: (id: string, input: InvoiceUpdateInput) =>

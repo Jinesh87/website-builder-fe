@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
+import { Eye } from "lucide-react";
 import type { AccountsApi, AccountsSettings, InvoiceDetail } from "../../../api/accounts.ts";
 import { errorMessage } from "../../../api/http.ts";
 import FormAlert from "../../ui/FormAlert.tsx";
 import TextAreaInput from "../../ui/TextAreaInput.tsx";
 import { formatInr } from "../../shop/shop-format.ts";
 import { addDays, dayInIndia, todayInIndia } from "../accounts-draft.ts";
+import PreviewDialog from "../documents/PreviewDialog.tsx";
 import { BackButton, Card, DateInput } from "../accounts-ui.tsx";
 import SaleLinesCard from "../documents/SaleLinesCard.tsx";
 import { useSaleLines } from "../documents/use-sale-lines.ts";
@@ -48,9 +50,27 @@ export default function InvoiceForm({
   const [terms, setTerms] = useState((invoice ? invoice.terms : settings.invoiceTerms) ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(false);
   const ready = customer.details.name.trim() !== "" && lines.ready && (invoice !== null || !payment.error);
   const gone = invoice ? goneItems(invoice) : [];
   const paidPaise = invoice ? invoice.payments.reduce((sum, row) => sum + row.amountPaise, 0) : 0;
+
+  const formInput = (party: { partyId: string | null; save: boolean }) => ({
+    customerId: party.partyId,
+    saveCustomer: party.save,
+    customer: personDetails(customer.details),
+    items: lines.items(),
+    discount: lines.off.discount,
+    note: note.trim() || null,
+    dueOn: dueOn || null,
+    terms: terms.trim() || null,
+  });
+
+  /** The invoice as it will print; the customer isn't added to the list by a preview. */
+  function preview(): Promise<string> {
+    const input = formInput({ partyId: customer.partyId, save: false });
+    return invoice ? api.previewInvoiceChange(invoice.id, input) : api.previewInvoice({ ...input, payment: payment.payment });
+  }
 
   async function save() {
     if (!ready) return;
@@ -59,16 +79,7 @@ export default function InvoiceForm({
     try {
       const party = await customer.settle();
       if (!party) return;
-      const input = {
-        customerId: party.partyId,
-        saveCustomer: party.save,
-        customer: personDetails(customer.details),
-        items: lines.items(),
-        discount: lines.off.discount,
-        note: note.trim() || null,
-        dueOn: dueOn || null,
-        terms: terms.trim() || null,
-      };
+      const input = formInput(party);
       onSaved(invoice ? await api.updateInvoice(invoice.id, input) : await api.createInvoice({ ...input, payment: payment.payment }));
     } catch (err) {
       setError(errorMessage(err));
@@ -125,6 +136,9 @@ export default function InvoiceForm({
         <Button onPress={() => void save()} isDisabled={!ready || saving} isPending={saving}>
           {invoice ? "Save changes" : "Create invoice"}
         </Button>
+        <Button variant="outline" onPress={() => setPreviewing(true)} isDisabled={!ready || saving}>
+          <Eye className="size-4" aria-hidden /> Preview
+        </Button>
         <p className="text-sm text-ink-muted">
           {invoice
             ? paidPaise > lines.totalPaise
@@ -133,6 +147,19 @@ export default function InvoiceForm({
             : "Products are taken out of stock. You can change the invoice later."}
         </p>
       </div>
+      {previewing && (
+        <PreviewDialog
+          title={invoice ? `Invoice ${invoice.number}, changed` : `Invoice ${settings.nextInvoiceLabel}`}
+          load={preview}
+          saveLabel={invoice ? "Save changes" : "Create invoice"}
+          saving={saving}
+          onSave={() => {
+            setPreviewing(false);
+            void save();
+          }}
+          onClose={() => setPreviewing(false)}
+        />
+      )}
       {customer.dialog}
     </div>
   );

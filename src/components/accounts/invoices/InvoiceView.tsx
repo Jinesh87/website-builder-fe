@@ -9,6 +9,7 @@ import FormAlert from "../../ui/FormAlert.tsx";
 import { BackButton, Card, ListState } from "../accounts-ui.tsx";
 import DocumentButtons from "../documents/DocumentButtons.tsx";
 import DocumentTable from "../documents/DocumentTable.tsx";
+import EarlierVersions from "../documents/EarlierVersions.tsx";
 import PaymentsCard from "../payments/PaymentsCard.tsx";
 import { useList } from "../use-list.ts";
 import { useOpenRecord } from "../use-record-view.ts";
@@ -138,6 +139,17 @@ export default function InvoiceView({
           onRemove={async (paymentId) => setInvoice(await api.removeInvoicePayment(invoice.id, paymentId))}
         />
       )}
+      <EarlierVersions
+        text="The invoice as it was before each change. The number stays the same."
+        versions={invoice.versions.map((row) => ({
+          key: row.version,
+          label: `${invoice.number}, version ${row.version}`,
+          totalPaise: row.totalPaise,
+          replacedAt: row.replacedAt,
+          replacedBy: row.replacedBy,
+        }))}
+        load={(version) => api.invoiceVersion(invoice.id, version)}
+      />
       {cancelling && (
         <CancelInvoiceDialog
           api={api}
