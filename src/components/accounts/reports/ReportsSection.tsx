@@ -1,11 +1,8 @@
 import { useState } from "react";
-import { Button } from "@heroui/react";
-import { Download } from "lucide-react";
 import type { AccountsApi } from "../../../api/accounts.ts";
 import { expenseCategoryLabel, type AccountsDues, type AccountsReport, type DueRow, type ReportChannel } from "../../../api/accounts-books.ts";
-import { errorMessage } from "../../../api/http.ts";
-import { downloadBlob } from "../../../utils/download.ts";
 import PosPeriodBar from "../../shop/pos/PosPeriodBar.tsx";
+import ReportDownload from "./ReportDownload.tsx";
 import { periodRange, type DayRange, type PosPeriod } from "../../shop/pos/pos-period.ts";
 import { formatInr } from "../../shop/shop-format.ts";
 import FormAlert from "../../ui/FormAlert.tsx";
@@ -16,45 +13,24 @@ import { useOpenRecord } from "../use-record-view.ts";
 
 const signed = (paise: number) => `${paise < 0 ? "−" : ""}${formatInr(Math.abs(paise))}`;
 
-/** Accounts → Reports: sales, profit, GST and dues of the whole business. */
+/** Accounts → Reports: sales, expenses, GST and dues of the whole business. */
 export default function ReportsSection({ api }: { api: AccountsApi }) {
   const today = todayInIndia();
   const [period, setPeriod] = useState<{ period: PosPeriod; range: DayRange }>({ period: "month", range: periodRange("month", today) });
-  const [busy, setBusy] = useState<"pdf" | "csv" | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
   const { from, to } = period.range;
   const { data: report, error } = useList(() => api.report({ from, to }), `${from}|${to}`);
   const { data: dues, error: duesError } = useList(() => api.dues(), "dues");
-
-  async function download(format: "pdf" | "csv") {
-    setBusy(format);
-    setProblem(null);
-    try {
-      downloadBlob(await api.reportFile({ from, to }, format), `accounts-${from}-to-${to}.${format}`);
-    } catch (err) {
-      setProblem(errorMessage(err));
-    } finally {
-      setBusy(null);
-    }
-  }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PosPeriodBar period={period.period} range={period.range} today={today} onChange={(next, range) => setPeriod({ period: next, range })} />
-        <div className="flex gap-2">
-          {(["pdf", "csv"] as const).map((format) => (
-            <Button key={format} size="sm" variant="outline" onPress={() => void download(format)} isPending={busy === format} isDisabled={busy !== null}>
-              <Download className="size-4" aria-hidden /> {format === "pdf" ? "PDF" : "Excel (CSV)"}
-            </Button>
-          ))}
-        </div>
+        <ReportDownload api={api} from={from} to={to} />
       </div>
-      {problem && <FormAlert status="danger">{problem}</FormAlert>}
       {report ? (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        // One row on wide screens, the cards stretched to the same height so none leaves a gap.
+        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
           <SalesCard report={report} />
-          <ProfitCard report={report} />
           <ExpensesCard report={report} />
           <GstCard report={report} />
         </div>
@@ -105,22 +81,6 @@ function SalesCard({ report }: { report: AccountsReport }) {
   );
 }
 
-function ProfitCard({ report }: { report: AccountsReport }) {
-  return (
-    <Card title="Profit" text="Sales, less what the goods cost and your expenses">
-      <div className="py-1.5">
-        <Row label="Sales" value={formatInr(report.sales.total.salesPaise)} />
-        <Row label="Cost of goods sold" value={signed(-report.costPaise)} />
-        <Row label="Expenses" value={signed(-report.expenses.totalPaise)} />
-        <Row strong label={report.profitPaise < 0 ? "Loss" : "Profit"} value={signed(report.profitPaise)} />
-      </div>
-      {report.uncostedUnits > 0 && (
-        <Note>{`${report.uncostedUnits} ${report.uncostedUnits === 1 ? "unit" : "units"} sold without a cost price, so the real profit is lower. Add cost prices under Items.`}</Note>
-      )}
-    </Card>
-  );
-}
-
 function ExpensesCard({ report }: { report: AccountsReport }) {
   const { expenses, purchases } = report;
   return (
@@ -134,7 +94,6 @@ function ExpensesCard({ report }: { report: AccountsReport }) {
       <div className="border-t border-line py-1.5">
         <Row label={`Goods bought (${purchases.count})`} value={formatInr(purchases.costPaise)} />
       </div>
-      <Note>Goods bought aren't taken off the profit until they are sold.</Note>
     </Card>
   );
 }

@@ -195,6 +195,16 @@ export type DueRow = {
 };
 export type AccountsDues = { customers: DueRow[]; suppliers: DueRow[]; customersPaise: number; suppliersPaise: number };
 
+/** The parts of the report that can be downloaded on their own, in the order they appear. */
+export const REPORT_PARTS = [
+  { id: "sales", label: "Sales", file: "sales" },
+  { id: "expenses", label: "Expenses and purchases", file: "expenses-and-purchases" },
+  { id: "gst", label: "GST", file: "gst" },
+  { id: "customers", label: "Who owes you", file: "who-owes-you" },
+  { id: "suppliers", label: "Whom you owe", file: "whom-you-owe" },
+] as const;
+export type ReportPart = (typeof REPORT_PARTS)[number]["id"];
+
 export function queryString(values: Record<string, string | number | undefined>): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) if (value) params.set(key, String(value));
@@ -267,6 +277,8 @@ export function accountsBooksApi(base: string) {
     report: (range: { from: string; to: string }) =>
       request<{ report: AccountsReport }>(`${base}/report${queryString(range)}`).then((data) => data.report),
     dues: () => request<{ dues: AccountsDues }>(`${base}/report/dues`).then((data) => data.dues),
-    reportFile: (range: { from: string; to: string }, format: "pdf" | "csv") => requestBlob(`${base}/report/file/${format}${queryString(range)}`),
+    /** `parts` left out: every part of the report. */
+    reportFile: (range: { from: string; to: string }, format: "pdf" | "csv", parts?: ReportPart[]) =>
+      requestBlob(`${base}/report/file/${format}${queryString({ ...range, parts: parts?.join(",") })}`),
   };
 }
