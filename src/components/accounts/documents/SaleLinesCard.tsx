@@ -1,5 +1,5 @@
 import { Button } from "@heroui/react";
-import { PenLine, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import type { AccountsApi } from "../../../api/accounts.ts";
 import { formatInr } from "../../shop/shop-format.ts";
 import SelectInput from "../../ui/SelectInput.tsx";
@@ -29,7 +29,7 @@ export default function SaleLinesCard({
           <ItemPicker api={api} onPick={lines.add} />
         </div>
         <Button variant="outline" onPress={() => lines.addTyped(typedDefaults)}>
-          <PenLine className="size-4" aria-hidden />
+          <Plus className="size-4" strokeWidth={3} aria-hidden />
           Type a line
         </Button>
       </div>

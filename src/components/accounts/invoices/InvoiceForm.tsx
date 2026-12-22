@@ -7,6 +7,7 @@ import FormAlert from "../../ui/FormAlert.tsx";
 import TextAreaInput from "../../ui/TextAreaInput.tsx";
 import { formatInr } from "../../shop/shop-format.ts";
 import { addDays, dayInIndia, todayInIndia } from "../accounts-draft.ts";
+import SettingsLink, { SettingsHints } from "../SettingsLink.tsx";
 import PreviewDialog from "../documents/PreviewDialog.tsx";
 import { BackButton, Card, DateInput } from "../accounts-ui.tsx";
 import SaleLinesCard from "../documents/SaleLinesCard.tsx";
@@ -88,14 +89,17 @@ export default function InvoiceForm({
     }
   }
 
+  const canPay = Boolean(settings.payment.upiId || settings.payment.accountNumber);
   return (
     <div className="space-y-4">
       <BackButton label={invoice ? invoice.number : "Invoices"} onPress={onBack} />
       {gone.length > 0 && (
         <FormAlert status="warning">{`No longer in your items, so kept as typed lines: ${gone.map((item) => item.productName).join(", ")}.`}</FormAlert>
       )}
-      {!settings.business.gstin && (
-        <FormAlert status="warning">Your GSTIN isn't set, so it won't be on the invoice. Add it under Accounts → Settings.</FormAlert>
+      {(!settings.business.gstin || !canPay) && (
+        <FormAlert status="warning">
+          <SettingsHints kind="invoice" gstin={settings.business.gstin} canPay={canPay} />
+        </FormAlert>
       )}
       <Card title="Customer" text={invoice ? `Changing invoice ${invoice.number}.` : `This will be invoice ${settings.nextInvoiceLabel}.`}>
         <div className="grid gap-4 p-5 sm:grid-cols-2">
@@ -116,7 +120,7 @@ export default function InvoiceForm({
             <p className="mt-1 text-xs text-ink-muted">{dueText(invoiceDay, dueOn)}</p>
           </div>
           <div className="sm:col-span-2">
-            <TextAreaInput label="Note on the invoice (optional)" name="note" rows={2} value={note} onChange={setNote} placeholder="Bank details, warranty, thank you…" />
+            <TextAreaInput label="Note on the invoice (optional)" name="note" rows={2} value={note} onChange={setNote} placeholder="Warranty, thank you…" />
           </div>
           <div className="sm:col-span-2">
             <TextAreaInput
@@ -125,8 +129,11 @@ export default function InvoiceForm({
               rows={3}
               value={terms}
               onChange={setTerms}
-              placeholder="Printed at the bottom. Set the usual ones under Accounts → Settings."
+              placeholder="Printed at the bottom."
             />
+            <p className="mt-1 text-xs text-ink-muted">
+              New invoices start with the usual terms from <SettingsLink />.
+            </p>
           </div>
         </div>
       </Card>

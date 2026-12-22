@@ -8,6 +8,7 @@ import FormAlert from "../../ui/FormAlert.tsx";
 import TextAreaInput from "../../ui/TextAreaInput.tsx";
 import { rupeeText, todayInIndia, type DiscountDraft } from "../accounts-draft.ts";
 import { BackButton, Card, DateInput } from "../accounts-ui.tsx";
+import SettingsLink, { SettingsHints } from "../SettingsLink.tsx";
 import PreviewDialog from "../documents/PreviewDialog.tsx";
 import SaleLinesCard from "../documents/SaleLinesCard.tsx";
 import { NO_DISCOUNT, typedLine, useSaleLines, type SaleLine } from "../documents/use-sale-lines.ts";
@@ -111,6 +112,11 @@ export default function QuotationForm({
   return (
     <div className="space-y-4">
       <BackButton label={quotation ? quotation.number : "Quotations"} onPress={onBack} />
+      {!settings.business.gstin && (
+        <FormAlert status="warning">
+          <SettingsHints kind="quotation" gstin={settings.business.gstin} canPay />
+        </FormAlert>
+      )}
       {gone.length > 0 && (
         <FormAlert status="warning">{`No longer in your items, so left out below: ${gone.map((item) => item.productName).join(", ")}.`}</FormAlert>
       )}
@@ -138,8 +144,11 @@ export default function QuotationForm({
               rows={3}
               value={terms}
               onChange={setTerms}
-              placeholder="Printed at the bottom. Set the usual ones under Accounts → Settings."
+              placeholder="Printed at the bottom."
             />
+            <p className="mt-1 text-xs text-ink-muted">
+              New quotations start with the usual terms from <SettingsLink />.
+            </p>
           </div>
         </div>
       </Card>
