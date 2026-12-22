@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { Button } from "@heroui/react";
-import { FileText, Pencil } from "lucide-react";
-import type { AccountsApi, InvoiceDetail } from "../../../api/accounts.ts";
-import type { QuotationDetail } from "../../../api/accounts-books.ts";
+import type { AccountsApi, AccountsSettings, InvoiceDetail } from "../../../api/accounts.ts";
+import { QUOTATION_STATUS_LABEL, type QuotationAction, type QuotationDetail } from "../../../api/accounts-books.ts";
 import { errorMessage } from "../../../api/http.ts";
 import { formatInr, formatWhen } from "../../shop/shop-format.ts";
 import CommonModal from "../../ui/AppModal.tsx";
@@ -11,20 +9,25 @@ import { formatDay } from "../accounts-draft.ts";
 import { BackButton, Card, ListState } from "../accounts-ui.tsx";
 import DocumentButtons from "../documents/DocumentButtons.tsx";
 import DocumentTable from "../documents/DocumentTable.tsx";
+import EarlierVersions from "../documents/EarlierVersions.tsx";
+import TermsBlock from "../documents/TermsBlock.tsx";
 import BillPaymentFields, { useBillPayment } from "../payments/BillPaymentFields.tsx";
 import { useList } from "../use-list.ts";
 import { useOpenRecord } from "../use-record-view.ts";
+import QuotationActions from "./QuotationActions.tsx";
 import QuotationForm from "./QuotationForm.tsx";
 import QuotationStatusBadge from "./QuotationStatusBadge.tsx";
 
 /** One quotation: print, PDF, email, change it, or turn it into an invoice. */
 export default function QuotationView({
   api,
+  settings,
   quotationId,
   onBack,
   onInvoiceMade,
 }: {
   api: AccountsApi;
+  settings: AccountsSettings;
   quotationId: string;
   onBack: () => void;
   onInvoiceMade: () => void;
@@ -47,6 +50,7 @@ export default function QuotationView({
     return (
       <QuotationForm
         api={api}
+        settings={settings}
         quotation={quotation}
         onBack={() => setMode("view")}
         onSaved={(next) => {
@@ -58,11 +62,11 @@ export default function QuotationView({
     );
   }
 
-  async function decline(declined: boolean) {
+  async function changeStatus(action: QuotationAction, reason: string | null = null) {
     setBusy(true);
     setMessage(null);
     try {
-      setQuotation(await api.declineQuotation(quotationId, declined));
+      setQuotation(await api.quotationStatus(quotationId, action, reason));
     } catch (err) {
       setMessage({ status: "danger", text: errorMessage(err) });
     } finally {
@@ -70,8 +74,7 @@ export default function QuotationView({
     }
   }
 
-  const { customer, customerId, invoice, status, validUntil } = quotation;
-  const isOpen = status === "open" || status === "expired";
+  const { customer, customerId, invoice, status, validUntil, sentAt, decidedAt } = quotation;
   const details = [customer.phone, customer.email, customer.gstin && `GSTIN ${customer.gstin}`, customer.address].filter(Boolean);
   return (
     <div className="space-y-4">
@@ -89,14 +92,14 @@ export default function QuotationView({
               savedEmail={customer.email}
               html={() => api.quotationHtml(quotation.id)}
               pdf={() => api.quotationPdf(quotation.id)}
-              email={(to) => api.emailQuotation(quotation.id, to)}
+              email={async (to) => {
+                const sent = await api.emailQuotation(quotation.id, to);
+                // Emailing a draft marks it as sent.
+                setQuotation(await api.quotation(quotation.id));
+                return sent;
+              }}
               onMessage={setMessage}
             />
-            {isOpen && (
-              <Button size="sm" onPress={() => setMode("invoice")}>
-                <FileText className="size-4" aria-hidden /> Make invoice
-              </Button>
-            )}
           </>
         }
       >
@@ -118,6 +121,14 @@ export default function QuotationView({
           </div>
           <div className="text-sm text-ink-body">
             {validUntil && <p>Valid until {formatDay(validUntil)}</p>}
+            {status === "draft" && <p>Not sent yet. It can be changed until it is.</p>}
+            {sentAt && <p>Sent {formatWhen(sentAt)}</p>}
+            {decidedAt && status !== "invoiced" && (
+              <p>
+                {status === "accepted" ? "Accepted" : "Declined"} {formatWhen(decidedAt)}
+                {quotation.declineReason ? `: ${quotation.declineReason}` : ""}
+              </p>
+            )}
             {invoice && (
               <p>
                 Invoice{" "}
@@ -129,25 +140,29 @@ export default function QuotationView({
           </div>
         </div>
         <DocumentTable {...quotation} />
-        {status !== "invoiced" && (
-          <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
-            {isOpen ? (
-              <>
-                <Button size="sm" variant="ghost" onPress={() => void decline(true)} isDisabled={busy}>
-                  Customer said no
-                </Button>
-                <Button size="sm" variant="outline" onPress={() => setMode("edit")}>
-                  <Pencil className="size-4" aria-hidden /> Edit
-                </Button>
-              </>
-            ) : (
-              <Button size="sm" variant="outline" onPress={() => void decline(false)} isDisabled={busy}>
-                Open it again
-              </Button>
-            )}
-          </div>
-        )}
+        {quotation.terms && <TermsBlock terms={quotation.terms} />}
+        <QuotationActions
+          quotation={quotation}
+          busy={busy}
+          onAction={(action, reason) => void changeStatus(action, reason)}
+          onEdit={() => setMode("edit")}
+          onInvoice={() => setMode("invoice")}
+        />
       </Card>
+      <EarlierVersions
+        text="Kept as the customer got them, each time the quotation was changed after it was sent."
+        versions={quotation.versions.map((row) => ({
+          key: row.revision,
+          label: row.number,
+          status: QUOTATION_STATUS_LABEL[row.status],
+          totalPaise: row.totalPaise,
+          replacedAt: row.replacedAt,
+          replacedBy: row.replacedBy,
+        }))}
+        load={(revision) => api.quotationVersion(quotation.id, revision)}
+        html={(revision) => api.quotationVersionHtml(quotation.id, revision)}
+        pdf={(revision) => api.quotationVersionPdf(quotation.id, revision)}
+      />
       {mode === "invoice" && (
         <MakeInvoiceDialog
           api={api}

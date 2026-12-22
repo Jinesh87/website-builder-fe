@@ -1,4 +1,4 @@
-import type { AccountsItem, InvoiceBuyer, InvoiceDetail, InvoicePaymentMethod, NewBillPayment, PurchaseDetail } from "./accounts.ts";
+import type { AccountsItem, InvoiceBuyer, InvoiceDetail, InvoicePaymentMethod, LineAmounts, NewBillPayment, PurchaseDetail, SaleItemInput } from "./accounts.ts";
 import { request, requestBlob } from "./http.ts";
 
 /** Accounts, second part: customers, suppliers, payments, quotations, expenses and reports. */
@@ -49,12 +49,25 @@ export type Payment = {
 };
 export type PaymentInput = { amountPaise: number; method: InvoicePaymentMethod; reference: string | null; paidOn: string; refund: boolean };
 
-export type QuotationStatus = "open" | "expired" | "declined" | "invoiced";
+export type QuotationStatus = "draft" | "sent" | "expired" | "accepted" | "declined" | "invoiced";
 export const QUOTATION_STATUS_LABEL: Record<QuotationStatus, string> = {
-  open: "Open",
+  draft: "Draft",
+  sent: "Sent",
   expired: "Expired",
+  accepted: "Accepted",
   declined: "Declined",
   invoiced: "Invoice made",
+};
+/** What can be done to a quotation's status: mark it sent, record the customer's answer, or take that answer back. */
+export type QuotationAction = "sent" | "accepted" | "declined" | "reopen";
+
+export type QuotationVersionRow = {
+  revision: number;
+  number: string;
+  status: QuotationStatus;
+  totalPaise: number;
+  replacedAt: string;
+  replacedBy: string | null;
 };
 
 export type QuotationRow = {
@@ -65,6 +78,11 @@ export type QuotationRow = {
   totalPaise: number;
   createdAt: string;
   validUntil: string | null;
+  /** 0 for the first version; QUO-0001-R1 is 1. */
+  revision: number;
+  sentAt: string | null;
+  /** When the customer accepted or declined it. */
+  decidedAt: string | null;
 };
 
 export type QuotationDetail = QuotationRow & {
@@ -78,27 +96,46 @@ export type QuotationDetail = QuotationRow & {
     gstPercent: number;
     taxablePaise: number;
     gstPaise: number;
+    /** After this line's share of the discount. */
     totalPaise: number;
-    /** The item as it is now; null once deleted. */
+    /** The line at its own price, before the discount: what is shown. */
+    beforeDiscount: LineAmounts;
+    /** Typed on the quotation, not an item from the list: `productName` is its description, `variantName` its detail. */
+    typed: boolean;
+    /** Typed lines: whether `pricePaise` includes GST. */
+    priceIncludesGst: boolean;
+    /** The item as it is now; null once deleted (and for typed lines). */
     current: { item: AccountsItem; variantId: string } | null;
   }[];
   discount: { type: "amount" | "percent"; value: number } | null;
+  /** All lines before the discount. */
+  subtotalPaise: number;
   discountPaise: number;
   taxablePaise: number;
   gstPaise: number;
   note: string | null;
+  terms: string | null;
   invoice: { id: string; number: string } | null;
   createdBy: string | null;
+  declineReason: string | null;
+  /** Earlier versions, oldest first. */
+  versions: QuotationVersionRow[];
+};
+
+/** An earlier version of a quotation, read-only. */
+export type QuotationSnapshot = Omit<QuotationDetail, "versions" | "items"> & {
+  items: Omit<QuotationDetail["items"][number], "current">[];
 };
 
 export type QuotationInput = {
   customerId: string | null;
   saveCustomer: boolean;
   customer: InvoiceBuyer;
-  items: { variantId: string; quantity: number; pricePaise: number | null }[];
+  items: SaleItemInput[];
   discount: { type: "amount" | "percent"; value: number } | null;
   validUntil: string | null;
   note: string | null;
+  terms: string | null;
 };
 
 export type ExpenseInput = {
@@ -145,7 +182,16 @@ export type AccountsReport = {
   gst: { collectedPaise: number; onPurchasesPaise: number; onExpensesPaise: number; balancePaise: number };
 };
 
-export type DueRow = { partyId: string | null; name: string; phone: string | null; bills: number; oldest: string; duePaise: number };
+export type DueRow = {
+  partyId: string | null;
+  name: string;
+  phone: string | null;
+  bills: number;
+  oldest: string;
+  duePaise: number;
+  /** The part of it past its due date (customers only). */
+  overduePaise: number;
+};
 export type AccountsDues = { customers: DueRow[]; suppliers: DueRow[]; customersPaise: number; suppliersPaise: number };
 
 export function queryString(values: Record<string, string | number | undefined>): string {
@@ -193,8 +239,16 @@ export function accountsBooksApi(base: string) {
       request<{ quotation: QuotationDetail }>(`${base}/quotations`, { method: "POST", body: input }).then(quotation),
     updateQuotation: (id: string, input: QuotationInput) =>
       request<{ quotation: QuotationDetail }>(`${base}/quotations/${id}`, { method: "PUT", body: input }).then(quotation),
-    declineQuotation: (id: string, declined: boolean) =>
-      request<{ quotation: QuotationDetail }>(`${base}/quotations/${id}/declined`, { method: "PUT", body: { declined } }).then(quotation),
+    /** A new quotation (null) or changes to one, as it will print; nothing is saved. */
+    previewQuotation: (id: string | null, input: QuotationInput) =>
+      requestBlob(`${base}/quotations/${id ? `${id}/` : ""}preview`, { method: "POST", body: input }).then((blob) => blob.text()),
+    quotationStatus: (id: string, action: QuotationAction, reason: string | null = null) =>
+      request<{ quotation: QuotationDetail }>(`${base}/quotations/${id}/status`, { method: "PUT", body: { action, reason } }).then(quotation),
+    quotationVersion: (id: string, revision: number) =>
+      request<{ quotation: QuotationSnapshot }>(`${base}/quotations/${id}/versions/${revision}`).then((data) => data.quotation),
+    quotationVersionHtml: (id: string, revision: number) =>
+      requestBlob(`${base}/quotations/${id}/versions/${revision}/print`).then((blob) => blob.text()),
+    quotationVersionPdf: (id: string, revision: number) => requestBlob(`${base}/quotations/${id}/versions/${revision}/pdf`),
     invoiceQuotation: (id: string, payment: NewBillPayment | null) =>
       request<{ invoice: InvoiceDetail }>(`${base}/quotations/${id}/invoice`, { method: "POST", body: { payment } }).then(invoice),
     quotationHtml: (id: string) => requestBlob(`${base}/quotations/${id}/print`).then((blob) => blob.text()),

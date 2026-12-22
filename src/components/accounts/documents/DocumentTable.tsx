@@ -1,12 +1,16 @@
-import { itemLabel } from "../../../api/accounts.ts";
+import type { LineAmounts } from "../../../api/accounts.ts";
 import { formatInr } from "../../shop/shop-format.ts";
 
-type Line = { id: string; productName: string; variantName: string; quantity: number; gstPercent: number; taxablePaise: number; gstPaise: number; totalPaise: number };
+type Line = { id: string; productName: string; variantName: string; quantity: number; gstPercent: number; beforeDiscount: LineAmounts };
 
-/** The lines and totals of a saved invoice or quotation. */
+/**
+ * The lines and totals of a saved invoice or quotation. Lines show their own price; a discount on the whole
+ * document is its own row, and the GST under it is what is charged after the discount.
+ */
 export default function DocumentTable({
   items,
   note,
+  subtotalPaise,
   taxablePaise,
   gstPaise,
   discountPaise,
@@ -14,6 +18,7 @@ export default function DocumentTable({
 }: {
   items: Line[];
   note: string | null;
+  subtotalPaise: number;
   taxablePaise: number;
   gstPaise: number;
   discountPaise: number;
@@ -35,13 +40,16 @@ export default function DocumentTable({
           <tbody className="divide-y divide-line">
             {items.map((item) => (
               <tr key={item.id}>
-                <td className="px-5 py-3 text-ink">{itemLabel(item)}</td>
-                <td className="px-3 py-3 text-right tabular-nums text-ink">{item.quantity}</td>
-                <td className="px-3 py-3 text-right tabular-nums text-ink-body">{formatInr(item.taxablePaise)}</td>
-                <td className="px-3 py-3 text-right tabular-nums text-ink-body">
-                  {formatInr(item.gstPaise)} ({item.gstPercent}%)
+                <td className="px-5 py-3 text-ink">
+                  {item.productName}
+                  {item.variantName && item.variantName !== "Standard" && <span className="block text-xs text-ink-muted">{item.variantName}</span>}
                 </td>
-                <td className="px-5 py-3 text-right font-medium tabular-nums text-ink">{formatInr(item.totalPaise)}</td>
+                <td className="px-3 py-3 text-right tabular-nums text-ink">{item.quantity}</td>
+                <td className="px-3 py-3 text-right tabular-nums text-ink-body">{formatInr(item.beforeDiscount.taxablePaise)}</td>
+                <td className="px-3 py-3 text-right tabular-nums text-ink-body">
+                  {formatInr(item.beforeDiscount.gstPaise)} ({item.gstPercent}%)
+                </td>
+                <td className="px-5 py-3 text-right font-medium tabular-nums text-ink">{formatInr(item.beforeDiscount.totalPaise)}</td>
               </tr>
             ))}
           </tbody>
@@ -49,14 +57,28 @@ export default function DocumentTable({
       </div>
       <div className="flex flex-wrap items-end justify-between gap-4 border-t border-line p-5">
         <p className="max-w-md whitespace-pre-line text-sm text-ink-body">{note}</p>
-        <div className="ml-auto text-right text-sm text-ink-muted">
-          <p>
-            Before GST {formatInr(taxablePaise)} · GST {formatInr(gstPaise)}
-          </p>
-          {discountPaise > 0 && <p>After a discount of {formatInr(discountPaise)}</p>}
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-ink">{formatInr(totalPaise)}</p>
-        </div>
+        <dl className="ml-auto grid min-w-60 grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm text-ink-muted">
+          {discountPaise > 0 && (
+            <>
+              <Amount label="Subtotal" paise={subtotalPaise} />
+              <Amount label="Discount" paise={-discountPaise} />
+            </>
+          )}
+          <Amount label="Taxable value" paise={taxablePaise} />
+          <Amount label="GST" paise={gstPaise} />
+          <dt className="mt-1 self-end border-t border-line pt-2 text-ink">Total</dt>
+          <dd className="mt-1 border-t border-line pt-2 text-right text-2xl font-semibold tabular-nums text-ink">{formatInr(totalPaise)}</dd>
+        </dl>
       </div>
+    </>
+  );
+}
+
+function Amount({ label, paise }: { label: string; paise: number }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd className="text-right tabular-nums text-ink-body">{paise < 0 ? `−${formatInr(-paise)}` : formatInr(paise)}</dd>
     </>
   );
 }

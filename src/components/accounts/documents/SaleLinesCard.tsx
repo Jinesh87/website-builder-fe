@@ -1,20 +1,37 @@
 import { Button } from "@heroui/react";
-import { Trash2 } from "lucide-react";
+import { PenLine, Trash2 } from "lucide-react";
 import type { AccountsApi } from "../../../api/accounts.ts";
 import { formatInr } from "../../shop/shop-format.ts";
 import SelectInput from "../../ui/SelectInput.tsx";
 import TextInput from "../../ui/TextInput.tsx";
 import { Card, CellInput } from "../accounts-ui.tsx";
 import ItemPicker from "../ItemPicker.tsx";
-import type { SaleLines } from "./use-sale-lines.ts";
+import TypedLineRow from "./TypedLineRow.tsx";
+import type { SaleLines, TypedLineDefaults } from "./use-sale-lines.ts";
 
-/** The items, prices and discount of an invoice or quotation. */
-export default function SaleLinesCard({ api, lines, text }: { api: AccountsApi; lines: SaleLines; text: string }) {
+/** The items, prices and discount of an invoice or quotation: picked from the item list, or typed on the bill. */
+export default function SaleLinesCard({
+  api,
+  lines,
+  text,
+  typedDefaults,
+}: {
+  api: AccountsApi;
+  lines: SaleLines;
+  text: string;
+  typedDefaults: TypedLineDefaults;
+}) {
   const { priced, subtotal, off, totalPaise, discount, setDiscount, change, remove } = lines;
   return (
     <Card title="Items" text={text}>
-      <div className="p-5">
-        <ItemPicker api={api} onPick={lines.add} />
+      <div className="flex flex-wrap items-start gap-2 p-5">
+        <div className="min-w-64 flex-1">
+          <ItemPicker api={api} onPick={lines.add} />
+        </div>
+        <Button variant="outline" onPress={() => lines.addTyped(typedDefaults)}>
+          <PenLine className="size-4" aria-hidden />
+          Type a line
+        </Button>
       </div>
       {priced.length > 0 && (
         <div className="overflow-x-auto border-t border-line">
@@ -30,52 +47,56 @@ export default function SaleLinesCard({ api, lines, text }: { api: AccountsApi; 
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {priced.map(({ line, quantity, price, short, totalPaise }) => (
-                <tr key={line.variant.id}>
-                  <td className="max-w-64 px-5 py-3">
-                    <p className="truncate font-medium text-ink">
-                      {line.item.name}
-                      {line.variant.name !== "Standard" && ` (${line.variant.name})`}
-                    </p>
-                    <p className={`text-xs ${short ? "text-danger" : "text-ink-muted"}`}>
-                      {line.item.type === "service" ? "Service" : short ? `Only ${line.variant.quantity} in stock` : `${line.variant.quantity} in stock`}
-                    </p>
-                  </td>
-                  <td className="px-3 py-3 text-right">
-                    <CellInput
-                      label={`Quantity of ${line.item.name}`}
-                      width="w-20"
-                      value={line.quantity}
-                      invalid={quantity === null || short}
-                      onChange={(value) => change(line.variant.id, { quantity: value })}
-                    />
-                  </td>
-                  <td className="px-3 py-3 text-right">
-                    <CellInput
-                      label={`Price of ${line.item.name}`}
-                      width="w-28"
-                      value={line.price}
-                      invalid={price === null}
-                      onChange={(value) => change(line.variant.id, { price: value })}
-                    />
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-right text-ink-body">
-                    {line.item.gstPercent}% {line.item.priceIncludesGst ? "included" : "extra"}
-                  </td>
-                  <td className="px-3 py-3 text-right font-medium tabular-nums text-ink">{formatInr(totalPaise)}</td>
-                  <td className="px-5 py-3 text-right">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      isIconOnly
-                      aria-label={`Remove ${line.item.name}`}
-                      onPress={() => remove(line.variant.id)}
-                    >
-                      <Trash2 className="size-4" aria-hidden />
-                    </Button>
-                  </td>
-                </tr>
-              ))}
+              {priced.map((row) => {
+                const { line, quantity, price, available, short, totalPaise } = row;
+                if (line.typed) return <TypedLineRow key={row.key} line={line} row={row} lines={lines} />;
+                return (
+                  <tr key={line.variant.id}>
+                    <td className="max-w-64 px-5 py-3">
+                      <p className="truncate font-medium text-ink">
+                        {line.item.name}
+                        {line.variant.name !== "Standard" && ` (${line.variant.name})`}
+                      </p>
+                      <p className={`text-xs ${short ? "text-danger" : "text-ink-muted"}`}>
+                        {line.item.type === "service" ? "Service" : short ? `Only ${available} in stock` : `${available} in stock`}
+                      </p>
+                    </td>
+                    <td className="px-3 py-3 text-right">
+                      <CellInput
+                        label={`Quantity of ${line.item.name}`}
+                        width="w-20"
+                        value={line.quantity}
+                        invalid={quantity === null || short}
+                        onChange={(value) => change(row.key, { quantity: value })}
+                      />
+                    </td>
+                    <td className="px-3 py-3 text-right">
+                      <CellInput
+                        label={`Price of ${line.item.name}`}
+                        width="w-28"
+                        value={line.price}
+                        invalid={price === null}
+                        onChange={(value) => change(row.key, { price: value })}
+                      />
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3 text-right text-ink-body">
+                      {line.item.gstPercent}% {line.item.priceIncludesGst ? "included" : "extra"}
+                    </td>
+                    <td className="px-3 py-3 text-right font-medium tabular-nums text-ink">{formatInr(totalPaise)}</td>
+                    <td className="px-5 py-3 text-right">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        isIconOnly
+                        aria-label={`Remove ${line.item.name}`}
+                        onPress={() => remove(row.key)}
+                      >
+                        <Trash2 className="size-4" aria-hidden />
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -102,15 +123,18 @@ export default function SaleLinesCard({ api, lines, text }: { api: AccountsApi; 
             ]}
           />
         </div>
-        <div className="text-right">
+        <dl className="grid min-w-52 grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm text-ink-muted">
           {off.paise > 0 && (
-            <p className="text-sm text-ink-muted">
-              {formatInr(subtotal)} − {formatInr(off.paise)}
-            </p>
+            <>
+              <dt>Subtotal</dt>
+              <dd className="text-right tabular-nums text-ink-body">{formatInr(subtotal)}</dd>
+              <dt>Discount</dt>
+              <dd className="text-right tabular-nums text-ink-body">−{formatInr(off.paise)}</dd>
+            </>
           )}
-          <p className="text-xs text-ink-muted">Total, GST included</p>
-          <p className="text-2xl font-semibold tabular-nums text-ink">{formatInr(totalPaise)}</p>
-        </div>
+          <dt className="self-end">Total, GST included</dt>
+          <dd className="text-right text-2xl font-semibold tabular-nums text-ink">{formatInr(totalPaise)}</dd>
+        </dl>
       </div>
     </Card>
   );

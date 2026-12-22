@@ -1,15 +1,13 @@
 import { useState } from "react";
-import { Button } from "@heroui/react";
 import type { AccountsApi, AccountsSettings } from "../../api/accounts.ts";
 import { ApiError, errorMessage } from "../../api/http.ts";
 import { websitesApi, type WebsiteDetail } from "../../api/websites.ts";
 import ShopInvoiceTemplatePanel from "../shop/ShopInvoiceTemplatePanel.tsx";
-import FormAlert from "../ui/FormAlert.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
-import { Card } from "./accounts-ui.tsx";
-
-type Message = { status: "success" | "danger"; text: string } | null;
+import { Card, SaveRow, type SaveMessage as Message } from "./accounts-ui.tsx";
+import PaymentDetailsForm from "./PaymentDetailsForm.tsx";
+import PaymentTermsForm from "./PaymentTermsForm.tsx";
 
 /** Accounts → Settings: who the invoices are from, how they're numbered, and how they look. */
 export default function AccountsSettingsSection({
@@ -36,6 +34,8 @@ export default function AccountsSettingsSection({
         }}
       />
       <NumberingForm api={api} settings={settings} onSaved={onSaved} />
+      <PaymentTermsForm api={api} settings={settings} onSaved={onSaved} />
+      <PaymentDetailsForm api={api} settings={settings} onSaved={onSaved} />
       <ShopInvoiceTemplatePanel
         websiteId={website.id}
         clientId={website.clientId}
@@ -127,16 +127,5 @@ function NumberingForm({ api, settings, onSaved }: { api: AccountsApi; settings:
         <SaveRow saving={saving} message={message} onSave={save} isDisabled={!ready} />
       </div>
     </Card>
-  );
-}
-
-function SaveRow({ saving, message, onSave, isDisabled = false }: { saving: boolean; message: Message; onSave: () => Promise<void>; isDisabled?: boolean }) {
-  return (
-    <div className="col-span-full space-y-3">
-      {message && <FormAlert status={message.status}>{message.text}</FormAlert>}
-      <Button size="sm" onPress={() => void onSave()} isPending={saving} isDisabled={saving || isDisabled}>
-        Save
-      </Button>
-    </div>
   );
 }

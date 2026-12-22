@@ -1,6 +1,15 @@
 import { accountsBooksApi, queryString, type Payment } from "./accounts-books.ts";
 import { request, requestBlob } from "./http.ts";
 
+export type PaymentDetails = {
+  accountName: string | null;
+  bankName: string | null;
+  accountNumber: string | null;
+  ifsc: string | null;
+  branch: string | null;
+  upiId: string | null;
+};
+
 export type AccountsSettings = {
   invoicePrefix: string;
   nextInvoiceNumber: number;
@@ -8,6 +17,13 @@ export type AccountsSettings = {
   nextInvoiceLabel: string;
   /** Items with this many units or fewer are low on stock. */
   lowStockAt: number;
+  /** Days a new invoice gives to pay; 0 is due on receipt. */
+  paymentTermsDays: number;
+  /** Terms a new invoice or quotation starts with. */
+  invoiceTerms: string | null;
+  quotationTerms: string | null;
+  /** How customers can pay, printed on invoices with money due. */
+  payment: PaymentDetails;
   business: {
     businessName: string | null;
     gstin: string | null;
@@ -56,7 +72,7 @@ export type ItemUpdateInput = ItemBaseInput & { variants: (ItemVariantInput & { 
 
 export type InvoiceStatus = "paid" | "partial" | "unpaid" | "cancelled";
 /** "unpaid" finds partly paid invoices too. */
-export type InvoiceFilter = "paid" | "unpaid" | "cancelled";
+export type InvoiceFilter = "paid" | "unpaid" | "overdue" | "cancelled";
 export type InvoicePaymentMethod = "cash" | "upi" | "card" | "bank";
 /** Money handed over with a new bill; null amount = all of it. */
 export type NewBillPayment = { method: InvoicePaymentMethod; reference: string | null; amountPaise: number | null };
@@ -72,7 +88,14 @@ export type InvoiceRow = {
   /** Still to be paid. Negative on a cancelled invoice whose money hasn't been given back. */
   duePaise: number;
   createdAt: string;
+  /** The day payment is due, YYYY-MM-DD; null on invoices made before due dates. */
+  dueOn: string | null;
+  /** Something is still due after that day. */
+  overdue: boolean;
 };
+
+/** One line of a saved invoice or quotation, before or after a discount. */
+export type LineAmounts = { taxablePaise: number; gstPaise: number; totalPaise: number };
 
 export type InvoiceDetail = InvoiceRow & {
   items: {
@@ -83,33 +106,67 @@ export type InvoiceDetail = InvoiceRow & {
     gstPercent: number;
     taxablePaise: number;
     gstPaise: number;
+    /** After this line's share of the discount. */
     totalPaise: number;
+    /** The line at its own price, before the discount: what is shown. */
+    beforeDiscount: LineAmounts;
+    /** The price per unit as it was typed, before the discount; with GST or before it, as `priceIncludesGst` says. */
+    pricePaise: number;
+    priceIncludesGst: boolean;
+    /** Not from the item list: typed on the invoice, or its item has been deleted since. */
+    typed: boolean;
+    /** The item it is in the list now, for editing; null for typed lines or when it is gone. */
+    current: { item: AccountsItem; variantId: string } | null;
   }[];
-  /** Already taken off the lines. */
+  /** All lines before the discount. */
+  subtotalPaise: number;
+  /** Already taken off the lines' taxable value and GST. */
   discountPaise: number;
+  /** The discount as it was given, for editing. */
+  discount: { type: "amount" | "percent"; value: number } | null;
   taxablePaise: number;
   gstPaise: number;
   customerId: string | null;
   payments: Payment[];
   quotation: { id: string; number: string } | null;
   note: string | null;
+  terms: string | null;
   cancelReason: string | null;
   createdBy: string | null;
+  /** Earlier versions, kept each time it was edited; oldest first. */
+  versions: InvoiceVersionRow[];
+};
+
+export type InvoiceVersionRow = { version: number; totalPaise: number; replacedAt: string; replacedBy: string | null };
+
+/** An earlier version of an invoice, read-only. */
+export type InvoiceSnapshot = Omit<InvoiceDetail, "payments" | "versions" | "items"> & {
+  items: Omit<InvoiceDetail["items"][number], "current">[];
 };
 
 export type InvoicePage = Page & { invoices: InvoiceRow[]; unpaid: { count: number; duePaise: number } };
+
+/** A line of a new invoice or quotation: an item from the list (`pricePaise` replaces its own price on this bill only), or a line typed on the bill. */
+export type SaleItemInput =
+  | { variantId: string; quantity: number; pricePaise: number | null }
+  | { description: string; detail: string | null; quantity: number; pricePaise: number; gstPercent: number; priceIncludesGst: boolean };
 
 export type InvoiceCreateInput = {
   customerId: string | null;
   /** Without `customerId`: also keeps the details in the customer list. */
   saveCustomer: boolean;
   customer: InvoiceBuyer;
-  /** `pricePaise` replaces the item's own price on this invoice only. */
-  items: { variantId: string; quantity: number; pricePaise: number | null }[];
+  items: SaleItemInput[];
   discount: { type: "amount" | "percent"; value: number } | null;
   note: string | null;
   payment: NewBillPayment | null;
+  /** YYYY-MM-DD, or null for none. */
+  dueOn: string | null;
+  terms: string | null;
 };
+
+/** Changes to an invoice in force. Payments are recorded on their own. */
+export type InvoiceUpdateInput = Omit<InvoiceCreateInput, "payment">;
 
 /** "unknown": saved before payments were recorded. "refund": the supplier owes money back. */
 export type PurchaseStatus = "unknown" | "paid" | "partial" | "unpaid" | "refund";
@@ -181,7 +238,7 @@ export const PAYMENT_METHODS: { value: InvoicePaymentMethod; label: string }[] =
 
 /** "Name", or "Name (Large)" for an item sold in options. */
 export function itemLabel(item: { productName: string; variantName: string }): string {
-  return item.variantName === "Standard" ? item.productName : `${item.productName} (${item.variantName})`;
+  return !item.variantName || item.variantName === "Standard" ? item.productName : `${item.productName} (${item.variantName})`;
 }
 
 /** Accounts of one website, with or without a shop. */
@@ -192,7 +249,9 @@ export function accountsApi(websiteId: string) {
   return {
     ...accountsBooksApi(base),
     settings: () => request<{ settings: AccountsSettings }>(`${base}/settings`).then((data) => data.settings),
-    saveSettings: (patch: Partial<Pick<AccountsSettings, "invoicePrefix" | "nextInvoiceNumber" | "lowStockAt">>) =>
+    saveSettings: (
+      patch: Partial<Pick<AccountsSettings, "invoicePrefix" | "nextInvoiceNumber" | "lowStockAt" | "paymentTermsDays" | "invoiceTerms" | "quotationTerms" | "payment">>,
+    ) =>
       request<{ settings: AccountsSettings }>(`${base}/settings`, { method: "PATCH", body: patch }).then((data) => data.settings),
 
     items: (query: { search?: string; type?: ItemType; page?: number }) => request<AccountsItemPage>(`${base}/items${queryString(query)}`),
@@ -205,8 +264,16 @@ export function accountsApi(websiteId: string) {
     invoices: (query: { search?: string; status?: InvoiceFilter; page?: number }) =>
       request<InvoicePage>(`${base}/invoices${queryString(query)}`),
     invoice: (id: string) => request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}`).then(invoice),
+    previewInvoice: (input: InvoiceCreateInput) =>
+      requestBlob(`${base}/invoices/preview`, { method: "POST", body: input }).then((blob) => blob.text()),
+    previewInvoiceChange: (id: string, input: InvoiceUpdateInput) =>
+      requestBlob(`${base}/invoices/${id}/preview`, { method: "POST", body: input }).then((blob) => blob.text()),
+    invoiceVersion: (id: string, version: number) =>
+      request<{ invoice: InvoiceSnapshot }>(`${base}/invoices/${id}/versions/${version}`).then((data) => data.invoice),
     createInvoice: (input: InvoiceCreateInput) =>
       request<{ invoice: InvoiceDetail }>(`${base}/invoices`, { method: "POST", body: input }).then(invoice),
+    updateInvoice: (id: string, input: InvoiceUpdateInput) =>
+      request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}`, { method: "PUT", body: input }).then(invoice),
     cancelInvoice: (id: string, reason: string | null) =>
       request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}/cancel`, { method: "POST", body: { reason } }).then(invoice),
     invoiceHtml: (id: string) => requestBlob(`${base}/invoices/${id}/print`).then((blob) => blob.text()),

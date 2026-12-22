@@ -51,6 +51,16 @@ export function purchaseLinePaise(quantity: number, unitCostPaise: number, gstPe
 /** Today in India as YYYY-MM-DD. */
 export const todayInIndia = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 
+/** The day `days` after `day`, both YYYY-MM-DD. */
+export function addDays(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** The India day (YYYY-MM-DD) of a moment, e.g. when an invoice was made. */
+export const dayInIndia = (iso: string) => new Date(new Date(iso).getTime() + 330 * 60_000).toISOString().slice(0, 10);
+
 /** "2026-12-21" → "21 Dec 2026", without shifting the day. */
 export function formatDay(day: string): string {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });

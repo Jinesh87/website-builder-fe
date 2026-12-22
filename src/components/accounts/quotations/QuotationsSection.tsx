@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
-import type { AccountsApi } from "../../../api/accounts.ts";
+import type { AccountsApi, AccountsSettings } from "../../../api/accounts.ts";
 import { QUOTATION_STATUS_LABEL, type QuotationStatus } from "../../../api/accounts-books.ts";
 import { useDebouncedValue } from "../../../hooks/use-debounced-value.ts";
 import ShopSearchField from "../../shop/ShopSearchField.tsx";
@@ -21,13 +21,13 @@ const STATUSES: { value: QuotationStatus | ""; label: string }[] = [
 ];
 
 /** Accounts → Quotations. */
-export default function QuotationsSection({ api, onInvoiceMade }: { api: AccountsApi; onInvoiceMade: () => void }) {
+export default function QuotationsSection({ api, settings, onInvoiceMade }: { api: AccountsApi; settings: AccountsSettings; onInvoiceMade: () => void }) {
   const [view, setView] = useRecordView("quotations");
   const back = () => setView({ kind: "list" });
   if (view.kind === "new") {
-    return <QuotationForm api={api} quotation={null} onBack={back} onSaved={(quotation) => setView({ kind: "open", id: quotation.id })} />;
+    return <QuotationForm api={api} settings={settings} quotation={null} onBack={back} onSaved={(quotation) => setView({ kind: "open", id: quotation.id })} />;
   }
-  if (view.kind === "open") return <QuotationView key={view.id} api={api} quotationId={view.id} onBack={back} onInvoiceMade={onInvoiceMade} />;
+  if (view.kind === "open") return <QuotationView key={view.id} api={api} settings={settings} quotationId={view.id} onBack={back} onInvoiceMade={onInvoiceMade} />;
   return <QuotationList api={api} onNew={() => setView({ kind: "new" })} onOpen={(id) => setView({ kind: "open", id })} />;
 }
 

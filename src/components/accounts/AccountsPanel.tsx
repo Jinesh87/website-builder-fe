@@ -65,7 +65,7 @@ export default function AccountsPanel({ website, onChange }: { website: WebsiteD
       ) : (
         <>
           {section === "invoices" && <InvoicesSection api={api} settings={settings} onInvoiceMade={reload} />}
-          {section === "quotations" && <QuotationsSection api={api} onInvoiceMade={reload} />}
+          {section === "quotations" && <QuotationsSection api={api} settings={settings} onInvoiceMade={reload} />}
           {section === "customers" && <PeopleSection key="customer" api={api} kind="customer" />}
           {section === "suppliers" && <PeopleSection key="supplier" api={api} kind="supplier" />}
           {section === "expenses" && <ExpensesSection api={api} />}

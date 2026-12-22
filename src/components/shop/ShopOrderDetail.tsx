@@ -420,7 +420,7 @@ export default function ShopOrderDetail({
                   <div className="min-w-0">
                     <p className="font-medium text-ink">{item.productName}</p>
                     <p className="text-xs text-ink-muted">
-                      {item.variantName} · Qty {item.quantity}
+                      {item.variantName ? `${item.variantName} · ` : ""}Qty {item.quantity}
                     </p>
                     {item.note && <p className="mt-0.5 text-xs text-ink">{item.note}</p>}
                   </div>

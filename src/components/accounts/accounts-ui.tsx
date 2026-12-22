@@ -73,21 +73,27 @@ export function CellInput({
   onChange,
   invalid = false,
   width = "w-24",
+  text = false,
+  placeholder,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   invalid?: boolean;
   width?: string;
+  /** Words rather than a number: left-aligned, with the normal keyboard. */
+  text?: boolean;
+  placeholder?: string;
 }) {
   return (
     <input
       aria-label={label}
       aria-invalid={invalid || undefined}
-      inputMode="decimal"
+      inputMode={text ? "text" : "decimal"}
+      placeholder={placeholder}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className={`h-9 ${width} rounded-lg border bg-surface px-2.5 text-right text-sm tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-ed-accent/15 ${
+      className={`h-9 ${width} rounded-lg border bg-surface px-2.5 ${text ? "text-left" : "text-right tabular-nums"} text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-ed-accent/15 ${
         invalid ? "border-ed-danger" : "border-ed-border focus:border-ed-accent"
       }`}
     />
@@ -129,5 +135,19 @@ export function DateInput({
         className="h-9 w-full rounded-lg border border-ed-border bg-surface px-3 text-sm text-ink"
       />
     </label>
+  );
+}
+
+export type SaveMessage = { status: "success" | "danger"; text: string } | null;
+
+/** A settings card's Save button, with how the last save went above it. */
+export function SaveRow({ saving, message, onSave, isDisabled = false }: { saving: boolean; message: SaveMessage; onSave: () => Promise<void>; isDisabled?: boolean }) {
+  return (
+    <div className="col-span-full space-y-3">
+      {message && <FormAlert status={message.status}>{message.text}</FormAlert>}
+      <Button size="sm" onPress={() => void onSave()} isPending={saving} isDisabled={saving || isDisabled}>
+        Save
+      </Button>
+    </div>
   );
 }
