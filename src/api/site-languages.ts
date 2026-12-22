@@ -19,7 +19,22 @@ export function languageName(code: string): string {
   return SITE_LANGUAGES.find((language) => language.code === code)?.name ?? code;
 }
 
-export type SiteLanguageSettings = { mainLanguage: string; languages: string[] };
+export type SiteLanguageSettings = {
+  mainLanguage: string;
+  languages: string[];
+  /** Translate new or changed text by itself after every publish. */
+  autoTranslate: boolean;
+  /** Translate every page, or only `translatePages`. */
+  translateAll: boolean;
+  /** Page ids, plus HEADER_FOOTER_KEY. */
+  translatePages: string[];
+};
+
+/** Key of the header and footer among page choices; keep in step with the backend. */
+export const HEADER_FOOTER_KEY = "header-footer";
+
+export type TranslatablePage = { key: string; name: string };
+export type PageProgress = { key: string; translated: number; total: number };
 
 export type SiteLanguagesOverview = {
   settings: SiteLanguageSettings;
@@ -27,17 +42,28 @@ export type SiteLanguagesOverview = {
   status: "IDLE" | "RUNNING" | "READY" | "FAILED";
   error: string | null;
   syncedAt: string | null;
-  progress: { code: string; translated: number; total: number }[];
+  progress: { code: string; translated: number; total: number; pages: PageProgress[] }[];
+  /** The live site's pages in order, then the header and footer. */
+  pages: TranslatablePage[];
 };
 
-export type SiteTranslationRow = { hash: string; source: string; text: string; manual: boolean };
+export type SiteTranslationRow = {
+  hash: string;
+  source: string;
+  text: string;
+  manual: boolean;
+  /** Keys of the pages the text appears on. */
+  pages: string[];
+};
 
 export function siteLanguagesApi(websiteId: string) {
   const base = `/websites/${websiteId}/languages`;
   return {
     get: () => request<SiteLanguagesOverview>(base),
     update: (settings: SiteLanguageSettings) => request<SiteLanguagesOverview>(base, { method: "PUT", body: settings }),
-    translate: () => request<SiteLanguagesOverview>(`${base}/translate`, { method: "POST" }),
+    /** Translates the given pages, or the saved choice of pages when none are given. */
+    translate: (pages?: string[]) =>
+      request<SiteLanguagesOverview>(`${base}/translate`, { method: "POST", body: pages ? { pages } : {} }),
     texts: (language: string) => request<{ texts: SiteTranslationRow[] }>(`${base}/${language}/texts`).then((data) => data.texts),
     saveText: (language: string, hash: string, text: string) =>
       request<SiteTranslationRow>(`${base}/${language}/texts/${hash}`, { method: "PUT", body: { text } }),

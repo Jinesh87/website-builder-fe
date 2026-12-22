@@ -13,6 +13,8 @@ import {
 import type { WebsiteDetail } from "../../api/websites.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
+import PageProgressTable from "./PageProgressTable.tsx";
+import TranslateSettingsFields from "./TranslateSettingsFields.tsx";
 import TranslationsEditor from "./TranslationsEditor.tsx";
 
 /** Website → Languages: pick extra languages, translate the site with AI and fix any line by hand. */
@@ -74,6 +76,7 @@ export default function LanguagesPanel({ website }: { website: WebsiteDetail }) 
   }
 
   const saved = overview.settings.languages;
+  const noPagesPicked = !overview.settings.translateAll && overview.settings.translatePages.length === 0;
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-line bg-surface p-6">
@@ -89,7 +92,7 @@ export default function LanguagesPanel({ website }: { website: WebsiteDetail }) 
             label="Your website is written in"
             value={draft.mainLanguage}
             onChange={(mainLanguage) =>
-              setDraft({ mainLanguage, languages: draft.languages.filter((code) => code !== mainLanguage) })
+              setDraft({ ...draft, mainLanguage, languages: draft.languages.filter((code) => code !== mainLanguage) })
             }
             options={SITE_LANGUAGES.map((language) => ({ value: language.code, label: language.name }))}
           />
@@ -117,9 +120,11 @@ export default function LanguagesPanel({ website }: { website: WebsiteDetail }) 
           <p className="mt-2 text-xs text-ink-muted">Up to {MAX_EXTRA_LANGUAGES} extra languages.</p>
         </fieldset>
 
+        {draft.languages.length > 0 && <TranslateSettingsFields draft={draft} pages={overview.pages} onChange={setDraft} />}
+
         <div className="mt-5 flex items-center gap-3 border-t border-line pt-4">
           <Button size="sm" onPress={() => void run(() => api.update(draft), setSaving)} isPending={saving} isDisabled={!dirty}>
-            Save languages
+            Save settings
           </Button>
           {dirty && (
             <Button size="sm" variant="ghost" onPress={() => setDraft(overview.settings)}>
@@ -143,18 +148,23 @@ export default function LanguagesPanel({ website }: { website: WebsiteDetail }) 
                 <p className="text-sm font-medium text-ink">Translation</p>
                 <p className="text-sm text-ink-body">{statusText(overview)}</p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  Every time you publish, new or changed text is translated automatically. Your own fixes are kept.
+                  {overview.settings.autoTranslate
+                    ? "Every time you publish, new or changed text is translated automatically."
+                    : "Translating when you publish is off."}{" "}
+                  Your own fixes are kept.
                 </p>
               </div>
             </div>
             <Button
               size="sm"
               variant="outline"
-              onPress={() => void run(api.translate, setTranslating)}
-              isDisabled={running || translating || !overview.published}
+              onPress={() => void run(() => api.translate(), setTranslating)}
+              isDisabled={running || translating || !overview.published || noPagesPicked}
             >
               {running || translating ? <Spinner size="sm" /> : <RefreshCw className="size-4" aria-hidden />}
-              Translate now
+              {overview.settings.translateAll
+                ? "Translate whole website"
+                : `Translate picked pages (${overview.settings.translatePages.length})`}
             </Button>
           </div>
           {overview.status === "FAILED" && overview.error && (
@@ -180,12 +190,22 @@ export default function LanguagesPanel({ website }: { website: WebsiteDetail }) 
               );
             })}
           </ul>
+          <PageProgressTable
+            overview={overview}
+            busy={running || translating}
+            onTranslate={(pages) => void run(() => api.translate(pages), setTranslating)}
+          />
         </section>
       )}
 
       {saved.length > 0 && overview.published && (
         <section className="rounded-xl border border-line bg-surface p-6">
-          <TranslationsEditor websiteId={website.id} languages={saved} refreshKey={overview.syncedAt ?? ""} />
+          <TranslationsEditor
+            websiteId={website.id}
+            languages={saved}
+            pages={overview.pages}
+            refreshKey={overview.syncedAt ?? ""}
+          />
         </section>
       )}
     </div>

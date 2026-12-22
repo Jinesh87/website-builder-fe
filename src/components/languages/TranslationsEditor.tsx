@@ -1,27 +1,46 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, Spinner } from "@heroui/react";
 import { errorMessage } from "../../api/http.ts";
-import { languageName, siteLanguagesApi, type SiteTranslationRow } from "../../api/site-languages.ts";
+import { languageName, siteLanguagesApi, type SiteTranslationRow, type TranslatablePage } from "../../api/site-languages.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 
 const PAGE_SIZE = 40;
 
+type Show = "all" | "missing" | "manual";
+const SHOW_OPTIONS: { value: Show; label: string }[] = [
+  { value: "all", label: "All text" },
+  { value: "missing", label: "Not translated yet" },
+  { value: "manual", label: "Edited by you" },
+];
+
+function matchesShow(row: SiteTranslationRow, show: Show): boolean {
+  if (show === "missing") return !row.text;
+  if (show === "manual") return row.manual;
+  return true;
+}
+
 type Props = {
   websiteId: string;
   languages: string[];
+  /** The live site's pages, for the page filter. */
+  pages: TranslatablePage[];
   /** Changes when a translation run finishes, to reload the texts. */
   refreshKey: string;
 };
 
 /** Every text of the live site next to its translation; the owner fixes lines one at a time. */
-export default function TranslationsEditor({ websiteId, languages, refreshKey }: Props) {
+export default function TranslationsEditor({ websiteId, languages, pages, refreshKey }: Props) {
   const [language, setLanguage] = useState(languages[0]);
   const [rows, setRows] = useState<SiteTranslationRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState("all");
+  const [show, setShow] = useState<Show>("all");
   const [shown, setShown] = useState(PAGE_SIZE);
   const current = languages.includes(language) ? language : languages[0];
+  // A page removed in a later publish drops back to all pages.
+  const pageKey = pages.some((item) => item.key === page) ? page : "all";
 
   useEffect(() => {
     let cancelled = false;
@@ -37,9 +56,13 @@ export default function TranslationsEditor({ websiteId, languages, refreshKey }:
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!rows || !query) return rows ?? [];
-    return rows.filter((row) => row.source.toLowerCase().includes(query) || row.text.toLowerCase().includes(query));
-  }, [rows, search]);
+    return (rows ?? []).filter(
+      (row) =>
+        (pageKey === "all" || row.pages.includes(pageKey)) &&
+        matchesShow(row, show) &&
+        (!query || row.source.toLowerCase().includes(query) || row.text.toLowerCase().includes(query)),
+    );
+  }, [rows, search, pageKey, show]);
 
   function replace(row: SiteTranslationRow) {
     setRows((current) => current?.map((item) => (item.hash === row.hash ? row : item)) ?? current);
@@ -52,7 +75,25 @@ export default function TranslationsEditor({ websiteId, languages, refreshKey }:
           <h3 className="text-sm font-semibold text-ink">Check translations</h3>
           <p className="mt-1 text-xs text-ink-muted">Your text on the left, the translation on the right. Saved fixes go live straight away.</p>
         </div>
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
+          <SelectInput
+            ariaLabel="Page"
+            value={pageKey}
+            onChange={(next) => {
+              setPage(next);
+              setShown(PAGE_SIZE);
+            }}
+            options={[{ value: "all", label: "All pages" }, ...pages.map((item) => ({ value: item.key, label: item.name }))]}
+          />
+          <SelectInput<Show>
+            ariaLabel="Show"
+            value={show}
+            onChange={(next) => {
+              setShow(next);
+              setShown(PAGE_SIZE);
+            }}
+            options={SHOW_OPTIONS}
+          />
           <input
             value={search}
             onChange={(event) => {
