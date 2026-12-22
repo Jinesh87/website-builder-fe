@@ -59,6 +59,20 @@
     if (min === null || min === "") return { age: age, min: null, ok: true, name: option.text, field: dob };
     return { age: age, min: Number(min), ok: age >= Number(min) && age <= Number(min) + 1, name: option.text, field: dob };
   }
+  /** A wrong age stays marked, with the reason under the date, until the date or the class changes. */
+  function markAge(field, text) {
+    field.setCustomValidity(text);
+    var note = field.parentNode.querySelector("[data-wb-age-note]");
+    if (!text) { if (note) note.remove(); return; }
+    if (!note) {
+      note = document.createElement("p");
+      note.setAttribute("data-wb-age-note", "");
+      note.setAttribute("role", "alert");
+      note.style.cssText = "margin:6px 0 0;color:#b42318;font-size:14px;line-height:1.4";
+      field.insertAdjacentElement("afterend", note);
+    }
+    note.textContent = text;
+  }
   function onDate(box) {
     return new Date(box.getAttribute("data-wb-age-on") + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   }
@@ -149,6 +163,8 @@
     }
     /** Shows the browser's own message on the first wrong field of the step. */
     function valid(step) {
+      var dobField = step.querySelector("[data-wb-age-dob]");
+      if (dobField) markAge(dobField, "");
       var bad = fieldsOf(step).filter(function (el) { return !el.checkValidity(); })[0];
       if (bad) {
         var row = bad.type === "file" ? closest(bad, "[data-wb-upload-row]") : null;
@@ -159,9 +175,8 @@
       if (step.querySelector("[data-wb-age-dob]")) {
         var age = checkAge(form);
         if (age && !age.ok) {
-          age.field.setCustomValidity("For " + age.name + " the child should be " + age.min + " or " + (age.min + 1) + " years old on " + onDate(form) + " (currently " + age.age + ").");
+          markAge(age.field, "For " + age.name + " the child should be " + age.min + " or " + (age.min + 1) + " years old on " + onDate(form) + " (this date of birth gives " + age.age + "). Check the date, or go Back and choose another class.");
           age.field.reportValidity();
-          age.field.setCustomValidity("");
           return false;
         }
       }
@@ -302,6 +317,8 @@
   });
   document.addEventListener("change", function (event) {
     var input = event.target;
+    var ageField = input instanceof Element && input.hasAttribute("data-wb-age-for") ? (input.closest("form") || document).querySelector("[data-wb-age-dob]") : input;
+    if (ageField instanceof HTMLInputElement && ageField.hasAttribute("data-wb-age-dob")) markAge(ageField, "");
     if (!(input instanceof HTMLInputElement)) return;
     if (input.hasAttribute("data-wb-visit-date")) {
       var sunday = input.value && new Date(input.value + "T00:00:00").getDay() === 0;

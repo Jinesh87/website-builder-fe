@@ -33,7 +33,12 @@ describe("imported step-by-step forms", () => {
     el<HTMLInputElement>("[name=dob]").value = "2024-01-10";
     next.click();
     expect(steps()).toEqual([true, false]);
-    el<HTMLInputElement>("[name=dob]").value = "2021-01-10";
+    // The reason stays on screen under the date (the browser bubble alone vanished at once).
+    expect(el("[data-wb-age-note]").textContent).toContain("Class I");
+    const dob = el<HTMLInputElement>("[name=dob]");
+    dob.value = "2021-01-10";
+    dob.dispatchEvent(new Event("change", { bubbles: true }));
+    expect(document.querySelector("[data-wb-age-note]")).toBeNull();
     next.click();
     expect(steps()).toEqual([false, true]);
     expect(el("[data-wb-wizard-review]").textContent).toContain("Aarav");
