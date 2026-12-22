@@ -7,7 +7,7 @@ import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
 import { defaultWindow, istParts, istToIso } from "../offers/offer-dates.ts";
-import { DECORATIONS, EFFECTS, FESTIVAL_PRESETS, nextDates, presetFor, type FestivalPreset } from "./festival-presets.ts";
+import { DECORATIONS, EFFECTS, RIBBONS, FESTIVAL_PRESETS, nextDates, presetFor, type FestivalPreset } from "./festival-presets.ts";
 import FestivalPreview from "./FestivalPreview.tsx";
 
 const inputClass = "h-10 w-full rounded-lg border border-ed-border bg-surface px-3 text-sm font-normal text-ink";
@@ -22,6 +22,7 @@ function fromPreset(preset: FestivalPreset, current?: Form): Form {
     greeting: preset.greeting,
     message: preset.message,
     showGreeting: true,
+    ribbon: current?.ribbon ?? "classic",
     effect: preset.effect,
     decoration: preset.decoration,
     color: preset.color,
@@ -140,6 +141,7 @@ export default function FestivalFormModal({ websiteId, festival, onSaved, onClos
         </OnOff>
 
         <div className="grid gap-4 sm:grid-cols-2">
+          {form.showGreeting && <SelectInput label="Banner style" value={form.ribbon} onChange={(value) => set("ribbon", value)} options={RIBBONS} />}
           <SelectInput label="Decoration along the top" value={form.decoration} onChange={(value) => set("decoration", value)} options={DECORATIONS} />
           <SelectInput label="Effect" value={form.effect} onChange={(value) => set("effect", value)} options={EFFECTS} />
           <Field label="Main colour" hint="Banner background.">

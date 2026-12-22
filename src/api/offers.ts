@@ -7,7 +7,7 @@ export type OfferAppliesTo = "all" | "categories" | "products";
 
 /** How the offer looks; a null colour = automatic. */
 export type OfferDesign = {
-  look: "solid" | "gradient" | "light" | "ticket";
+  look: "solid" | "gradient" | "light" | "ticket" | "dark" | "outline" | "glass" | "pattern";
   /** Banners only. */
   position: "bottom" | "top" | "corner";
   shape: "square" | "rounded" | "round";
@@ -17,6 +17,8 @@ export type OfferDesign = {
   color: string | null;
   textColor: string | null;
   buttonColor: string | null;
+  animation: "slide" | "fade" | "zoom" | "bounce" | "none";
+  buttonEffect: "none" | "pulse" | "shine";
   countdown: boolean;
 };
 

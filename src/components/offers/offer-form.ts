@@ -2,7 +2,7 @@ import type { Offer, OfferDesign, OfferDisplay, OfferInput } from "../../api/off
 import { defaultWindow, istParts, istToIso } from "./offer-dates.ts";
 import type { DiscountForm } from "./OfferDiscountFields.tsx";
 
-const START_DESIGN: OfferDesign = { look: "solid", position: "bottom", shape: "rounded", size: "medium", imagePlace: "top", color: null, textColor: null, buttonColor: null, countdown: false };
+const START_DESIGN: OfferDesign = { look: "solid", position: "bottom", shape: "rounded", size: "medium", imagePlace: "top", color: null, textColor: null, buttonColor: null, animation: "slide", buttonEffect: "none", countdown: false };
 
 export type OfferForm = DiscountForm & {
   title: string;
@@ -37,7 +37,7 @@ export function initialForm(offer: Offer | null): OfferForm {
     categoryIds: offer.categoryIds,
     productIds: offer.productIds,
     imageUrl: offer.imageUrl ?? "",
-    design: offer.design,
+    design: { ...START_DESIGN, ...offer.design },
     startDate: start.date,
     startTime: start.time,
     endDate: end.date,
