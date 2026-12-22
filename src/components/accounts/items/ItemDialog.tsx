@@ -159,10 +159,12 @@ export default function ItemDialog({
               <TextInput label="SKU" name={`sku-${variant.id}`} value={variant.sku} onChange={(sku) => setVariant(variant.id, { sku })} />
               {isProduct && (
                 <TextInput
-                  label="Barcode"
+                  label="Barcode (optional)"
                   name={`barcode-${variant.id}`}
                   value={variant.barcode}
                   onChange={(barcode) => setVariant(variant.id, { barcode })}
+                  placeholder="Click here and scan, or type the number"
+                  description="The number under the stripes on the pack. Lets you scan it into invoices instead of searching."
                 />
               )}
             </div>
