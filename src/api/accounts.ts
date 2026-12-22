@@ -1,6 +1,15 @@
 import { accountsBooksApi, queryString, type Payment } from "./accounts-books.ts";
 import { request, requestBlob } from "./http.ts";
 
+export type PaymentDetails = {
+  accountName: string | null;
+  bankName: string | null;
+  accountNumber: string | null;
+  ifsc: string | null;
+  branch: string | null;
+  upiId: string | null;
+};
+
 export type AccountsSettings = {
   invoicePrefix: string;
   nextInvoiceNumber: number;
@@ -13,6 +22,8 @@ export type AccountsSettings = {
   /** Terms a new invoice or quotation starts with. */
   invoiceTerms: string | null;
   quotationTerms: string | null;
+  /** How customers can pay, printed on invoices with money due. */
+  payment: PaymentDetails;
   business: {
     businessName: string | null;
     gstin: string | null;
@@ -230,7 +241,7 @@ export function accountsApi(websiteId: string) {
     ...accountsBooksApi(base),
     settings: () => request<{ settings: AccountsSettings }>(`${base}/settings`).then((data) => data.settings),
     saveSettings: (
-      patch: Partial<Pick<AccountsSettings, "invoicePrefix" | "nextInvoiceNumber" | "lowStockAt" | "paymentTermsDays" | "invoiceTerms" | "quotationTerms">>,
+      patch: Partial<Pick<AccountsSettings, "invoicePrefix" | "nextInvoiceNumber" | "lowStockAt" | "paymentTermsDays" | "invoiceTerms" | "quotationTerms" | "payment">>,
     ) =>
       request<{ settings: AccountsSettings }>(`${base}/settings`, { method: "PATCH", body: patch }).then((data) => data.settings),
 

@@ -6,6 +6,7 @@ import ShopInvoiceTemplatePanel from "../shop/ShopInvoiceTemplatePanel.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
 import { Card, SaveRow, type SaveMessage as Message } from "./accounts-ui.tsx";
+import PaymentDetailsForm from "./PaymentDetailsForm.tsx";
 import PaymentTermsForm from "./PaymentTermsForm.tsx";
 
 /** Accounts → Settings: who the invoices are from, how they're numbered, and how they look. */
@@ -34,6 +35,7 @@ export default function AccountsSettingsSection({
       />
       <NumberingForm api={api} settings={settings} onSaved={onSaved} />
       <PaymentTermsForm api={api} settings={settings} onSaved={onSaved} />
+      <PaymentDetailsForm api={api} settings={settings} onSaved={onSaved} />
       <ShopInvoiceTemplatePanel
         websiteId={website.id}
         clientId={website.clientId}
