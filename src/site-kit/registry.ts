@@ -11,6 +11,7 @@ import type {
   SupportTicketsData,
   SupportTicketsVariant,
   SupportTrackData,
+  LanguageSwitcherData,
   SupportPortalData,
   SupportPortalVariant,
   GalleryItem,
@@ -45,6 +46,7 @@ export type SectionCategory =
   | "Support"
   | "Blog"
   | "Showcase"
+  | "Languages"
   | "Shop";
 
 export type SectionDefinition<T extends SectionType> = {
@@ -164,6 +166,8 @@ const BOOKING_DEFAULTS: BookingData = {
   text: "Choose a date, then a time. You only sign in when you book.",
   myLinkLabel: "My appointments",
 };
+
+const LANGUAGE_SWITCHER_DEFAULTS: LanguageSwitcherData = { variant: "dropdown", align: "center", label: "name", icon: true };
 
 const SUPPORT_TRACK_DEFAULTS: SupportTrackData = {
   variant: "light",
@@ -923,6 +927,13 @@ export const SECTION_DEFINITIONS: { [T in SectionType]: SectionDefinition<T> } =
       category: "Support",
       description: "A slim band linking visitors to My tickets in the Support portal.",
       createData: () => ({ ...SUPPORT_TRACK_DEFAULTS }),
+    },
+    language_switcher: {
+      type: "language_switcher",
+      label: "Language switcher",
+      category: "Languages",
+      description: "Lets visitors change the website's language, wherever you place it. Shows only when the website has extra languages.",
+      createData: () => ({ ...LANGUAGE_SWITCHER_DEFAULTS }),
     },
     booking: {
       type: "booking",
@@ -5323,6 +5334,22 @@ export const SECTION_PRESETS: SectionPreset[] = [
     category: "Appointments",
     description: "Calendar above the times in one narrow column.",
     create: () => createSection("booking", { data: { ...BOOKING_DEFAULTS, variant: "stacked" } }),
+  },
+  {
+    key: "language-switcher-dropdown",
+    type: "language_switcher",
+    label: "Language switcher: dropdown",
+    category: "Languages",
+    description: "A 🌐 English ▾ button that opens the list of languages.",
+    create: () => createSection("language_switcher", { data: { ...LANGUAGE_SWITCHER_DEFAULTS } }),
+  },
+  {
+    key: "language-switcher-inline",
+    type: "language_switcher",
+    label: "Language switcher: side by side",
+    category: "Languages",
+    description: "Every language in a row: English | हिन्दी | മലയാളം.",
+    create: () => createSection("language_switcher", { data: { ...LANGUAGE_SWITCHER_DEFAULTS, variant: "inline" } }),
   },
   {
     key: "support-track-light",

@@ -52,6 +52,7 @@ import { AppField } from "./AppField.tsx";
 import { PWA_UI_ENABLED } from "../../../config/features.ts";
 import { FontPicker } from "./FontPicker.tsx";
 import { CONTACT_HEADER_DESIGN_OPTIONS, HeaderContactFields } from "./HeaderContactFields.tsx";
+import { HeaderLanguageFields } from "./HeaderLanguageFields.tsx";
 import { getLiveSiteDomain } from "../../../utils/live-url.ts";
 
 /** Mirrors the API's page validator. */
@@ -400,6 +401,8 @@ export function HeaderForm({
       </FormGroup>
 
       <HeaderContactFields header={header} onChange={onChange} />
+
+      <HeaderLanguageFields header={header} onChange={onChange} />
 
       {(DESIGNS_WITH_STATUS_COLOR.includes(design) ||
         DESIGNS_WITH_SEARCH.includes(design) ||

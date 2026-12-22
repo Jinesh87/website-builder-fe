@@ -82,6 +82,7 @@ import { ContactFormFieldsEditor, ContactLayoutEditor } from "./ContactBuilderFi
 import { createContactLayout, layoutHasForm, resolveContactLayout } from "../../../site-kit/contact-builder.ts";
 import AuthSectionForm from "./AuthSectionForm.tsx";
 import SupportTicketsForm, { SupportPortalForm, SupportTrackForm } from "./SupportTicketsForm.tsx";
+import { LanguageSwitcherForm } from "./LanguageSwitcherForm.tsx";
 import BookingForm from "./BookingForm.tsx";
 import CardsSectionForm from "./CardsSectionForm.tsx";
 import ShowcaseSectionForm from "./ShowcaseSectionForm.tsx";
@@ -5592,6 +5593,8 @@ function DataForm({
       return <SupportTicketsForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
     case "support_track":
       return <SupportTrackForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
+    case "language_switcher":
+      return <LanguageSwitcherForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
     case "booking":
       return <BookingForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
     case "support_portal":

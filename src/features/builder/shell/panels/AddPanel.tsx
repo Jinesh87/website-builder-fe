@@ -39,6 +39,7 @@ import {
   MoveHorizontal,
   Users,
   type LucideProps,
+  Languages,
 } from "lucide-react";
 import AppTooltip from "../../../../components/ui/AppTooltip.tsx";
 import { LIMITS, updatePage } from "../../../../pages/websites/editor/editor-state.ts";
@@ -242,6 +243,13 @@ const CATEGORIES: CategoryItem[] = [
     label: "Shop",
     shortLabel: "Shop",
     icon: ShoppingBag,
+  },
+  {
+    id: "languages",
+    category: "Languages",
+    label: "Language switcher",
+    shortLabel: "Language",
+    icon: Languages,
   },
   {
     id: "footer",
@@ -547,7 +555,10 @@ const CategoryRail = memo(function CategoryRail({
 export default function AddPanel() {
   const { notify, draft, page, editDraft, website } = useEditor();
   const bookingOn = Boolean(website.appointmentsFeatureEnabled && website.appointmentsEnabled);
-  const categories = bookingOn ? VISIBLE_CATEGORIES : NO_BOOKING_CATEGORIES;
+  // The Language switcher only means something on websites that can have extra languages.
+  const categories = (bookingOn ? VISIBLE_CATEGORIES : NO_BOOKING_CATEGORIES).filter(
+    (c) => c.category !== "Languages" || website.languagesFeatureEnabled,
+  );
   const dispatch = useBuilderPuck((state) => state.dispatch);
   const selectedIndex = useBuilderPuck(
     (state) => state.appState.ui.itemSelector?.index ?? null,

@@ -33,6 +33,7 @@ import {
   Users,
   CalendarClock,
   type LucideProps,
+  Languages,
 } from "lucide-react";
 import { SECTION_DEFINITIONS, SECTION_TYPES, type SectionType } from "../../../../site-kit/index.ts";
 import { EmptyState, PanelHeader, SearchField } from "../ui.tsx";
@@ -67,6 +68,7 @@ const SECTION_ICONS: Record<SectionType, ComponentType<LucideProps>> = {
   account: UserCircle,
   support_tickets: LifeBuoy,
   support_track: LifeBuoy,
+  language_switcher: Languages,
   support_portal: LifeBuoy,
   booking: CalendarClock,
   imported_html: FileCode2,

@@ -7,9 +7,11 @@ import type { SupportPortalData, SupportTicketsData, SupportTrackData } from "./
 import type { BookingData } from "./booking-types.ts";
 import type { FontKey } from "./fonts.ts";
 import type { ShowcaseData } from "./showcase-types.ts";
+import type { LanguageButtonSettings, LanguageSwitcherData } from "./language-switcher-types.ts";
 
 export type { FontKey };
 export * from "./showcase-types.ts";
+export * from "./language-switcher-types.ts";
 
 export type ImageRef = {
   url: string;
@@ -160,6 +162,8 @@ export type HeaderData = {
   showSearch?: boolean;
   showAccount?: boolean;
   showCart?: boolean;
+  /** Where a multi-language site shows its language button, and how it looks. */
+  languageButton?: LanguageButtonSettings;
   /** Page the boutique header's search icon opens (the page with the product list). Unset is "/shop". */
   shopHref?: string;
   cartCount?: number;
@@ -1843,6 +1847,7 @@ export type SectionDataMap = {
   booking: BookingData;
   imported_html: ImportedHtmlData;
   showcase: ShowcaseData;
+  language_switcher: LanguageSwitcherData;
 };
 
 export type ImportedHtmlText = {

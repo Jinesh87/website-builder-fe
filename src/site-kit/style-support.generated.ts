@@ -250,6 +250,11 @@ export const STYLE_SUPPORT: Record<string, Record<string, readonly StyleControl[
     "variant=split": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
     "variant=stacked": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
   },
+  "language_switcher": {
+    "*": ["background","spacing","containerWidth","font","fontSize","colorBackground","colorText"],
+    "variant=dropdown": ["background","spacing","containerWidth","font","fontSize","colorBackground","colorText"],
+    "variant=inline": ["background","spacing","containerWidth","font","fontSize","colorBackground","colorText"],
+  },
   "support_track": {
     "*": ["background","spacing","containerWidth","font","fontSize","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorBorder"],
     "variant=brand": ["background","spacing","containerWidth","font","fontSize","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary"],

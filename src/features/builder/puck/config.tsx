@@ -4,6 +4,7 @@ import type { ComponentConfig, Config } from "@puckeditor/core";
 import { memo, useMemo, type MouseEvent, type ReactNode } from "react";
 import {
   DEFAULT_SECTION_SETTINGS,
+  LanguageButtonPreview,
   SECTION_DEFINITIONS,
   SECTION_PRESETS,
   SectionView,
@@ -352,6 +353,7 @@ function RootRender({ children }: { children: ReactNode }) {
             {children}
           </div>
         </div>
+        <LanguageButtonPreview settings={site.header.languageButton} />
       </SiteFrame>
     </div>
   );
@@ -388,6 +390,7 @@ const baseComponents: { [T in SectionType]: ComponentConfig<SectionProps<T>> } =
   account: sectionComponent("account"),
   support_tickets: sectionComponent("support_tickets"),
   support_track: sectionComponent("support_track"),
+  language_switcher: sectionComponent("language_switcher"),
   booking: sectionComponent("booking"),
   support_portal: sectionComponent("support_portal"),
   imported_html: sectionComponent("imported_html"),

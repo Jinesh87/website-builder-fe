@@ -46,6 +46,8 @@ export const AiDrawer = lazyWithRetry(() => import("./shell/AiDrawer.tsx"), {
   reloadKey: "ai_drawer",
 });
 import ShopCatalogBridge from "./ShopCatalogBridge.tsx";
+import { useLanguagePreview } from "./use-language-preview.ts";
+import { SiteLanguagesPreviewProvider } from "../../site-kit/index.ts";
 import CanvasViewport from "./shell/CanvasViewport.tsx";
 import Inspector from "./shell/Inspector.tsx";
 import LeftRail from "./shell/LeftRail.tsx";
@@ -161,6 +163,7 @@ function EditorShell({ back, onPublish, onCommit }: { back: BackLink; onPublish:
   const [productSlug, setProductSlug] = useState<string | undefined>();
   const [productSelection, setProductSelection] = useState<Record<string, string> | undefined>();
 
+  const languagePreview = useLanguagePreview(website);
   const site = useMemo<BuilderSiteValue>(
     () => ({
       theme: draft.theme,
@@ -259,25 +262,27 @@ function EditorShell({ back, onPublish, onCommit }: { back: BackLink; onPublish:
 
   return (
     <BuilderSiteContext.Provider value={site}>
-      <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
-        <TopBar back={back} onPublish={onPublish} />
-        {PWA_UI_ENABLED && <AppOfferBar />}
-        <div className="relative flex min-h-0 flex-1 overflow-hidden">
-          <LeftRail />
-          <CanvasViewport device={device} onDeselect={handleDeselect}>
-            <ShopCatalogBridge productSlug={productSlug} selection={productSelection}>
-              <Puck.Preview />
-            </ShopCatalogBridge>
-          </CanvasViewport>
-          {website.builderType === "AI" && aiOpen ? (
-            <Suspense fallback={<AiDrawerSkeleton onClose={() => setAiOpen(false)} />}>
-              <AiDrawer />
-            </Suspense>
-          ) : (
-            <Inspector />
-          )}
+      <SiteLanguagesPreviewProvider value={languagePreview}>
+        <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden">
+          <TopBar back={back} onPublish={onPublish} />
+          {PWA_UI_ENABLED && <AppOfferBar />}
+          <div className="relative flex min-h-0 flex-1 overflow-hidden">
+            <LeftRail />
+            <CanvasViewport device={device} onDeselect={handleDeselect}>
+              <ShopCatalogBridge productSlug={productSlug} selection={productSelection}>
+                <Puck.Preview />
+              </ShopCatalogBridge>
+            </CanvasViewport>
+            {website.builderType === "AI" && aiOpen ? (
+              <Suspense fallback={<AiDrawerSkeleton onClose={() => setAiOpen(false)} />}>
+                <AiDrawer />
+              </Suspense>
+            ) : (
+              <Inspector />
+            )}
+          </div>
         </div>
-      </div>
+      </SiteLanguagesPreviewProvider>
     </BuilderSiteContext.Provider>
   );
 }
