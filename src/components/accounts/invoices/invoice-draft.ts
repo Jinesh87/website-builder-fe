@@ -10,12 +10,13 @@ export function savedInvoiceLines(invoice: InvoiceDetail): SaleLine[] {
   return invoice.items.map((line): SaleLine => {
     const variant = line.current?.item.variants.find((row) => row.id === line.current?.variantId);
     if (line.current && variant) {
-      return { item: line.current.item, variant, quantity: String(line.quantity), price: rupeeText(line.pricePaise) };
+      return { item: line.current.item, variant, quantity: String(line.quantity), unit: line.unit ?? "", price: rupeeText(line.pricePaise) };
     }
     return typedLine({
       description: line.productName,
       detail: line.variantName,
       quantity: String(line.quantity),
+      unit: line.unit ?? "",
       price: rupeeText(line.pricePaise),
       gst: String(line.gstPercent),
       priceIncludesGst: line.priceIncludesGst,

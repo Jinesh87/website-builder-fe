@@ -6,6 +6,7 @@ import CommonModal from "../../ui/AppModal.tsx";
 import FormAlert from "../../ui/FormAlert.tsx";
 import SelectInput from "../../ui/SelectInput.tsx";
 import TextInput from "../../ui/TextInput.tsx";
+import { UnitField } from "../documents/units.tsx";
 import { rupeeText } from "../accounts-draft.ts";
 import { CheckRow } from "../accounts-ui.tsx";
 
@@ -31,6 +32,7 @@ export default function ItemDialog({
   const [type, setType] = useState<ItemType>(item?.type ?? "product");
   const [name, setName] = useState(item?.name ?? "");
   const [description, setDescription] = useState(item?.description ?? "");
+  const [unit, setUnit] = useState(item?.unit ?? "");
   const [gst, setGst] = useState(String(item?.gstPercent ?? settings.defaultGstPercent));
   const [includesGst, setIncludesGst] = useState(item?.priceIncludesGst ?? settings.defaultPriceIncludesGst);
   const [listed, setListed] = useState(item?.listed ?? false);
@@ -66,7 +68,7 @@ export default function ItemDialog({
     if (!ready || gstPercent === null || stock === null) return;
     setSaving(true);
     setError(null);
-    const base = { name: name.trim(), description: trimmed(description), gstPercent, priceIncludesGst: includesGst, listed: isProduct && listed };
+    const base = { name: name.trim(), description: trimmed(description), unit: trimmed(unit), gstPercent, priceIncludesGst: includesGst, listed: isProduct && listed };
     const fields = (variant: VariantDraft) => ({
       pricePaise: rupeesToPaise(variant.price) ?? 0,
       costPaise: rupeesToPaise(variant.cost),
@@ -119,7 +121,10 @@ export default function ItemDialog({
             ))}
           </div>
         )}
-        <TextInput label="Name" name="name" value={name} onChange={setName} isRequired autoFocus />
+        <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+          <TextInput label="Name" name="name" value={name} onChange={setName} isRequired autoFocus />
+          <UnitField label="Unit (optional)" value={unit} onChange={setUnit} className="w-full" />
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextInput label="GST %" name="gst" value={gst} onChange={setGst} error={gstPercent === null ? "Enter 0 to 100" : undefined} />
           <SelectInput

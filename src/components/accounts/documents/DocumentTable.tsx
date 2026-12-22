@@ -1,7 +1,8 @@
 import type { LineAmounts } from "../../../api/accounts.ts";
+import { quantityText } from "./units.tsx";
 import { formatInr } from "../../shop/shop-format.ts";
 
-type Line = { id: string; productName: string; variantName: string; quantity: number; gstPercent: number; beforeDiscount: LineAmounts };
+type Line = { id: string; productName: string; variantName: string; quantity: number; unit?: string | null; gstPercent: number; beforeDiscount: LineAmounts };
 
 /**
  * The lines and totals of a saved invoice or quotation. Lines show their own price; a discount on the whole
@@ -44,7 +45,7 @@ export default function DocumentTable({
                   {item.productName}
                   {item.variantName && item.variantName !== "Standard" && <span className="block text-xs text-ink-muted">{item.variantName}</span>}
                 </td>
-                <td className="px-3 py-3 text-right tabular-nums text-ink">{item.quantity}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-ink">{quantityText(item.quantity, item.unit)}</td>
                 <td className="px-3 py-3 text-right tabular-nums text-ink-body">{formatInr(item.beforeDiscount.taxablePaise)}</td>
                 <td className="px-3 py-3 text-right tabular-nums text-ink-body">
                   {formatInr(item.beforeDiscount.gstPaise)} ({item.gstPercent}%)

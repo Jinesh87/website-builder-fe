@@ -55,6 +55,8 @@ export type AccountsItem = {
   id: string;
   type: ItemType;
   name: string;
+  /** What it is counted in on bills: pcs, kg, hour…; null = none. */
+  unit: string | null;
   description: string | null;
   gstPercent: number;
   priceIncludesGst: boolean;
@@ -66,7 +68,7 @@ type Page = { page: number; pageSize: number; total: number };
 export type AccountsItemPage = Page & { items: AccountsItem[] };
 
 type ItemVariantInput = { pricePaise: number; costPaise: number | null; sku: string | null; barcode: string | null };
-type ItemBaseInput = { name: string; description: string | null; gstPercent: number; priceIncludesGst: boolean; listed: boolean };
+type ItemBaseInput = { name: string; description: string | null; unit: string | null; gstPercent: number; priceIncludesGst: boolean; listed: boolean };
 export type ItemCreateInput = ItemBaseInput & ItemVariantInput & { type: ItemType; openingStock: number };
 export type ItemUpdateInput = ItemBaseInput & { variants: (ItemVariantInput & { id: string })[] };
 
@@ -103,6 +105,7 @@ export type InvoiceDetail = InvoiceRow & {
     productName: string;
     variantName: string;
     quantity: number;
+    unit: string | null;
     gstPercent: number;
     taxablePaise: number;
     gstPaise: number;
@@ -148,8 +151,8 @@ export type InvoicePage = Page & { invoices: InvoiceRow[]; unpaid: { count: numb
 
 /** A line of a new invoice or quotation: an item from the list (`pricePaise` replaces its own price on this bill only), or a line typed on the bill. */
 export type SaleItemInput =
-  | { variantId: string; quantity: number; pricePaise: number | null }
-  | { description: string; detail: string | null; quantity: number; pricePaise: number; gstPercent: number; priceIncludesGst: boolean };
+  | { variantId: string; quantity: number; unit: string | null; pricePaise: number | null }
+  | { description: string; detail: string | null; quantity: number; unit: string | null; pricePaise: number; gstPercent: number; priceIncludesGst: boolean };
 
 export type InvoiceCreateInput = {
   customerId: string | null;

@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import { formatInr } from "../../shop/shop-format.ts";
 import SelectInput from "../../ui/SelectInput.tsx";
 import { CellInput } from "../accounts-ui.tsx";
+import { UnitField } from "./units.tsx";
 import { gstPercentOf, type SaleLines, type TypedLine } from "./use-sale-lines.ts";
 
 /** A line typed on the bill: what it is, how many, the price and its GST. */
@@ -41,7 +42,10 @@ export default function TypedLineRow({
         </div>
       </td>
       <td className="px-3 py-3 text-right align-top">
-        <CellInput label={`Quantity of ${name}`} width="w-20" value={line.quantity} invalid={row.quantity === null} onChange={(quantity) => change({ quantity })} />
+        <div className="flex justify-end gap-1.5">
+          <CellInput label={`Quantity of ${name}`} width="w-16" value={line.quantity} invalid={row.quantity === null} onChange={(quantity) => change({ quantity })} />
+          <UnitField ariaLabel={`Unit of ${name}`} value={line.unit} onChange={(unit) => change({ unit })} />
+        </div>
       </td>
       <td className="px-3 py-3 text-right align-top">
         <CellInput label={`Price of ${name}`} width="w-28" value={line.price} invalid={row.price === null} onChange={(price) => change({ price })} />

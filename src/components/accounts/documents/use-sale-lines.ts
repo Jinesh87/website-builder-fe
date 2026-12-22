@@ -4,7 +4,7 @@ import { rupeesToPaise } from "../../shop/pos/pos-cart.ts";
 import { payablePaise, readDiscount, rupeeText, wholeUnits, type DiscountDraft, type PickedItem } from "../accounts-draft.ts";
 
 /** An item from the list, with the quantity and price typed for this bill. */
-export type ListedLine = PickedItem & { typed?: false; quantity: string; price: string };
+export type ListedLine = PickedItem & { typed?: false; quantity: string; unit: string; price: string };
 /** A line typed on the bill (labour, a one-off charge): not in the item list, so no stock. */
 export type TypedLine = {
   typed: true;
@@ -12,6 +12,7 @@ export type TypedLine = {
   description: string;
   detail: string;
   quantity: string;
+  unit: string;
   price: string;
   gst: string;
   priceIncludesGst: boolean;
@@ -74,7 +75,7 @@ export function useSaleLines(
   function add(picked: PickedItem) {
     setLines((current) => {
       const index = current.findIndex((line) => !line.typed && line.variant.id === picked.variant.id);
-      if (index < 0) return [...current, { ...picked, quantity: "1", price: rupeeText(picked.variant.pricePaise) }];
+      if (index < 0) return [...current, { ...picked, quantity: "1", unit: picked.item.unit ?? "", price: rupeeText(picked.variant.pricePaise) }];
       return current.map((line, at) => (at === index ? { ...line, quantity: String((wholeUnits(line.quantity) ?? 0) + 1) } : line));
     });
   }
@@ -91,7 +92,7 @@ export function useSaleLines(
     addTyped: (defaults: TypedLineDefaults) =>
       setLines((current) => [
         ...current,
-        typedLine({ description: "", detail: "", quantity: "1", price: "", gst: String(defaults.gstPercent), priceIncludesGst: defaults.priceIncludesGst }),
+        typedLine({ description: "", detail: "", quantity: "1", unit: "", price: "", gst: String(defaults.gstPercent), priceIncludesGst: defaults.priceIncludesGst }),
       ]),
     change: (key: string, patch: Partial<ListedLine> | Partial<TypedLine>) =>
       setLines((current) => current.map((line) => (lineKey(line) === key ? ({ ...line, ...patch } as SaleLine) : line))),
@@ -104,11 +105,12 @@ export function useSaleLines(
               description: line.description.trim(),
               detail: line.detail.trim() || null,
               quantity: quantity!,
+              unit: line.unit.trim() || null,
               pricePaise: price!,
               gstPercent: gstPercentOf(line.gst)!,
               priceIncludesGst: line.priceIncludesGst,
             }
-          : { variantId: line.variant.id, quantity: quantity!, pricePaise: price === line.variant.pricePaise ? null : price },
+          : { variantId: line.variant.id, quantity: quantity!, unit: line.unit.trim() || null, pricePaise: price === line.variant.pricePaise ? null : price },
       ),
   };
 }

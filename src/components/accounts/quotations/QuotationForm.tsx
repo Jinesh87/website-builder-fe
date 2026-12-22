@@ -24,6 +24,7 @@ function savedLines(quotation: QuotationDetail | null): SaleLine[] {
           description: line.productName,
           detail: line.variantName,
           quantity: String(line.quantity),
+          unit: line.unit ?? "",
           price: rupeeText(line.pricePaise),
           gst: String(line.gstPercent),
           priceIncludesGst: line.priceIncludesGst,
@@ -32,7 +33,7 @@ function savedLines(quotation: QuotationDetail | null): SaleLine[] {
     }
     const variant = line.current?.item.variants.find((row) => row.id === line.current?.variantId);
     if (!line.current || !variant) return [];
-    return [{ item: line.current.item, variant, quantity: String(line.quantity), price: rupeeText(line.pricePaise) }];
+    return [{ item: line.current.item, variant, quantity: String(line.quantity), unit: line.unit ?? "", price: rupeeText(line.pricePaise) }];
   });
 }
 

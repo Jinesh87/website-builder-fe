@@ -6,6 +6,7 @@ import SelectInput from "../../ui/SelectInput.tsx";
 import TextInput from "../../ui/TextInput.tsx";
 import { Card, CellInput } from "../accounts-ui.tsx";
 import ItemPicker from "../ItemPicker.tsx";
+import { UnitField } from "./units.tsx";
 import TypedLineRow from "./TypedLineRow.tsx";
 import type { SaleLines, TypedLineDefaults } from "./use-sale-lines.ts";
 
@@ -62,13 +63,16 @@ export default function SaleLinesCard({
                       </p>
                     </td>
                     <td className="px-3 py-3 text-right">
-                      <CellInput
-                        label={`Quantity of ${line.item.name}`}
-                        width="w-20"
-                        value={line.quantity}
-                        invalid={quantity === null || short}
-                        onChange={(value) => change(row.key, { quantity: value })}
-                      />
+                      <div className="flex justify-end gap-1.5">
+                        <CellInput
+                          label={`Quantity of ${line.item.name}`}
+                          width="w-16"
+                          value={line.quantity}
+                          invalid={quantity === null || short}
+                          onChange={(value) => change(row.key, { quantity: value })}
+                        />
+                        <UnitField ariaLabel={`Unit of ${line.item.name}`} value={line.unit} onChange={(value) => change(row.key, { unit: value })} />
+                      </div>
                     </td>
                     <td className="px-3 py-3 text-right">
                       <CellInput

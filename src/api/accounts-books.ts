@@ -92,6 +92,7 @@ export type QuotationDetail = QuotationRow & {
     productName: string;
     variantName: string;
     quantity: number;
+    unit: string | null;
     pricePaise: number;
     gstPercent: number;
     taxablePaise: number;
