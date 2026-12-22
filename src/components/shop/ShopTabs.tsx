@@ -3,6 +3,7 @@ import {
   MAIN_SECTIONS,
   SETTINGS_SECTIONS,
   isSettingsSection,
+  sectionLabel,
   sectionShown,
   type ShopSection,
   type SiteKind,
@@ -48,7 +49,9 @@ export default function ShopTabs({
           aria-label="Shop"
           className="flex gap-1 overflow-x-auto border-b border-line"
         >
-          {main.map(({ id, label }) => {
+          {main.map((tab) => {
+            const { id } = tab;
+            const label = sectionLabel(tab, site);
             const active = section === id;
             return (
               <button
@@ -79,7 +82,7 @@ export default function ShopTabs({
           aria-label="Shop settings"
           className="flex gap-1 overflow-x-auto border-b border-line"
         >
-          {SETTINGS_SECTIONS.map(({ id, label }) => (
+          {SETTINGS_SECTIONS.filter((tab) => sectionShown(tab.id, site)).map(({ id, label }) => (
             <button
               key={id}
               type="button"

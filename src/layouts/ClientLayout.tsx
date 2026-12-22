@@ -1,7 +1,8 @@
-import { BarChart3, Blocks, BookOpenText, Bot, CalendarClock, Coins, Globe, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, PartyPopper, QrCode, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, Blocks, BookOpenText, Bot, CalendarClock, Coins, Globe, GraduationCap, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, PartyPopper, QrCode, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import { accountsSections } from "../components/accounts/accounts-sections.ts";
 import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
+import { useShopWebsites } from "../hooks/use-shop-websites.ts";
 import { useSupportUnread } from "../hooks/use-support-unread.ts";
 import { useWebsiteEnquiryCounts } from "../hooks/use-website-enquiry-counts.ts";
 import AppShell, { type ShellNavChild, type ShellNavItem } from "./AppShell.tsx";
@@ -15,6 +16,16 @@ const SHOP_LINKS: ShellNavChild[] = [
   { label: "Offers", to: "/shop?section=offers" },
   { label: "Sales summary", to: "/shop/sales" },
   // Shop settings, Invoice template, Order emails, Razorpay, Razorpay logs, WhatsApp offers.
+  { label: "Settings", to: "/shop?section=settings", alsoActiveFor: SETTINGS_SECTION_IDS },
+];
+
+/** The Shop menu while the chosen website is a school: admissions and fees instead of products and stock. */
+const SCHOOL_LINKS: ShellNavChild[] = [
+  { label: "Admissions", to: "/shop?section=school-admissions", isDefault: true },
+  { label: "Campus visits", to: "/shop?section=school-visits" },
+  { label: "Classes, seats & fees", to: "/shop?section=school-classes" },
+  { label: "Fee payments", to: "/shop?section=orders" },
+  { label: "News & events", to: "/shop?section=school-news" },
   { label: "Settings", to: "/shop?section=settings", alsoActiveFor: SETTINGS_SECTION_IDS },
 ];
 
@@ -45,10 +56,11 @@ const SUPPORT_LINKS: ShellNavChild[] = [
   { label: "Team", to: "/team" },
 ];
 
-type NavFlags = { shopOn: boolean; posOn: boolean; appointmentsOn: boolean; supportOn: boolean; chatbotOn: boolean; newsletterOn: boolean; accountsOn: boolean; activeModules: string[] };
+type NavFlags = { schoolOn: boolean; shopOn: boolean; posOn: boolean; appointmentsOn: boolean; supportOn: boolean; chatbotOn: boolean; newsletterOn: boolean; accountsOn: boolean; activeModules: string[] };
 
-function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsletterOn, accountsOn, activeModules }: NavFlags, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
-  const shopLinks = posOn ? [...SHOP_LINKS, ...POS_LINKS] : SHOP_LINKS;
+function clientNav({ schoolOn, shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsletterOn, accountsOn, activeModules }: NavFlags, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
+  const shopLinks = schoolOn ? SCHOOL_LINKS : posOn ? [...SHOP_LINKS, ...POS_LINKS] : SHOP_LINKS;
+  const shop = schoolOn ? { label: "School", icon: GraduationCap } : { label: "Shop", icon: ShoppingBag };
   return [
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", end: true },
     { label: "My websites", icon: Globe, to: "/websites", activePrefixes: ["/websites"] },
@@ -57,7 +69,7 @@ function clientNav({ shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsle
     { label: "Offers", icon: Megaphone, to: "/offers" },
     { label: "Festival display", icon: PartyPopper, to: "/festivals" },
     // Modules show while they are installed on the Apps page.
-    ...(shopOn ? [{ label: "Shop", icon: ShoppingBag, to: "/shop", children: shopLinks, collapsible: true }] : []),
+    ...(shopOn ? [{ ...shop, to: "/shop", children: shopLinks, collapsible: true }] : []),
     ...(accountsOn ? [{ label: "Accounts", icon: BookOpenText, to: "/accounts", children: accountsLinks(activeModules), collapsible: true }] : []),
     ...(appointmentsOn
       ? [{ label: "Appointments", icon: CalendarClock, to: "/appointments", activePrefixes: ["/appointments"], children: APPOINTMENT_LINKS, collapsible: true }]
@@ -79,8 +91,12 @@ export default function ClientLayout() {
   const enquiries = useWebsiteEnquiryCounts();
   const supportOn = Boolean(user?.client?.supportTicketsFeatureEnabled);
   const unreadTickets = useSupportUnread(supportOn);
+  // The Shop menu follows the website picked on the Shop page; a school gets the school menu.
+  const shopSites = useShopWebsites();
+  const schoolOn = Boolean(shopSites.websites?.find((site) => site.id === shopSites.selectedId)?.hasSchool);
   const nav = clientNav(
     {
+      schoolOn,
       shopOn: Boolean(user?.client?.shopFeatureEnabled),
       posOn: Boolean(user?.client?.posEnabled),
       appointmentsOn: Boolean(user?.client?.appointmentsFeatureEnabled),
