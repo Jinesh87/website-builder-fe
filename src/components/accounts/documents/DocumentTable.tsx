@@ -1,4 +1,4 @@
-import { itemLabel, type LineAmounts } from "../../../api/accounts.ts";
+import type { LineAmounts } from "../../../api/accounts.ts";
 import { formatInr } from "../../shop/shop-format.ts";
 
 type Line = { id: string; productName: string; variantName: string; quantity: number; gstPercent: number; beforeDiscount: LineAmounts };
@@ -40,7 +40,10 @@ export default function DocumentTable({
           <tbody className="divide-y divide-line">
             {items.map((item) => (
               <tr key={item.id}>
-                <td className="px-5 py-3 text-ink">{itemLabel(item)}</td>
+                <td className="px-5 py-3 text-ink">
+                  {item.productName}
+                  {item.variantName && item.variantName !== "Standard" && <span className="block text-xs text-ink-muted">{item.variantName}</span>}
+                </td>
                 <td className="px-3 py-3 text-right tabular-nums text-ink">{item.quantity}</td>
                 <td className="px-3 py-3 text-right tabular-nums text-ink-body">{formatInr(item.beforeDiscount.taxablePaise)}</td>
                 <td className="px-3 py-3 text-right tabular-nums text-ink-body">
