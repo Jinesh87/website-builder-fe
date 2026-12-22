@@ -8,6 +8,11 @@ export type AccountsSettings = {
   nextInvoiceLabel: string;
   /** Items with this many units or fewer are low on stock. */
   lowStockAt: number;
+  /** Days a new invoice gives to pay; 0 is due on receipt. */
+  paymentTermsDays: number;
+  /** Terms a new invoice or quotation starts with. */
+  invoiceTerms: string | null;
+  quotationTerms: string | null;
   business: {
     businessName: string | null;
     gstin: string | null;
@@ -56,7 +61,7 @@ export type ItemUpdateInput = ItemBaseInput & { variants: (ItemVariantInput & { 
 
 export type InvoiceStatus = "paid" | "partial" | "unpaid" | "cancelled";
 /** "unpaid" finds partly paid invoices too. */
-export type InvoiceFilter = "paid" | "unpaid" | "cancelled";
+export type InvoiceFilter = "paid" | "unpaid" | "overdue" | "cancelled";
 export type InvoicePaymentMethod = "cash" | "upi" | "card" | "bank";
 /** Money handed over with a new bill; null amount = all of it. */
 export type NewBillPayment = { method: InvoicePaymentMethod; reference: string | null; amountPaise: number | null };
@@ -72,6 +77,10 @@ export type InvoiceRow = {
   /** Still to be paid. Negative on a cancelled invoice whose money hasn't been given back. */
   duePaise: number;
   createdAt: string;
+  /** The day payment is due, YYYY-MM-DD; null on invoices made before due dates. */
+  dueOn: string | null;
+  /** Something is still due after that day. */
+  overdue: boolean;
 };
 
 /** One line of a saved invoice or quotation, before or after a discount. */
@@ -110,6 +119,7 @@ export type InvoiceDetail = InvoiceRow & {
   payments: Payment[];
   quotation: { id: string; number: string } | null;
   note: string | null;
+  terms: string | null;
   cancelReason: string | null;
   createdBy: string | null;
 };
@@ -130,6 +140,9 @@ export type InvoiceCreateInput = {
   discount: { type: "amount" | "percent"; value: number } | null;
   note: string | null;
   payment: NewBillPayment | null;
+  /** YYYY-MM-DD, or null for none. */
+  dueOn: string | null;
+  terms: string | null;
 };
 
 /** Changes to an invoice in force. Payments are recorded on their own. */
@@ -216,7 +229,9 @@ export function accountsApi(websiteId: string) {
   return {
     ...accountsBooksApi(base),
     settings: () => request<{ settings: AccountsSettings }>(`${base}/settings`).then((data) => data.settings),
-    saveSettings: (patch: Partial<Pick<AccountsSettings, "invoicePrefix" | "nextInvoiceNumber" | "lowStockAt">>) =>
+    saveSettings: (
+      patch: Partial<Pick<AccountsSettings, "invoicePrefix" | "nextInvoiceNumber" | "lowStockAt" | "paymentTermsDays" | "invoiceTerms" | "quotationTerms">>,
+    ) =>
       request<{ settings: AccountsSettings }>(`${base}/settings`, { method: "PATCH", body: patch }).then((data) => data.settings),
 
     items: (query: { search?: string; type?: ItemType; page?: number }) => request<AccountsItemPage>(`${base}/items${queryString(query)}`),

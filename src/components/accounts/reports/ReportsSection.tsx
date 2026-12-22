@@ -175,7 +175,10 @@ function DuesCard({ title, kind, rows, totalPaise }: { title: string; kind: "cus
                 )}
                 <p className="text-xs text-ink-muted">{about(row)}</p>
               </div>
-              <span className="shrink-0 font-medium tabular-nums text-ink">{formatInr(row.duePaise)}</span>
+              <div className="shrink-0 text-right tabular-nums">
+                <p className="font-medium text-ink">{formatInr(row.duePaise)}</p>
+                {row.overduePaise > 0 && <p className="text-xs font-medium text-red-700">{formatInr(row.overduePaise)} overdue</p>}
+              </div>
             </li>
           ))}
         </ul>

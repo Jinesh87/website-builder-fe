@@ -11,6 +11,7 @@ import { formatDay } from "../accounts-draft.ts";
 import { BackButton, Card, ListState } from "../accounts-ui.tsx";
 import DocumentButtons from "../documents/DocumentButtons.tsx";
 import DocumentTable from "../documents/DocumentTable.tsx";
+import TermsBlock from "../documents/TermsBlock.tsx";
 import BillPaymentFields, { useBillPayment } from "../payments/BillPaymentFields.tsx";
 import { useList } from "../use-list.ts";
 import { useOpenRecord } from "../use-record-view.ts";
@@ -132,6 +133,7 @@ export default function QuotationView({
           </div>
         </div>
         <DocumentTable {...quotation} />
+        {quotation.terms && <TermsBlock terms={quotation.terms} />}
         {status !== "invoiced" && (
           <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
             {isOpen ? (

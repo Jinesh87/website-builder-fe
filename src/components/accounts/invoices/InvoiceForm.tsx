@@ -5,10 +5,11 @@ import { errorMessage } from "../../../api/http.ts";
 import FormAlert from "../../ui/FormAlert.tsx";
 import TextAreaInput from "../../ui/TextAreaInput.tsx";
 import { formatInr } from "../../shop/shop-format.ts";
-import { BackButton, Card } from "../accounts-ui.tsx";
+import { addDays, dayInIndia, todayInIndia } from "../accounts-draft.ts";
+import { BackButton, Card, DateInput } from "../accounts-ui.tsx";
 import SaleLinesCard from "../documents/SaleLinesCard.tsx";
 import { useSaleLines } from "../documents/use-sale-lines.ts";
-import { goneItems, heldStock, savedInvoiceDiscount, savedInvoiceLines } from "./invoice-draft.ts";
+import { dueText, goneItems, heldStock, savedInvoiceDiscount, savedInvoiceLines } from "./invoice-draft.ts";
 import BillPaymentFields, { useBillPayment } from "../payments/BillPaymentFields.tsx";
 import BillPartyFields from "../people/BillPartyFields.tsx";
 import { EMPTY_PERSON, personDetails, personDraft, useBillParty } from "../people/use-bill-party.tsx";
@@ -41,6 +42,10 @@ export default function InvoiceForm({
   );
   const payment = useBillPayment(lines.totalPaise);
   const [note, setNote] = useState(invoice?.note ?? "");
+  const invoiceDay = invoice ? dayInIndia(invoice.createdAt) : todayInIndia();
+  // An invoice from before due dates starts without one.
+  const [dueOn, setDueOn] = useState(invoice ? (invoice.dueOn ?? "") : addDays(invoiceDay, settings.paymentTermsDays));
+  const [terms, setTerms] = useState((invoice ? invoice.terms : settings.invoiceTerms) ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = customer.details.name.trim() !== "" && lines.ready && (invoice !== null || !payment.error);
@@ -61,6 +66,8 @@ export default function InvoiceForm({
         items: lines.items(),
         discount: lines.off.discount,
         note: note.trim() || null,
+        dueOn: dueOn || null,
+        terms: terms.trim() || null,
       };
       onSaved(invoice ? await api.updateInvoice(invoice.id, input) : await api.createInvoice({ ...input, payment: payment.payment }));
     } catch (err) {
@@ -90,11 +97,25 @@ export default function InvoiceForm({
         typedDefaults={{ gstPercent: settings.defaultGstPercent, priceIncludesGst: settings.defaultPriceIncludesGst }}
         text="Change a price here to charge something different on this invoice only."
       />
-      <Card title={invoice ? "Note" : "Payment and note"}>
+      <Card title={invoice ? "Due date, note and terms" : "Payment, due date and terms"}>
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           {!invoice && <BillPaymentFields state={payment} />}
+          <div>
+            <DateInput label="Due date (optional)" value={dueOn} onChange={setDueOn} min={invoiceDay} />
+            <p className="mt-1 text-xs text-ink-muted">{dueText(invoiceDay, dueOn)}</p>
+          </div>
           <div className="sm:col-span-2">
             <TextAreaInput label="Note on the invoice (optional)" name="note" rows={2} value={note} onChange={setNote} placeholder="Bank details, warranty, thank you…" />
+          </div>
+          <div className="sm:col-span-2">
+            <TextAreaInput
+              label="Terms and conditions (optional)"
+              name="terms"
+              rows={3}
+              value={terms}
+              onChange={setTerms}
+              placeholder="Printed at the bottom. Set the usual ones under Accounts → Settings."
+            />
           </div>
         </div>
       </Card>

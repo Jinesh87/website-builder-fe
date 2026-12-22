@@ -1,8 +1,9 @@
-type Tone = "good" | "wait" | "quiet";
+type Tone = "good" | "wait" | "late" | "quiet";
 
 const TONE: Record<Tone, string> = {
   good: "bg-emerald-50 text-emerald-700",
   wait: "bg-amber-50 text-amber-800",
+  late: "bg-red-50 text-red-700",
   quiet: "bg-canvas text-ink-muted",
 };
 

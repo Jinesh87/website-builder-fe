@@ -3,6 +3,8 @@ import { Button } from "@heroui/react";
 import { Pencil } from "lucide-react";
 import type { AccountsApi, AccountsSettings } from "../../../api/accounts.ts";
 import { formatWhen } from "../../shop/shop-format.ts";
+import { formatDay } from "../accounts-draft.ts";
+import TermsBlock from "../documents/TermsBlock.tsx";
 import FormAlert from "../../ui/FormAlert.tsx";
 import { BackButton, Card, ListState } from "../accounts-ui.tsx";
 import DocumentButtons from "../documents/DocumentButtons.tsx";
@@ -68,7 +70,7 @@ export default function InvoiceView({
         text={`${formatWhen(invoice.createdAt)}${invoice.createdBy ? ` · made by ${invoice.createdBy}` : ""}`}
         actions={
           <>
-            <InvoiceStatusBadge status={invoice.status} />
+            <InvoiceStatusBadge status={invoice.status} overdue={invoice.overdue} />
             <DocumentButtons
               name="invoice"
               number={invoice.number}
@@ -106,10 +108,16 @@ export default function InvoiceView({
                 </button>
               </p>
             )}
+            {invoice.dueOn && invoice.duePaise > 0 && (
+              <p className={invoice.overdue ? "font-medium text-red-700" : undefined}>
+                {invoice.overdue ? `Overdue: it was due by ${formatDay(invoice.dueOn)}` : `Due by ${formatDay(invoice.dueOn)}`}
+              </p>
+            )}
             {invoice.status === "cancelled" && <p>Cancelled{invoice.cancelReason ? `: ${invoice.cancelReason}` : ""}</p>}
           </div>
         </div>
         <DocumentTable {...invoice} />
+        {invoice.terms && <TermsBlock terms={invoice.terms} />}
         {invoice.status !== "cancelled" && (
           <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
             <Button size="sm" variant="outline" onPress={() => setCancelling(true)}>

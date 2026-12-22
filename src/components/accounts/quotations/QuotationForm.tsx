@@ -60,6 +60,7 @@ export default function QuotationForm({
   const lines = useSaleLines({ lines: savedLines(quotation), discount: savedDiscount(quotation) }, false);
   const [validUntil, setValidUntil] = useState(quotation?.validUntil ?? "");
   const [note, setNote] = useState(quotation?.note ?? "");
+  const [terms, setTerms] = useState((quotation ? quotation.terms : settings.quotationTerms) ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const gone = quotation?.items.filter((item) => !item.typed && !item.current) ?? [];
@@ -81,6 +82,7 @@ export default function QuotationForm({
         discount: lines.off.discount,
         validUntil: validUntil || null,
         note: note.trim() || null,
+        terms: terms.trim() || null,
       };
       onSaved(quotation ? await api.updateQuotation(quotation.id, input) : await api.createQuotation(input));
     } catch (err) {
@@ -111,7 +113,17 @@ export default function QuotationForm({
         <div className="grid gap-4 p-5 sm:grid-cols-2">
           <DateInput label="Valid until (optional)" value={validUntil} onChange={setValidUntil} min={todayInIndia()} />
           <div className="sm:col-span-2">
-            <TextAreaInput label="Note on the quotation (optional)" name="note" rows={2} value={note} onChange={setNote} placeholder="Delivery time, terms…" />
+            <TextAreaInput label="Note on the quotation (optional)" name="note" rows={2} value={note} onChange={setNote} placeholder="Delivery time, thank you…" />
+          </div>
+          <div className="sm:col-span-2">
+            <TextAreaInput
+              label="Terms and conditions (optional)"
+              name="terms"
+              rows={3}
+              value={terms}
+              onChange={setTerms}
+              placeholder="Printed at the bottom. Set the usual ones under Accounts → Settings."
+            />
           </div>
         </div>
       </Card>

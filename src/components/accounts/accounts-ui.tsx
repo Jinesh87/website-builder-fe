@@ -137,3 +137,17 @@ export function DateInput({
     </label>
   );
 }
+
+export type SaveMessage = { status: "success" | "danger"; text: string } | null;
+
+/** A settings card's Save button, with how the last save went above it. */
+export function SaveRow({ saving, message, onSave, isDisabled = false }: { saving: boolean; message: SaveMessage; onSave: () => Promise<void>; isDisabled?: boolean }) {
+  return (
+    <div className="col-span-full space-y-3">
+      {message && <FormAlert status={message.status}>{message.text}</FormAlert>}
+      <Button size="sm" onPress={() => void onSave()} isPending={saving} isDisabled={saving || isDisabled}>
+        Save
+      </Button>
+    </div>
+  );
+}

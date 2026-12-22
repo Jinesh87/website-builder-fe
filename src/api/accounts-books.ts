@@ -96,6 +96,7 @@ export type QuotationDetail = QuotationRow & {
   taxablePaise: number;
   gstPaise: number;
   note: string | null;
+  terms: string | null;
   invoice: { id: string; number: string } | null;
   createdBy: string | null;
 };
@@ -108,6 +109,7 @@ export type QuotationInput = {
   discount: { type: "amount" | "percent"; value: number } | null;
   validUntil: string | null;
   note: string | null;
+  terms: string | null;
 };
 
 export type ExpenseInput = {
@@ -154,7 +156,16 @@ export type AccountsReport = {
   gst: { collectedPaise: number; onPurchasesPaise: number; onExpensesPaise: number; balancePaise: number };
 };
 
-export type DueRow = { partyId: string | null; name: string; phone: string | null; bills: number; oldest: string; duePaise: number };
+export type DueRow = {
+  partyId: string | null;
+  name: string;
+  phone: string | null;
+  bills: number;
+  oldest: string;
+  duePaise: number;
+  /** The part of it past its due date (customers only). */
+  overduePaise: number;
+};
 export type AccountsDues = { customers: DueRow[]; suppliers: DueRow[]; customersPaise: number; suppliersPaise: number };
 
 export function queryString(values: Record<string, string | number | undefined>): string {

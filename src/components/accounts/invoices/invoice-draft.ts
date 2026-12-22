@@ -40,3 +40,11 @@ export function heldStock(invoice: InvoiceDetail): Record<string, number> {
   }
   return held;
 }
+
+/** How long the customer gets, under the due date: "Due on receipt", "15 days to pay", or none. */
+export function dueText(invoiceDay: string, dueOn: string): string {
+  if (!dueOn) return "No due date: it won't show as overdue.";
+  const days = Math.round((Date.parse(`${dueOn}T00:00:00Z`) - Date.parse(`${invoiceDay}T00:00:00Z`)) / 86_400_000);
+  if (days <= 0) return "Due on receipt.";
+  return `${days} ${days === 1 ? "day" : "days"} to pay.`;
+}

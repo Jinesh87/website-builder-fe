@@ -6,6 +6,7 @@ import { useDebouncedValue } from "../../../hooks/use-debounced-value.ts";
 import ShopSearchField from "../../shop/ShopSearchField.tsx";
 import { formatInr, formatWhen } from "../../shop/shop-format.ts";
 import SelectInput from "../../ui/SelectInput.tsx";
+import { formatDay } from "../accounts-draft.ts";
 import { Card, ListState, Pager } from "../accounts-ui.tsx";
 import { useList } from "../use-list.ts";
 import { useRecordView } from "../use-record-view.ts";
@@ -73,6 +74,7 @@ function InvoiceList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => vo
             options={[
               { value: "", label: "All invoices" },
               { value: "unpaid", label: "Not fully paid" },
+              { value: "overdue", label: "Overdue" },
               { value: "paid", label: "Paid" },
               { value: "cancelled", label: "Cancelled" },
             ]}
@@ -113,7 +115,10 @@ function InvoiceList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => vo
                     <p className="truncate text-xs text-ink-muted">{invoice.customer.phone ?? invoice.customer.email ?? ""}</p>
                   </td>
                   <td className="px-3 py-3">
-                    <InvoiceStatusBadge status={invoice.status} />
+                    <InvoiceStatusBadge status={invoice.status} overdue={invoice.overdue} />
+                    {invoice.dueOn && invoice.duePaise > 0 && (
+                      <p className={`mt-0.5 text-xs ${invoice.overdue ? "text-red-700" : "text-ink-muted"}`}>Due {formatDay(invoice.dueOn)}</p>
+                    )}
                   </td>
                   <td className="px-3 py-3 text-right tabular-nums text-ink">
                     <p className="font-medium">{formatInr(invoice.totalPaise)}</p>
