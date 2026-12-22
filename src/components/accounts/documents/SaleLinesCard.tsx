@@ -102,15 +102,18 @@ export default function SaleLinesCard({ api, lines, text }: { api: AccountsApi; 
             ]}
           />
         </div>
-        <div className="text-right">
+        <dl className="grid min-w-52 grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm text-ink-muted">
           {off.paise > 0 && (
-            <p className="text-sm text-ink-muted">
-              {formatInr(subtotal)} − {formatInr(off.paise)}
-            </p>
+            <>
+              <dt>Subtotal</dt>
+              <dd className="text-right tabular-nums text-ink-body">{formatInr(subtotal)}</dd>
+              <dt>Discount</dt>
+              <dd className="text-right tabular-nums text-ink-body">−{formatInr(off.paise)}</dd>
+            </>
           )}
-          <p className="text-xs text-ink-muted">Total, GST included</p>
-          <p className="text-2xl font-semibold tabular-nums text-ink">{formatInr(totalPaise)}</p>
-        </div>
+          <dt className="self-end">Total, GST included</dt>
+          <dd className="text-right text-2xl font-semibold tabular-nums text-ink">{formatInr(totalPaise)}</dd>
+        </dl>
       </div>
     </Card>
   );

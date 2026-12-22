@@ -74,6 +74,9 @@ export type InvoiceRow = {
   createdAt: string;
 };
 
+/** One line of a saved invoice or quotation, before or after a discount. */
+export type LineAmounts = { taxablePaise: number; gstPaise: number; totalPaise: number };
+
 export type InvoiceDetail = InvoiceRow & {
   items: {
     id: string;
@@ -83,9 +86,14 @@ export type InvoiceDetail = InvoiceRow & {
     gstPercent: number;
     taxablePaise: number;
     gstPaise: number;
+    /** After this line's share of the discount. */
     totalPaise: number;
+    /** The line at its own price, before the discount: what is shown. */
+    beforeDiscount: LineAmounts;
   }[];
-  /** Already taken off the lines. */
+  /** All lines before the discount. */
+  subtotalPaise: number;
+  /** Already taken off the lines' taxable value and GST. */
   discountPaise: number;
   taxablePaise: number;
   gstPaise: number;

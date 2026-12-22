@@ -1,4 +1,4 @@
-import type { AccountsItem, InvoiceBuyer, InvoiceDetail, InvoicePaymentMethod, NewBillPayment, PurchaseDetail } from "./accounts.ts";
+import type { AccountsItem, InvoiceBuyer, InvoiceDetail, InvoicePaymentMethod, LineAmounts, NewBillPayment, PurchaseDetail } from "./accounts.ts";
 import { request, requestBlob } from "./http.ts";
 
 /** Accounts, second part: customers, suppliers, payments, quotations, expenses and reports. */
@@ -78,11 +78,16 @@ export type QuotationDetail = QuotationRow & {
     gstPercent: number;
     taxablePaise: number;
     gstPaise: number;
+    /** After this line's share of the discount. */
     totalPaise: number;
+    /** The line at its own price, before the discount: what is shown. */
+    beforeDiscount: LineAmounts;
     /** The item as it is now; null once deleted. */
     current: { item: AccountsItem; variantId: string } | null;
   }[];
   discount: { type: "amount" | "percent"; value: number } | null;
+  /** All lines before the discount. */
+  subtotalPaise: number;
   discountPaise: number;
   taxablePaise: number;
   gstPaise: number;
