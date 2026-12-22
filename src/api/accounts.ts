@@ -90,11 +90,20 @@ export type InvoiceDetail = InvoiceRow & {
     totalPaise: number;
     /** The line at its own price, before the discount: what is shown. */
     beforeDiscount: LineAmounts;
+    /** The price per unit as it was typed, before the discount; with GST or before it, as `priceIncludesGst` says. */
+    pricePaise: number;
+    priceIncludesGst: boolean;
+    /** Not from the item list: typed on the invoice, or its item has been deleted since. */
+    typed: boolean;
+    /** The item it is in the list now, for editing; null for typed lines or when it is gone. */
+    current: { item: AccountsItem; variantId: string } | null;
   }[];
   /** All lines before the discount. */
   subtotalPaise: number;
   /** Already taken off the lines' taxable value and GST. */
   discountPaise: number;
+  /** The discount as it was given, for editing. */
+  discount: { type: "amount" | "percent"; value: number } | null;
   taxablePaise: number;
   gstPaise: number;
   customerId: string | null;
@@ -122,6 +131,9 @@ export type InvoiceCreateInput = {
   note: string | null;
   payment: NewBillPayment | null;
 };
+
+/** Changes to an invoice in force. Payments are recorded on their own. */
+export type InvoiceUpdateInput = Omit<InvoiceCreateInput, "payment">;
 
 /** "unknown": saved before payments were recorded. "refund": the supplier owes money back. */
 export type PurchaseStatus = "unknown" | "paid" | "partial" | "unpaid" | "refund";
@@ -219,6 +231,8 @@ export function accountsApi(websiteId: string) {
     invoice: (id: string) => request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}`).then(invoice),
     createInvoice: (input: InvoiceCreateInput) =>
       request<{ invoice: InvoiceDetail }>(`${base}/invoices`, { method: "POST", body: input }).then(invoice),
+    updateInvoice: (id: string, input: InvoiceUpdateInput) =>
+      request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}`, { method: "PUT", body: input }).then(invoice),
     cancelInvoice: (id: string, reason: string | null) =>
       request<{ invoice: InvoiceDetail }>(`${base}/invoices/${id}/cancel`, { method: "POST", body: { reason } }).then(invoice),
     invoiceHtml: (id: string) => requestBlob(`${base}/invoices/${id}/print`).then((blob) => blob.text()),

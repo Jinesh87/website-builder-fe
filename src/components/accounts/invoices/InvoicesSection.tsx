@@ -32,14 +32,16 @@ export default function InvoicesSection({
         api={api}
         settings={settings}
         onBack={() => setView({ kind: "list" })}
-        onCreated={(invoice) => {
+        onSaved={(invoice) => {
           setView({ kind: "open", id: invoice.id });
           onInvoiceMade();
         }}
       />
     );
   }
-  if (view.kind === "open") return <InvoiceView key={view.id} api={api} invoiceId={view.id} onBack={() => setView({ kind: "list" })} />;
+  if (view.kind === "open") {
+    return <InvoiceView key={view.id} api={api} settings={settings} invoiceId={view.id} onBack={() => setView({ kind: "list" })} />;
+  }
   return <InvoiceList api={api} onNew={() => setView({ kind: "new" })} onOpen={(id) => setView({ kind: "open", id })} />;
 }
 

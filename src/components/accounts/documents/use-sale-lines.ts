@@ -37,8 +37,15 @@ export function gstPercentOf(text: string): number | null {
   return /^\d{1,3}$/.test(text.trim()) && Number(text) <= 100 ? Number(text) : null;
 }
 
-/** The items and discount being typed on an invoice or quotation, priced as you type. */
-export function useSaleLines(initial: { lines: SaleLine[]; discount: DiscountDraft } = { lines: [], discount: NO_DISCOUNT }, checkStock = true) {
+/**
+ * The items and discount being typed on an invoice or quotation, priced as you type. `held`: units of each variant
+ * the invoice being edited already took out of stock, so they count as available again.
+ */
+export function useSaleLines(
+  initial: { lines: SaleLine[]; discount: DiscountDraft } = { lines: [], discount: NO_DISCOUNT },
+  checkStock = true,
+  held: Record<string, number> = {},
+) {
   const [lines, setLines] = useState(initial.lines);
   const [discount, setDiscount] = useState(initial.discount);
 
@@ -47,13 +54,15 @@ export function useSaleLines(initial: { lines: SaleLine[]; discount: DiscountDra
     const price = rupeesToPaise(line.price);
     const gstPercent = line.typed ? gstPercentOf(line.gst) : line.item.gstPercent;
     const priceIncludesGst = line.typed ? line.priceIncludesGst : line.item.priceIncludesGst;
-    const short = !line.typed && checkStock && line.item.type === "product" && quantity !== null && quantity > line.variant.quantity;
+    const available = line.typed ? 0 : line.variant.quantity + (held[line.variant.id] ?? 0);
+    const short = !line.typed && checkStock && line.item.type === "product" && quantity !== null && quantity > available;
     const valid = quantity !== null && price !== null && gstPercent !== null && !short && (!line.typed || line.description.trim() !== "");
     return {
       line,
       key: lineKey(line),
       quantity,
       price,
+      available,
       short,
       valid,
       totalPaise: quantity !== null && price !== null && gstPercent !== null ? payablePaise(price, { gstPercent, priceIncludesGst }) * quantity : 0,

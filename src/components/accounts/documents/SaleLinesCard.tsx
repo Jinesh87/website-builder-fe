@@ -48,7 +48,7 @@ export default function SaleLinesCard({
             </thead>
             <tbody className="divide-y divide-line">
               {priced.map((row) => {
-                const { line, quantity, price, short, totalPaise } = row;
+                const { line, quantity, price, available, short, totalPaise } = row;
                 if (line.typed) return <TypedLineRow key={row.key} line={line} row={row} lines={lines} />;
                 return (
                   <tr key={line.variant.id}>
@@ -58,7 +58,7 @@ export default function SaleLinesCard({
                         {line.variant.name !== "Standard" && ` (${line.variant.name})`}
                       </p>
                       <p className={`text-xs ${short ? "text-danger" : "text-ink-muted"}`}>
-                        {line.item.type === "service" ? "Service" : short ? `Only ${line.variant.quantity} in stock` : `${line.variant.quantity} in stock`}
+                        {line.item.type === "service" ? "Service" : short ? `Only ${available} in stock` : `${available} in stock`}
                       </p>
                     </td>
                     <td className="px-3 py-3 text-right">

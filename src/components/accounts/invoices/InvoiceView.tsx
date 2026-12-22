@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
-import type { AccountsApi } from "../../../api/accounts.ts";
+import { Pencil } from "lucide-react";
+import type { AccountsApi, AccountsSettings } from "../../../api/accounts.ts";
 import { formatWhen } from "../../shop/shop-format.ts";
 import FormAlert from "../../ui/FormAlert.tsx";
 import { BackButton, Card, ListState } from "../accounts-ui.tsx";
@@ -10,13 +11,25 @@ import PaymentsCard from "../payments/PaymentsCard.tsx";
 import { useList } from "../use-list.ts";
 import { useOpenRecord } from "../use-record-view.ts";
 import CancelInvoiceDialog from "./CancelInvoiceDialog.tsx";
+import InvoiceForm from "./InvoiceForm.tsx";
 import InvoiceStatusBadge from "./InvoiceStatusBadge.tsx";
 
-/** One invoice: print, PDF, email, its payments, and cancel. */
-export default function InvoiceView({ api, invoiceId, onBack }: { api: AccountsApi; invoiceId: string; onBack: () => void }) {
+/** One invoice: print, PDF, email, its payments, edit and cancel. */
+export default function InvoiceView({
+  api,
+  settings,
+  invoiceId,
+  onBack,
+}: {
+  api: AccountsApi;
+  settings: AccountsSettings;
+  invoiceId: string;
+  onBack: () => void;
+}) {
   const { data: invoice, error, setData: setInvoice } = useList(() => api.invoice(invoiceId), invoiceId);
   const [message, setMessage] = useState<{ status: "success" | "danger"; text: string } | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [editing, setEditing] = useState(false);
   const openRecord = useOpenRecord();
 
   if (!invoice) {
@@ -25,6 +38,22 @@ export default function InvoiceView({ api, invoiceId, onBack }: { api: AccountsA
         <BackButton label="Invoices" onPress={onBack} />
         <ListState error={error} loading={!error} empty={null} />
       </div>
+    );
+  }
+
+  if (editing) {
+    return (
+      <InvoiceForm
+        api={api}
+        settings={settings}
+        invoice={invoice}
+        onBack={() => setEditing(false)}
+        onSaved={(next) => {
+          setInvoice(next);
+          setEditing(false);
+          setMessage({ status: "success", text: "Invoice saved. Stock and what's due are updated." });
+        }}
+      />
     );
   }
 
@@ -85,6 +114,9 @@ export default function InvoiceView({ api, invoiceId, onBack }: { api: AccountsA
           <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
             <Button size="sm" variant="outline" onPress={() => setCancelling(true)}>
               Cancel invoice
+            </Button>
+            <Button size="sm" variant="outline" onPress={() => setEditing(true)}>
+              <Pencil className="size-4" aria-hidden /> Edit
             </Button>
           </div>
         )}
