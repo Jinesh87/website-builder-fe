@@ -23,16 +23,19 @@ export default function SaleLinesCard({
   typedDefaults: TypedLineDefaults;
 }) {
   const { priced, subtotal, off, totalPaise, discount, setDiscount, change, remove } = lines;
+  const typeLine = (
+    <Button variant="outline" onPress={() => lines.addTyped(typedDefaults)}>
+      <Plus className="size-4" strokeWidth={3} aria-hidden />
+      Type a line
+    </Button>
+  );
   return (
     <Card title="Items" text={text}>
       <div className="flex flex-wrap items-start gap-2 p-5">
         <div className="min-w-64 flex-1">
           <ItemPicker api={api} onPick={lines.add} />
         </div>
-        <Button variant="outline" onPress={() => lines.addTyped(typedDefaults)}>
-          <Plus className="size-4" strokeWidth={3} aria-hidden />
-          Type a line
-        </Button>
+        {priced.length === 0 && typeLine}
       </div>
       {priced.length > 0 && (
         <div className="overflow-x-auto border-t border-line">
@@ -105,6 +108,8 @@ export default function SaleLinesCard({
           </table>
         </div>
       )}
+      {/* Once there are lines, it moves under them, straight below where it was. */}
+      {priced.length > 0 && <div className="flex justify-end border-t border-line px-5 py-3">{typeLine}</div>}
       <div className="flex flex-wrap items-end justify-between gap-4 border-t border-line p-5">
         <div className="flex items-end gap-2">
           <div className="w-28">
