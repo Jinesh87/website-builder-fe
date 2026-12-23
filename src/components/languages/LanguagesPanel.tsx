@@ -13,6 +13,7 @@ import {
 import type { WebsiteDetail } from "../../api/websites.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
+import DefaultLanguageField from "./DefaultLanguageField.tsx";
 import PageProgressTable from "./PageProgressTable.tsx";
 import TranslateSettingsFields from "./TranslateSettingsFields.tsx";
 import TranslationsEditor from "./TranslationsEditor.tsx";
@@ -56,9 +57,13 @@ export default function LanguagesPanel({ website }: { website: WebsiteDetail }) 
   const full = draft.languages.length >= MAX_EXTRA_LANGUAGES;
 
   function toggle(code: string, on: boolean) {
-    setDraft((current) =>
-      current && { ...current, languages: on ? [...current.languages, code] : current.languages.filter((item) => item !== code) },
-    );
+    setDraft((current) => {
+      if (!current) return current;
+      const languages = on ? [...current.languages, code] : current.languages.filter((item) => item !== code);
+      // A language that's switched off can't be the one visitors see first.
+      const defaultLanguage = languages.includes(current.defaultLanguage) ? current.defaultLanguage : current.mainLanguage;
+      return { ...current, languages, defaultLanguage };
+    });
   }
 
   async function run(action: () => Promise<SiteLanguagesOverview>, setBusy: (busy: boolean) => void) {
@@ -92,7 +97,12 @@ export default function LanguagesPanel({ website }: { website: WebsiteDetail }) 
             label="Your website is written in"
             value={draft.mainLanguage}
             onChange={(mainLanguage) =>
-              setDraft({ ...draft, mainLanguage, languages: draft.languages.filter((code) => code !== mainLanguage) })
+              setDraft({
+                ...draft,
+                mainLanguage,
+                languages: draft.languages.filter((code) => code !== mainLanguage),
+                defaultLanguage: draft.defaultLanguage === mainLanguage || !draft.languages.includes(draft.defaultLanguage) ? mainLanguage : draft.defaultLanguage,
+              })
             }
             options={SITE_LANGUAGES.map((language) => ({ value: language.code, label: language.name }))}
           />
@@ -119,6 +129,8 @@ export default function LanguagesPanel({ website }: { website: WebsiteDetail }) 
           </div>
           <p className="mt-2 text-xs text-ink-muted">Up to {MAX_EXTRA_LANGUAGES} extra languages.</p>
         </fieldset>
+
+        {draft.languages.length > 0 && <DefaultLanguageField draft={draft} onChange={setDraft} />}
 
         {draft.languages.length > 0 && <TranslateSettingsFields draft={draft} pages={overview.pages} onChange={setDraft} />}
 

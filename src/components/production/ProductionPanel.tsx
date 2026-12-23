@@ -63,7 +63,7 @@ export default function ProductionPanel({ website }: { website: WebsiteDetail })
     <section className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-line bg-surface p-5">
         <div className="min-w-0 max-w-2xl">
-          <h2 className="text-base font-semibold text-ink">Production QR</h2>
+          <h2 className="text-base font-semibold text-ink">SketchUp QR</h2>
           <p className="mt-1 text-sm text-ink-body">
             Upload the release zip from the SketchUp extension. Each revision gets its own secret link on your website. Open it and use
             QR labels to print a label for every panel. Old revisions stay, so labels already printed keep working.

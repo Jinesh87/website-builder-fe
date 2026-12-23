@@ -10,7 +10,7 @@ export default function ProductionPage() {
   const picker = useWebsitePicker("production:selectedWebsiteId", everyWebsite, "all");
   return (
     <WebsiteFeaturePage
-      title="Production QR"
+      title="SketchUp QR"
       describeOne={(name) => `Release links on ${name}.`}
       describeMany="Choose the website whose address the release links use."
       empty={{
