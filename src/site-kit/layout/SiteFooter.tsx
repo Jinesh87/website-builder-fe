@@ -7,6 +7,7 @@ import { EmailLink, PaymentIconsBar, PhoneLink, SiteIcon, SiteLink, SocialIcon }
 import { BRAND_ICON_PREFIX, BRAND_ICONS } from "../brand-icons.ts";
 import type { FooterData, FooterIconLayout, LinkRef, SectionSettings } from "../types.ts";
 import { chromeStyle } from "./chrome.ts";
+import FloatingContact from "./FloatingContact.tsx";
 import { newsletterFormProps } from "../newsletter-signup.ts";
 
 /** Brand guessed from a social link's name or URL (e.g. "WhatsApp", wa.me/...). */
@@ -187,17 +188,25 @@ function LegalLinksList({ legalLinks }: { legalLinks?: LinkRef[] }) {
   );
 }
 
-export default function SiteFooter({
-  footer,
-  settings,
-  sectionId = "site-footer",
-}: {
+type SiteFooterProps = {
   footer: FooterData;
   settings?: Partial<SectionSettings>;
   /** Id of the footer section ("site-footer" or a page's own "page-footer"); routes imported forms. */
   sectionId?: string;
-}) {
-  if (footer.hidden) return null;
+};
+
+/** The footer plus its Call / WhatsApp buttons pinned to the side (a footer setting, so every page has them). */
+export default function SiteFooter(props: SiteFooterProps) {
+  if (props.footer.hidden) return null;
+  return (
+    <>
+      <FooterBody {...props} />
+      <FloatingContact data={props.footer.floatingContact} />
+    </>
+  );
+}
+
+function FooterBody({ footer, settings, sectionId = "site-footer" }: SiteFooterProps) {
   if (footer.imported?.html) return <ImportedHtmlBlock data={{ ...footer.imported, chrome: "footer" }} sectionId={sectionId} />;
 
   const chrome = chromeStyle(settings);

@@ -14,6 +14,7 @@ import {
   SectionStyleForm,
 } from "../../../pages/websites/editor/SectionForm.tsx";
 import { PageForm, ThemeForm } from "../../../pages/websites/editor/SiteSettingsForms.tsx";
+import { hasTempleDesign } from "../../../pages/websites/editor/DesignPaletteField.tsx";
 import {
   DEFAULT_FONT,
   isFontKey,
@@ -388,6 +389,7 @@ function SiteInspector() {
             theme={draft.theme}
             presets={themes}
             appReady={website.appReady === true}
+            templeColours={hasTempleDesign(draft.header)}
             onChange={(theme) => editDraft((current) => ({ ...current, theme }))}
           />
         )}

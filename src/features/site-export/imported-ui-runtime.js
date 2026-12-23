@@ -8,6 +8,7 @@
  *   data-wb-prefill="param"            a select / input set from ?param= in the address (matches option text or value)
  *   data-wb-form-next="step"           after an enquiry form is sent, scrolls to data-wb-form-step="step"
  *   data-wb-slider / data-wb-slide     picture slider: each slide has its own picture and words (see below)
+ *   data-wb-rise                       words that rise in slowly the first time they scroll into view. Not in the editor.
  *
  * Plain script with no imports: inlined into published sites and exported code, imported once by the in-app
  * preview. Installing it twice is a no-op.
@@ -321,4 +322,30 @@
   }, 1000);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setupSliders);
   else setupSliders();
+
+  /* ---------- Words that rise in slowly as the page scrolls (data-wb-rise) ---------- */
+  // Hidden only once this script runs (no script = words simply show); never in the editor or with animations off.
+  function setupRise() {
+    var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (calm || typeof IntersectionObserver === "undefined") return;
+    var seen = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("wb-risen");
+        seen.unobserve(entry.target);
+      });
+    }, { rootMargin: "0px 0px -12% 0px", threshold: 0.15 });
+    function watch() {
+      document.querySelectorAll("[data-wb-rise]:not(.wb-rise-on)").forEach(function (node) {
+        if (closest(node, ".wb-editor-section-wrap")) return;
+        node.classList.add("wb-rise-on");
+        seen.observe(node);
+      });
+    }
+    watch();
+    // Pages that render late (client navigation) get their words watched too.
+    new MutationObserver(watch).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setupRise);
+  else setupRise();
 })();

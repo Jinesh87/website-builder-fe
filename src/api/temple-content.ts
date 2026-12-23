@@ -1,7 +1,8 @@
 import { request } from "./http.ts";
 
 /** One festival of a temple's calendar; date is YYYY-MM-DD. Past festivals leave the site by themselves. */
-export type TempleFestival = { date: string; name: string; description: string; button: string };
+/** image: optional photo URL; sponsors: one name per entry ("Day 1 – Sri Raman & family"). */
+export type TempleFestival = { date: string; name: string; description: string; button: string; image: string; sponsors: string[] };
 
 export type ProgrammePeriod = "month" | "year" | "all";
 

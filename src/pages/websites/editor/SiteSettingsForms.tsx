@@ -53,6 +53,8 @@ import { PWA_UI_ENABLED } from "../../../config/features.ts";
 import { FontPicker } from "./FontPicker.tsx";
 import { CONTACT_HEADER_DESIGN_OPTIONS, HeaderContactFields } from "./HeaderContactFields.tsx";
 import { HeaderLanguageFields } from "./HeaderLanguageFields.tsx";
+import { FloatingContactFields } from "./FloatingContactFields.tsx";
+import { DesignPaletteField } from "./DesignPaletteField.tsx";
 import { getLiveSiteDomain } from "../../../utils/live-url.ts";
 
 /** Mirrors the API's page validator. */
@@ -1011,6 +1013,8 @@ export function FooterForm({
         </FormGroup>
       )}
 
+      <FloatingContactFields value={footer.floatingContact} onChange={(floatingContact) => onChange({ ...footer, floatingContact })} />
+
       <FormGroup title="Newsletter subscription">
         <CheckboxField
           label="Enable newsletter signup box"
@@ -1173,10 +1177,13 @@ export function ThemeForm({
   presets,
   onChange,
   appReady = false,
+  templeColours = false,
 }: {
   theme: ThemeSettings;
   presets: ThemeOption[];
   onChange: (theme: ThemeSettings) => void;
+  /** Temple Connect website: offer the Original / Light blue colour switch. */
+  templeColours?: boolean;
   /** Show the Phone app settings (template offers it, or the site already has it). */
   appReady?: boolean;
 }) {
@@ -1184,6 +1191,7 @@ export function ThemeForm({
     <>
       <FaviconField theme={theme} onChange={onChange} />
       {PWA_UI_ENABLED && (appReady || theme.app) && <AppField theme={theme} onChange={onChange} />}
+      {templeColours && <DesignPaletteField theme={theme} onChange={onChange} />}
       {presets.length > 0 && (
         <FormGroup title="Colour styles">
           <div className="grid grid-cols-2 gap-2">
@@ -1193,7 +1201,7 @@ export function ThemeForm({
                 <button
                   key={preset.id}
                   type="button"
-                  onClick={() => onChange({ ...preset.settings, favicon: theme.favicon, app: theme.app })}
+                  onClick={() => onChange({ ...preset.settings, favicon: theme.favicon, app: theme.app, designPalette: theme.designPalette, designColors: theme.designColors })}
                   className="rounded-md border border-line p-1.5 text-left hover:border-brand"
                 >
                   <span

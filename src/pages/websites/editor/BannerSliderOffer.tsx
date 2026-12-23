@@ -10,6 +10,7 @@ import {
   type SliderText,
 } from "../../../site-kit/temple-banner-slider.ts";
 import type { ImportedHtmlData } from "../../../site-kit/types.ts";
+import { SliderPicturesField } from "./SliderPicturesField.tsx";
 
 const box = "rounded-ed-lg border border-ed-accent/30 bg-ed-accent/5 p-3";
 const title = "flex items-center gap-1.5 text-ed-xs font-semibold text-ed-text";
@@ -47,8 +48,9 @@ export function BannerSliderOffer({ data, onChange }: { data: ImportedHtmlData; 
           <GalleryHorizontal className="size-3.5 text-ed-accent" aria-hidden /> Picture slider
         </p>
         <p className="mt-1 text-ed-2xs leading-normal text-ed-muted">
-          On the website the slides move sideways by themselves. Use the ‹ › at the top of the canvas to see each slide here,
-          and the Slides list below to add, remove or reorder them.
+          {options.text === "same"
+            ? "On the website the pictures change by themselves while the words stay. Add, change and order the pictures below."
+            : "On the website the slides move sideways by themselves. Use the ‹ › at the top of the canvas to see each slide here, and the Slides list below to add, remove or reorder them."}
         </p>
         <div className="mt-2 grid gap-1.5" role="radiogroup" aria-label="Slider words">
           {TEXT_CHOICES.map((choice) => (
@@ -95,6 +97,7 @@ export function BannerSliderOffer({ data, onChange }: { data: ImportedHtmlData; 
             ))}
           </select>
         </label>
+        {options.text === "same" ? <SliderPicturesField data={data} onChange={onChange} /> : null}
       </div>
     );
   }

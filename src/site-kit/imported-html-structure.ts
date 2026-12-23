@@ -151,19 +151,22 @@ export type ElementStyle = {
   /** e.g. "18px". */
   fontSize?: string;
   fontWeight?: string;
+  /** "left" | "center" | "right" | "justify". */
+  textAlign?: string;
   /** Image/logo height, e.g. "56px"; the width follows the picture's own shape. */
   imageHeight?: string;
   hideOnMobile?: boolean;
   hideOnDesktop?: boolean;
 };
 
-const STYLE_PROPS: Record<"background" | "color" | "borderColor" | "radius" | "fontSize" | "fontWeight", string> = {
+const STYLE_PROPS: Record<"background" | "color" | "borderColor" | "radius" | "fontSize" | "fontWeight" | "textAlign", string> = {
   background: "background-color",
   color: "color",
   borderColor: "border-color",
   radius: "border-radius",
   fontSize: "font-size",
   fontWeight: "font-weight",
+  textAlign: "text-align",
 };
 const SAFE_STYLE_VALUE = /^[#\w\s(),.%-]{1,40}$/;
 
