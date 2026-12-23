@@ -1,4 +1,4 @@
-import { Blocks, BookOpenText, Bot, CalendarClock, Languages, LifeBuoy, Mail, ShoppingBag, type LucideIcon } from "lucide-react";
+import { Blocks, BookOpenText, Bot, CalendarClock, Languages, LifeBuoy, Mail, ScanLine, ShoppingBag, type LucideIcon } from "lucide-react";
 import type { ClientModule, ModuleCategory } from "../../api/client-modules.ts";
 
 /** Icon and page of each module; its texts come from the server. */
@@ -11,6 +11,7 @@ const LOOK: Record<string, { icon: LucideIcon; to: string }> = {
   chatbot: { icon: Bot, to: "/chatbot" },
   // Languages are set per website, on the website's own page.
   languages: { icon: Languages, to: "/websites" },
+  production: { icon: ScanLine, to: "/production" },
 };
 
 export const moduleLook = (key: string) => LOOK[key] ?? { icon: Blocks, to: "/dashboard" };

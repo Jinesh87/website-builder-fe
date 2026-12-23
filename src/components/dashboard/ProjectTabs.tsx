@@ -1,4 +1,4 @@
-import { BookOpenText, Bot, CalendarClock, Globe, Languages, Layers, LayoutDashboard, Mail, QrCode, Search, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
+import { BookOpenText, Bot, CalendarClock, Globe, Languages, Layers, LayoutDashboard, Mail, QrCode, ScanLine, Search, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
 
 export type ProjectTab =
   | "overview"
@@ -13,6 +13,7 @@ export type ProjectTab =
   | "languages"
   | "newsletter"
   | "qr"
+  | "production"
   | "settings";
 
 const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
@@ -28,6 +29,7 @@ const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
   { id: "languages", label: "Languages", icon: Languages },
   { id: "newsletter", label: "Newsletter", icon: Mail },
   { id: "qr", label: "QR codes", icon: QrCode },
+  { id: "production", label: "Production QR", icon: ScanLine },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -40,6 +42,7 @@ export function parseProjectTab(
   showNewsletter = false,
   showQr = false,
   showAccounts = false,
+  showProduction = false,
 ): ProjectTab {
   const tab = TABS.find((item) => item.id === value)?.id ?? "overview";
   if (tab === "shop" && !showShop) return "overview";
@@ -49,6 +52,7 @@ export function parseProjectTab(
   if (tab === "newsletter" && !showNewsletter) return "overview";
   if (tab === "qr" && !showQr) return "overview";
   if (tab === "accounts" && !showAccounts) return "overview";
+  if (tab === "production" && !showProduction) return "overview";
   return tab;
 }
 
@@ -62,6 +66,7 @@ export default function ProjectTabs({
   showNewsletter,
   showQr,
   showAccounts,
+  showProduction = false,
 }: {
   value: ProjectTab;
   onChange: (tab: ProjectTab) => void;
@@ -72,6 +77,7 @@ export default function ProjectTabs({
   showNewsletter: boolean;
   showQr: boolean;
   showAccounts: boolean;
+  showProduction?: boolean;
 }) {
   const tabs = TABS.filter(
     (tab) =>
@@ -81,7 +87,8 @@ export default function ProjectTabs({
       (tab.id !== "languages" || showLanguages) &&
       (tab.id !== "newsletter" || showNewsletter) &&
       (tab.id !== "qr" || showQr) &&
-      (tab.id !== "accounts" || showAccounts),
+      (tab.id !== "accounts" || showAccounts) &&
+      (tab.id !== "production" || showProduction),
   );
   return (
     <div role="tablist" aria-label="Website sections" className="flex gap-1 overflow-x-auto border-b border-line">

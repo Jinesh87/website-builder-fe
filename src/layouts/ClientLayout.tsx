@@ -1,4 +1,4 @@
-import { BarChart3, Blocks, BookOpenText, Bot, CalendarClock, Coins, Globe, GraduationCap, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, PartyPopper, QrCode, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, Blocks, BookOpenText, Bot, CalendarClock, Coins, Globe, GraduationCap, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, PartyPopper, QrCode, ScanLine, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import { accountsSections } from "../components/accounts/accounts-sections.ts";
 import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
@@ -77,6 +77,7 @@ function clientNav({ schoolOn, shopOn, posOn, appointmentsOn, supportOn, chatbot
     ...(chatbotOn ? [{ label: "AI Chatbot", icon: Bot, to: "/chatbot" }] : []),
     ...(newsletterOn ? [{ label: "Newsletter", icon: Mail, to: "/newsletter" }] : []),
     { label: "QR codes", icon: QrCode, to: "/qr-codes" },
+    ...(activeModules.includes("production") ? [{ label: "Production QR", icon: ScanLine, to: "/production" }] : []),
     ...(supportOn
       ? [{ label: "Support", icon: LifeBuoy, to: "/tickets", activePrefixes: ["/tickets", "/team"], badge: unreadTickets, children: SUPPORT_LINKS, collapsible: true }]
       : []),

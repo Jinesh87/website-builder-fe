@@ -14,6 +14,8 @@ export type Submodule = ModuleStatus & { key: string; name: string; summary: str
 export type ModuleCategory = "business" | "marketing" | "ai";
 
 export type ClientModule = Submodule & {
+  /** Hidden from the company until the Super Admin allows it. */
+  adminOnly: boolean;
   category: ModuleCategory;
   /** Worth knowing before installing. */
   installNote: string | null;
