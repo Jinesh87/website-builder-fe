@@ -22,6 +22,8 @@ export function languageName(code: string): string {
 export type SiteLanguageSettings = {
   mainLanguage: string;
   languages: string[];
+  /** Language visitors see first, at the plain address: mainLanguage or one of `languages`. */
+  defaultLanguage: string;
   /** Translate new or changed text by itself after every publish. */
   autoTranslate: boolean;
   /** Translate every page, or only `translatePages`. */
