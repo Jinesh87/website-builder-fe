@@ -1,5 +1,7 @@
 import type { ImportedHtmlData, LinkRef, SectionOf, SectionSettings } from "../types.ts";
 import { importedStyleCss } from "../imported-html-style.ts";
+import { useEffect, useRef } from "react";
+import { attachEditorSliders } from "../slider-editor.ts";
 
 const SCOPE_PATTERN = /^wbi-[a-z0-9]{4,40}$/;
 
@@ -284,6 +286,10 @@ export function ImportedHtmlBlock({ data, sectionId, settings }: { data: Importe
   const scope = data.scope && SCOPE_PATTERN.test(data.scope) ? data.scope : "";
   const css = scope ? data.css || "" : "";
   const overrides = importedStyleCss(sectionId, settings);
+  // Editor canvas only: sliders show one slide at a time with arrows (the live page uses the page script).
+  const rootRef = useRef<HTMLDivElement>(null);
+  const slideShown = useRef({ value: 0 });
+  useEffect(() => attachEditorSliders(rootRef.current, slideShown.current), [data.html]);
   const className = [
     "wb-imported-html",
     scope,
@@ -294,7 +300,7 @@ export function ImportedHtmlBlock({ data, sectionId, settings }: { data: Importe
     .filter(Boolean)
     .join(" ");
   return (
-    <div className={className} id={settings?.anchor || undefined} data-section-id={sectionId} data-wb-imported-html="">
+    <div ref={rootRef} className={className} id={settings?.anchor || undefined} data-section-id={sectionId} data-wb-imported-html="">
       {css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null}
       {overrides ? <style dangerouslySetInnerHTML={{ __html: overrides }} /> : null}
       <div className="wb-imported-html-root" dangerouslySetInnerHTML={{ __html: withFormSection(data.html, sectionId) }} />

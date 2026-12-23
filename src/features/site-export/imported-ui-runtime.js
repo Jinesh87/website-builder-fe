@@ -7,6 +7,7 @@
  *   data-wb-lightbox                   a click on a picture inside opens it full screen (← → keys, swipe, Esc)
  *   data-wb-prefill="param"            a select / input set from ?param= in the address (matches option text or value)
  *   data-wb-form-next="step"           after an enquiry form is sent, scrolls to data-wb-form-step="step"
+ *   data-wb-slider / data-wb-slide     picture slider: each slide has its own picture and words (see below)
  *
  * Plain script with no imports: inlined into published sites and exported code, imported once by the in-app
  * preview. Installing it twice is a no-op.
@@ -184,4 +185,140 @@
     var first = target.querySelector("input, select, textarea");
     if (first) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (_e) { first.focus(); } }, 400);
   });
+
+  /* ---------- Picture slider ----------
+   * data-wb-slider holding data-wb-slide children (each with its own picture and words). Two or more slides slide sideways
+   * by themselves every 5 s (data-wb-slider-ms to change, data-wb-slider-auto="off" for no autoplay), with dots under
+   * the banner and swipe; one slide stays a plain banner. With data-wb-slider-text="same" (one set of words, only the
+   * pictures change) the dots and ‹ › arrows sit on the picture instead. Autoplay pauses while the
+   * pointer is on the dots or arrows, for a while after they are used, in a hidden tab and for visitors who turn off
+   * animations. Slides added or removed in the editor are picked up on the next tick. The editor canvas uses
+   * site-kit/slider-editor.ts.
+   */
+  var SLIDE_MS = 5000;
+  function slidesOf(box) {
+    return Array.prototype.filter.call(box.children, function (el) { return el.hasAttribute("data-wb-slide"); });
+  }
+  /** Same-words sliders: every slide's picture is laid exactly over slide 1's, so the frame never moves. */
+  function alignPictures(box) {
+    var slides = slidesOf(box);
+    var first = slides[0] && slides[0].querySelector(":scope > img");
+    if (!first) return;
+    var target = first.getBoundingClientRect();
+    slides.slice(1).forEach(function (slide) {
+      var img = slide.querySelector(":scope > img");
+      if (!img) return;
+      img.style.translate = "";
+      var r = img.getBoundingClientRect();
+      var dx = Math.round(target.left - r.left), dy = Math.round(target.top - r.top);
+      if (dx || dy) img.style.translate = dx + "px " + dy + "px";
+    });
+  }
+  /** Same-words sliders: dots along the bottom of the shown picture, arrows on its sides. Others: dots under the banner. */
+  function placeControls(box) {
+    var slide = box.querySelector(":scope > [data-wb-slide].is-active");
+    if (box.getAttribute("data-wb-slider-text") === "same") alignPictures(box);
+    var img = box.getAttribute("data-wb-slider-text") === "same" && slide && slide.querySelector(":scope img");
+    var dots = box.querySelector(":scope > .wb-slider-dots");
+    var arrows = box.querySelectorAll(":scope > .wb-slider-arrow");
+    if (!dots) return;
+    var outer = box.getBoundingClientRect();
+    var r = img && img.getBoundingClientRect();
+    if (!r || r.width < 40) {
+      dots.removeAttribute("style");
+      arrows.forEach(function (a) { a.removeAttribute("style"); });
+      return;
+    }
+    var left = r.left - outer.left, top = r.top - outer.top;
+    dots.style.cssText = "left:" + left + "px;width:" + r.width + "px;right:auto;top:" + (top + r.height - 30) + "px;bottom:auto";
+    arrows.forEach(function (a) {
+      var prev = a.getAttribute("data-wb-slide-step") === "-1";
+      a.style.cssText = "top:" + (top + r.height / 2) + "px;" + (prev ? "left:" + (left + 12) + "px" : "left:" + (left + r.width - 12) + "px;right:auto;transform:translate(-100%,-50%)");
+    });
+  }
+  function showSlide(box, index) {
+    var slides = slidesOf(box);
+    if (!slides.length) return;
+    var current = ((index % slides.length) + slides.length) % slides.length;
+    slides.forEach(function (slide, n) {
+      slide.classList.toggle("is-active", n === current);
+      slide.classList.toggle("is-before", n < current);
+      slide.setAttribute("aria-hidden", n === current ? "false" : "true");
+    });
+    box.__wbSlide = current;
+    box.__wbWaited = 0;
+    var dots = box.querySelector(":scope > .wb-slider-dots");
+    if (dots) Array.prototype.forEach.call(dots.children, function (dot, n) { dot.setAttribute("aria-current", n === current ? "true" : "false"); });
+    placeControls(box);
+  }
+  function control(className, label, attr, value, text) {
+    var el = document.createElement("button");
+    el.type = "button";
+    el.className = className;
+    el.setAttribute("aria-label", label);
+    el.setAttribute(attr, value);
+    if (text) el.textContent = text;
+    return el;
+  }
+  function setupSlider(box) {
+    if (box.closest(".wb-editor-section-wrap")) return;
+    var slides = slidesOf(box);
+    if (box.__wbCount === slides.length && box.classList.contains("wb-slider-on") === slides.length > 1) return;
+    box.__wbCount = slides.length;
+    box.querySelectorAll(":scope > .wb-slider-dots, :scope > .wb-slider-arrow").forEach(function (el) { el.remove(); });
+    if (slides.length < 2) {
+      box.classList.remove("wb-slider-on");
+      slides.forEach(function (slide) { slide.classList.remove("is-active", "is-before"); slide.removeAttribute("aria-hidden"); });
+      return;
+    }
+    var dots = document.createElement("div");
+    dots.className = "wb-slider-dots";
+    slides.forEach(function (_slide, n) { dots.appendChild(control("", "Show slide " + (n + 1), "data-wb-slide-to", String(n))); });
+    box.appendChild(control("wb-slider-arrow wb-slider-prev", "Previous slide", "data-wb-slide-step", "-1", "‹"));
+    box.appendChild(control("wb-slider-arrow wb-slider-next", "Next slide", "data-wb-slide-step", "1", "›"));
+    box.appendChild(dots);
+    box.classList.add("wb-slider-on");
+    showSlide(box, Math.min(box.__wbSlide || 0, slides.length - 1));
+  }
+  function setupSliders() {
+    document.querySelectorAll("[data-wb-slider]").forEach(setupSlider);
+  }
+  document.addEventListener("click", function (event) {
+    var button = closest(event.target, "[data-wb-slide-to], [data-wb-slide-step]");
+    var box = button && button.closest("[data-wb-slider]");
+    if (!box) return;
+    var step = button.getAttribute("data-wb-slide-step");
+    showSlide(box, step ? (box.__wbSlide || 0) + Number(step) : Number(button.getAttribute("data-wb-slide-to")));
+    box.__wbHeldUntil = Date.now() + SLIDE_MS * 2;
+  });
+  var swipeStart = null;
+  document.addEventListener("touchstart", function (event) {
+    var box = closest(event.target, "[data-wb-slider].wb-slider-on");
+    swipeStart = box && event.touches.length === 1 ? { box: box, x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+  }, { passive: true });
+  document.addEventListener("touchend", function (event) {
+    if (!swipeStart || !event.changedTouches.length) return;
+    var dx = event.changedTouches[0].clientX - swipeStart.x;
+    var dy = event.changedTouches[0].clientY - swipeStart.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      showSlide(swipeStart.box, (swipeStart.box.__wbSlide || 0) + (dx < 0 ? 1 : -1));
+      swipeStart.box.__wbHeldUntil = Date.now() + SLIDE_MS * 2;
+    }
+    swipeStart = null;
+  }, { passive: true });
+  window.addEventListener("resize", function () { document.querySelectorAll("[data-wb-slider].wb-slider-on").forEach(placeControls); });
+  setInterval(function () {
+    setupSliders();
+    if (document.hidden || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    document.querySelectorAll("[data-wb-slider].wb-slider-on").forEach(function (box) {
+      placeControls(box);
+      if (box.getAttribute("data-wb-slider-auto") === "off") return;
+      if (box.querySelector(":scope > .wb-slider-dots:hover, :scope > .wb-slider-arrow:hover")) return;
+      if (box.__wbHeldUntil && Date.now() < box.__wbHeldUntil) return;
+      box.__wbWaited = (box.__wbWaited || 0) + 1000;
+      if (box.__wbWaited >= (Number(box.getAttribute("data-wb-slider-ms")) || SLIDE_MS)) showSlide(box, (box.__wbSlide || 0) + 1);
+    });
+  }, 1000);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setupSliders);
+  else setupSliders();
 })();
