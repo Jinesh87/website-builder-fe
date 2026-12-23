@@ -78,7 +78,7 @@ export const SETTINGS_SECTIONS: Tab[] = [
   { id: "order-emails", label: "Order emails" },
   { id: "razorpay", label: "Razorpay" },
   { id: "razorpay-logs", label: "Razorpay logs" },
-  { id: "whatsapp", label: "WhatsApp offers" },
+  { id: "whatsapp", label: "WhatsApp" },
 ];
 
 const tab = (id: ShopSection) =>

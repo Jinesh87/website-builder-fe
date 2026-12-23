@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useDebouncedValue } from "../../hooks/use-debounced-value.ts";
 import { Button, Spinner } from "@heroui/react";
 import { Search } from "lucide-react";
@@ -18,7 +19,17 @@ export default function ShopOrdersPanel({ websiteId }: { websiteId: string }) {
   const [page, setPage] = useState(1);
   const [data, setData] = useState<ShopOrderPage | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // "?order=<id>" (the WhatsApp new-order alert's button) opens that order straight away.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedId, setSelected] = useState<string | null>(() => searchParams.get("order"));
+  const setSelectedId = (id: string | null) => {
+    setSelected(id);
+    if (!id && searchParams.has("order")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("order");
+      setSearchParams(next, { replace: true });
+    }
+  };
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {

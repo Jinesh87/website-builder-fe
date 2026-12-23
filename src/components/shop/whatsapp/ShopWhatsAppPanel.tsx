@@ -5,6 +5,7 @@ import { shopWhatsAppApi, type OfferTemplates, type ShopOffer, type ShopWhatsApp
 import FormAlert from "../../ui/FormAlert.tsx";
 import ShopOfferHistory from "./ShopOfferHistory.tsx";
 import ShopOfferTemplatesCard from "./ShopOfferTemplatesCard.tsx";
+import ShopOrderAlertsCard from "./ShopOrderAlertsCard.tsx";
 import ShopSendOfferCard from "./ShopSendOfferCard.tsx";
 import ShopWhatsAppConnectCard from "./ShopWhatsAppConnectCard.tsx";
 import ShopWhatsAppSetupCard from "./ShopWhatsAppSetupCard.tsx";
@@ -81,6 +82,7 @@ export default function ShopWhatsAppPanel({ websiteId }: { websiteId: string }) 
         {/* Once everything is set up, sending is the daily job, so it moves to the top. */}
         {!lockedReason && sendCard}
         <ShopWhatsAppConnectCard websiteId={websiteId} view={view} onChange={setView} />
+        <ShopOrderAlertsCard websiteId={websiteId} connectedNumber={connectedNumber} />
         <ShopOfferTemplatesCard websiteId={websiteId} view={view} data={templates} onChange={setTemplates} />
         {lockedReason && sendCard}
         <ShopOfferHistory offers={offers} />
