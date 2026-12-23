@@ -6,6 +6,7 @@ const module = (key: string, name: string, category: ClientModule["category"], a
   key,
   name,
   summary: "",
+  adminOnly: false,
   category,
   active,
   installed: active,

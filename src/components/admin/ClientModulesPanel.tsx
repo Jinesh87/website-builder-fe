@@ -38,7 +38,8 @@ export default function ClientModulesPanel({ clientId }: { clientId: string }) {
   }
 
   const installed = modules?.filter((module) => module.active) ?? [];
-  const blocked = modules?.flatMap((module) => [module, ...module.submodules]).filter((item) => !item.allowed) ?? [];
+  // "Super Admin only" modules are off for everyone until given, so they aren't listed as blocked.
+  const blocked = modules?.flatMap((module) => [module, ...module.submodules]).filter((item) => !item.allowed && !("adminOnly" in item && item.adminOnly)) ?? [];
 
   return (
     <section className="rounded-xl border border-line bg-surface p-6">
@@ -122,6 +123,9 @@ function ModuleRow({
       <td className={`py-2.5 pr-3 ${parent ? "pl-6" : ""}`}>
         <p className={parent ? "text-ink-body" : "font-medium text-ink"}>{item.name}</p>
         {!parent && <p className="text-xs text-ink-muted">{item.summary}</p>}
+        {!parent && "adminOnly" in item && Boolean(item.adminOnly) && (
+          <p className="mt-1 text-xs font-medium text-amber-800">Super Admin only: the company can't see it until you allow it.</p>
+        )}
       </td>
       <td className="px-2 py-2.5">
         <Toggle label={`${item.name} allowed`} on={item.allowed} disabled={saving || parent?.allowed === false} onChange={(allowed) => void onChange(item.key, { allowed })} />

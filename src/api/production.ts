@@ -1,0 +1,52 @@
+import { request } from "./http.ts";
+
+export type ProductionRelease = {
+  id: string;
+  revision: string;
+  note: string | null;
+  /** Folder kept in the link, e.g. "QR_Test-R04". */
+  folder: string;
+  panelCount: number;
+  sizeBytes: number;
+  /** Off = the link shows "not available"; the files are kept. */
+  live: boolean;
+  /** On the website's own address, e.g. "/production/<secret>/QR_Test-R04/index.html". */
+  path: string;
+  uploadedBy: string | null;
+  createdAt: string;
+};
+
+export type ProductionJob = {
+  id: string;
+  /** From SketchUp, e.g. "QR_Test". */
+  project: string;
+  /** The owner's own name for it; null = the project name. */
+  label: string | null;
+  /** Newest first. */
+  releases: ProductionRelease[];
+  updatedAt: string;
+};
+
+type Jobs = { jobs: ProductionJob[] };
+
+/** Production QR releases of one website: /api/websites/:id/production. Every change returns the whole list. */
+export function productionApi(websiteId: string) {
+  const base = `/websites/${websiteId}/production`;
+  return {
+    list: () => request<Jobs>(base).then((data) => data.jobs),
+    upload: (file: File, label: string, note: string) => {
+      const form = new FormData();
+      form.append("label", label);
+      form.append("note", note);
+      form.append("file", file);
+      return request<Jobs>(`${base}/releases`, { method: "POST", body: form }).then((data) => data.jobs);
+    },
+    setLabel: (jobId: string, label: string) =>
+      request<Jobs>(`${base}/jobs/${jobId}`, { method: "PUT", body: { label } }).then((data) => data.jobs),
+    updateRelease: (releaseId: string, change: { note?: string; live?: boolean }) =>
+      request<Jobs>(`${base}/releases/${releaseId}`, { method: "PUT", body: change }).then((data) => data.jobs),
+    removeRelease: (releaseId: string) => request<Jobs>(`${base}/releases/${releaseId}`, { method: "DELETE" }).then((data) => data.jobs),
+  };
+}
+
+export type ProductionApi = ReturnType<typeof productionApi>;
