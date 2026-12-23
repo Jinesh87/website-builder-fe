@@ -77,7 +77,7 @@ function clientNav({ schoolOn, shopOn, posOn, appointmentsOn, supportOn, chatbot
     ...(chatbotOn ? [{ label: "AI Chatbot", icon: Bot, to: "/chatbot" }] : []),
     ...(newsletterOn ? [{ label: "Newsletter", icon: Mail, to: "/newsletter" }] : []),
     { label: "QR codes", icon: QrCode, to: "/qr-codes" },
-    ...(activeModules.includes("production") ? [{ label: "Production QR", icon: ScanLine, to: "/production" }] : []),
+    ...(activeModules.includes("production") ? [{ label: "SketchUp QR", icon: ScanLine, to: "/production" }] : []),
     ...(supportOn
       ? [{ label: "Support", icon: LifeBuoy, to: "/tickets", activePrefixes: ["/tickets", "/team"], badge: unreadTickets, children: SUPPORT_LINKS, collapsible: true }]
       : []),

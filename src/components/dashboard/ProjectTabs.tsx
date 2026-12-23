@@ -29,7 +29,7 @@ const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
   { id: "languages", label: "Languages", icon: Languages },
   { id: "newsletter", label: "Newsletter", icon: Mail },
   { id: "qr", label: "QR codes", icon: QrCode },
-  { id: "production", label: "Production QR", icon: ScanLine },
+  { id: "production", label: "SketchUp QR", icon: ScanLine },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
