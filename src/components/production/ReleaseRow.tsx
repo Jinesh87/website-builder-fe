@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { Check, Copy, ExternalLink, Pencil, Power, Trash2 } from "lucide-react";
-import type { ProductionRelease } from "../../api/production.ts";
+import type { ProductionRelease, ReleasePage } from "../../api/production.ts";
 import StatusBadge from "../accounts/StatusBadge.tsx";
+import ReleasePagePicker from "./ReleasePagePicker.tsx";
 
 const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -13,6 +14,7 @@ export default function ReleaseRow({
   busy,
   onNote,
   onLive,
+  onPage,
   onDelete,
 }: {
   release: ProductionRelease;
@@ -21,6 +23,7 @@ export default function ReleaseRow({
   busy: boolean;
   onNote: () => void;
   onLive: (live: boolean) => void;
+  onPage: (page: ReleasePage) => void;
   onDelete: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -46,6 +49,9 @@ export default function ReleaseRow({
           {release.panelCount} panels · {DATE.format(new Date(release.createdAt))}
           {release.uploadedBy ? ` · by ${release.uploadedBy}` : ""}
         </p>
+        <div className="mt-1.5">
+          <ReleasePagePicker compact value={release.page} onChange={onPage} disabled={busy} />
+        </div>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {release.live ? (
@@ -55,7 +61,7 @@ export default function ReleaseRow({
               {copied ? "Copied" : "Copy link"}
             </Button>
             <a
-              href={url}
+              href={`${url}?view=3d`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-ink hover:bg-canvas"

@@ -136,6 +136,7 @@ export default function ProductionPanel({ website }: { website: WebsiteDetail })
                     busy={busy}
                     onNote={() => setDialog({ kind: "note", release })}
                     onLive={(live) => void run(() => api.updateRelease(release.id, { live }))}
+                    onPage={(page) => void run(() => api.updateRelease(release.id, { page }))}
                     onDelete={() => setDialog({ kind: "delete", release })}
                   />
                 ))}
