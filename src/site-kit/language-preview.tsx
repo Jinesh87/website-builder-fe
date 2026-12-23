@@ -107,20 +107,50 @@ function shown(node: Element): boolean {
 /** Where the menu goes: inside a builder header's button area, or after an imported header's last link or button. */
 type Spot = { parent: Element; after: Element | null; listItem: boolean };
 
-/** An imported (HTML) header has no button area: the menu goes after its last visible link or button. */
-function importedSpot(root: Document): Spot | null {
+/** Room the menu needs beside its spot, so a full header doesn't push it off screen. */
+const MENU_ROOM = 120;
+
+/** True when the menu fits after this node: inside the window, and not cut off by a scrolling or clipped box. */
+function hasRoom(node: Element): boolean {
+  const view = node.ownerDocument.defaultView;
+  if (!view) return false;
+  const right = node.getBoundingClientRect().right + MENU_ROOM;
+  if (right > view.innerWidth) return false;
+  for (let box = node.parentElement; box && box !== node.ownerDocument.body; box = box.parentElement) {
+    if (view.getComputedStyle(box).overflowX !== "visible" && right > box.getBoundingClientRect().right) return false;
+  }
+  return true;
+}
+
+/**
+ * An imported (HTML) header has no button area: the menu goes after its last visible link or button, or an
+ * earlier one with room (say a top bar). On phones, or when the header is full, it floats instead, like the live site.
+ */
+function importedSpot(root: Document, anyWidth: boolean): Spot | null {
   const header = root.querySelector(".wb-imported-html--header");
-  if (!header) return null;
-  const last = [...header.querySelectorAll("a, button")].reverse().find((node) => !node.closest(".wb-langp") && shown(node));
-  if (!last) return null;
-  const item = last.closest("li");
-  const after = item && header.contains(item) ? item : last;
-  return after.parentElement ? { parent: after.parentElement, after, listItem: after.tagName === "LI" } : null;
+  const view = root.defaultView;
+  if (!header || !view || (!anyWidth && view.innerWidth < 768)) return null;
+  const items = [...header.querySelectorAll("a, button")].reverse().filter((node) => !node.closest(".wb-langp") && shown(node));
+  for (const node of items.slice(0, 30)) {
+    const item = node.closest("li");
+    const after = item && header.contains(item) ? item : node;
+    if (after.parentElement && hasRoom(after)) return { parent: after.parentElement, after, listItem: after.tagName === "LI" };
+  }
+  return null;
+}
+
+/** The site's own footer, not a quote's <footer> (testimonials often use one). */
+function siteFooter(root: Document): Element | null {
+  const builder = root.querySelector("footer.wb-footer");
+  if (builder) return builder;
+  const imported = root.querySelector(".wb-imported-html--footer");
+  if (imported) return [...imported.querySelectorAll("footer")].pop() ?? imported;
+  return [...root.querySelectorAll("footer")].filter((node) => !node.closest("blockquote, figure, article")).pop() ?? null;
 }
 
 function findSpot(root: Document, position: string): Spot | null {
   if (position === "footer") {
-    const footer = root.querySelector(".wb-site footer, .wb-imported-html--footer, footer");
+    const footer = siteFooter(root);
     return footer ? { parent: footer, after: null, listItem: false } : null;
   }
   for (const selector of HEADER_SPOTS) {
@@ -128,7 +158,7 @@ function findSpot(root: Document, position: string): Spot | null {
     const spot = [...root.querySelectorAll(selector)].find(shown);
     if (spot) return { parent: spot, after: null, listItem: false };
   }
-  return importedSpot(root);
+  return importedSpot(root, position === "header");
 }
 
 function sameSpot(a: Spot | null, b: Spot | null): boolean {
