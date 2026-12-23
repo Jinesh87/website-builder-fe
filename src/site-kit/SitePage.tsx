@@ -1,4 +1,4 @@
-import { Fragment, memo, type ReactNode } from "react";
+import { Fragment, memo, type CSSProperties, type ReactNode } from "react";
 import { VideoModalProvider } from "./VideoModal.tsx";
 import { CurrentPageContext } from "./current-page.ts";
 import SiteFooter from "./layout/SiteFooter.tsx";
@@ -46,6 +46,7 @@ import { APPOINTMENT_BOOKINGS_ENABLED } from "../config/features.ts";
 import { useStaticRender } from "./render-mode.tsx";
 import { SITE_CSS } from "./styles.ts";
 import { themeToCssVars } from "./theme.ts";
+import { isDesignPalette, paletteVars } from "./design-palettes.ts";
 import type { FooterData, HeaderData, PageData, Section, SectionOf, SiteData, ThemeSettings } from "./types.ts";
 
 export const SectionView = memo(function SectionView({ section }: { section: Section }) {
@@ -153,7 +154,8 @@ export function SiteFrame({ theme, header, footer, children, shopWebsiteId, allo
     <VideoModalProvider>
       <div
         className={classes}
-        style={themeToCssVars(theme)}
+        style={{ ...themeToCssVars(theme), ...paletteVars(theme.designPalette, theme.designColors) } as CSSProperties}
+        {...(isDesignPalette(theme.designPalette) ? { "data-wb-palette": theme.designPalette } : {})}
         {...(shopWebsiteId
           ? {
               "data-wb-shop-website": shopWebsiteId,

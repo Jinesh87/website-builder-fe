@@ -87,6 +87,7 @@ import BookingForm from "./BookingForm.tsx";
 import CardsSectionForm from "./CardsSectionForm.tsx";
 import ShowcaseSectionForm from "./ShowcaseSectionForm.tsx";
 import ImportedHtmlForm, { ImportedChromeForm } from "./ImportedHtmlForm.tsx";
+import { FloatingContactFields } from "./FloatingContactFields.tsx";
 import { chromeToBuilder, chromeToImported, footerFromImported } from "../../../site-kit/imported-html-convert.ts";
 import { SwitchBackBar } from "./ImportedHtmlForm.tsx";
 import { BlogDetailForm, BlogForm } from "./BlogSectionForms.tsx";
@@ -5401,13 +5402,19 @@ function DataForm({
       if (section.data.imported) {
         const imported = section.data.imported;
         return (
-          <ImportedChromeForm
-            kind="footer"
-            data={imported}
-            sectionId={section.id}
-            onChange={(next) => onChange({ ...section, data: { ...section.data, imported: next } })}
-            onUseBuilder={() => onChange({ ...section, data: chromeToBuilder(footerFromImported(imported, section.data)) })}
-          />
+          <>
+            <ImportedChromeForm
+              kind="footer"
+              data={imported}
+              sectionId={section.id}
+              onChange={(next) => onChange({ ...section, data: { ...section.data, imported: next } })}
+              onUseBuilder={() => onChange({ ...section, data: chromeToBuilder(footerFromImported(imported, section.data)) })}
+            />
+            <FloatingContactFields
+              value={section.data.floatingContact}
+              onChange={(floatingContact) => onChange({ ...section, data: { ...section.data, floatingContact } })}
+            />
+          </>
         );
       }
       return (

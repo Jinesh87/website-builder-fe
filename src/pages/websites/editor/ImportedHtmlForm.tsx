@@ -63,6 +63,7 @@ import type {
 import ImageSizeGuide from "./ImageSizeGuide.tsx";
 import { recommendedUploadSize, useCanvasImageSize } from "./use-canvas-image-size.ts";
 import { BannerSliderOffer } from "./BannerSliderOffer.tsx";
+import { readSliderOptions } from "../../../site-kit/temple-banner-slider.ts";
 import { CheckboxField, ColorField, ImageField, LinkField, LinkTargetsContext, LogoSizeField, SelectField, TextAreaField, TextField, VideoField } from "./fields.tsx";
 
 type Props = {
@@ -357,6 +358,13 @@ const IMAGE_HEIGHTS = [
   { value: "default", label: KEEP },
   ...[24, 32, 40, 48, 56, 64, 72, 80, 96, 120].map((n) => ({ value: `${n}px`, label: `${n}px tall (width follows the image)` })),
 ];
+const ALIGNMENTS = [
+  { value: "default", label: KEEP },
+  { value: "left", label: "Left" },
+  { value: "center", label: "Centre" },
+  { value: "right", label: "Right" },
+  { value: "justify", label: "Justified (both edges straight)" },
+];
 const RADII = [
   { value: "default", label: KEEP },
   { value: "0px", label: "Square" },
@@ -446,7 +454,7 @@ function ElementStyleEditor({
   sizable: boolean;
   onChange: (patch: ElementStyle) => void;
 }) {
-  const pick = (key: "fontWeight" | "radius" | "imageHeight") => (value: string) => onChange({ [key]: value === "default" ? "" : value });
+  const pick = (key: "fontWeight" | "radius" | "imageHeight" | "textAlign") => (value: string) => onChange({ [key]: value === "default" ? "" : value });
   const hasStyle = Object.values(style).some(Boolean);
   return (
     <div className="mt-2 space-y-3 rounded-ed-md border border-ed-accent/30 bg-ed-accent/5 p-2.5">
@@ -464,6 +472,7 @@ function ElementStyleEditor({
           <StyleColorField label="Colour" value={style.color} onCommit={(color) => onChange({ color })} fallback="#0f172a" />
           <FontSizeField label="Size" value={style.fontSize ?? ""} defaultLabel={KEEP} onChange={(fontSize) => onChange({ fontSize })} />
           <SelectField label="Weight" value={style.fontWeight ?? "default"} options={FONT_WEIGHTS} onChange={pick("fontWeight")} />
+          <SelectField label="Alignment" value={style.textAlign ?? "default"} options={ALIGNMENTS} onChange={pick("textAlign")} />
         </>
       )}
       {kind === "link" && <FontSizeField label="Text size" value={style.fontSize ?? ""} defaultLabel={KEEP} onChange={(fontSize) => onChange({ fontSize })} />}
@@ -482,7 +491,7 @@ function ElementStyleEditor({
         <button
           type="button"
           className="text-ed-2xs font-medium text-ed-danger hover:underline"
-          onClick={() => onChange({ background: "", color: "", borderColor: "", radius: "", fontSize: "", fontWeight: "", imageHeight: "", hideOnMobile: false, hideOnDesktop: false })}
+          onClick={() => onChange({ background: "", color: "", borderColor: "", radius: "", fontSize: "", fontWeight: "", textAlign: "", imageHeight: "", hideOnMobile: false, hideOnDesktop: false })}
         >
           Reset this {what}
         </button>
@@ -631,9 +640,15 @@ export function ImportedHtmlFields({
   sectionId?: string;
 }) {
   const outline = useMemo(() => readImportedOutline(data), [data]);
+  // "Same words" sliders list their pictures in the Picture slider box instead of whole slides.
+  const picturesOnly = readSliderOptions(data.html)?.text === "same";
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
-  const [openPanels, setOpenPanels] = useState<Set<string>>(() => new Set(["main"]));
+  // Those words live in slide 1; its pictures are in the Pictures list.
+  const bannerWords = picturesOnly
+    ? (outline.groups.find((group) => group.title.startsWith("Slides ("))?.items[0]?.entries ?? []).filter((entry) => entry.kind !== "media" && matches(entry, needle))
+    : [];
+  const [openPanels, setOpenPanels] = useState<Set<string>>(() => new Set(["main", "banner-words"]));
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -652,7 +667,9 @@ export function ImportedHtmlFields({
       const panel =
         outline.main.some((entry) => entryKey(entry) === key)
           ? "main"
-          : outline.groups.flatMap((group) => group.items.filter((item) => item.entries.some((entry) => entryKey(entry) === key)).map((item) => `g${group.index}-${item.index}`))[0];
+          : picturesOnly && outline.groups.find((group) => group.title.startsWith("Slides ("))?.items[0]?.entries.some((entry) => entryKey(entry) === key)
+            ? "banner-words"
+            : outline.groups.flatMap((group) => group.items.filter((item) => item.entries.some((entry) => entryKey(entry) === key)).map((item) => `g${group.index}-${item.index}`))[0];
       if (!panel) return;
       setQuery("");
       setOpenPanels((current) => new Set(current).add(panel));
@@ -669,7 +686,7 @@ export function ImportedHtmlFields({
     return onImportedFocus((focus) => {
       if (focus.sectionId === sectionId) jump(focus.key);
     });
-  }, [sectionId, outline]);
+  }, [sectionId, outline, picturesOnly]);
 
   if (outline.total === 0) {
     return (
@@ -713,7 +730,18 @@ export function ImportedHtmlFields({
         </Panel>
       ) : null}
 
-      {outline.groups.map((group) => (
+      {bannerWords.length > 0 ? (
+        <Panel
+          title="Banner words & buttons"
+          open={needle ? true : openPanels.has("banner-words")}
+          onToggle={() => toggle("banner-words")}
+          highlighted={Boolean(focusedKey && bannerWords.some((e) => entryKey(e) === focusedKey))}
+        >
+          {renderEntries(bannerWords)}
+        </Panel>
+      ) : null}
+
+      {outline.groups.filter((group) => !(picturesOnly && group.title.startsWith("Slides ("))).map((group) => (
         <GroupPanels
           key={`${group.index}-${group.items.length}`}
           group={group}

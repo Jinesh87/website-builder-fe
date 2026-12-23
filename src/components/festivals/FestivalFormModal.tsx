@@ -132,24 +132,29 @@ export default function FestivalFormModal({ websiteId, festival, onSaved, onClos
           <span className="mt-1 block text-xs text-ink-muted">Picking an occasion fills in a greeting, colours and effects. Change anything you like.</span>
         </div>
 
-        <FestivalPreview form={form} />
-
         <TextInput label="Greeting" name="festival-greeting" value={form.greeting} onChange={(value) => set("greeting", value)} placeholder={`${presetFor(form.occasion).greeting || "Happy holidays!"}`} isRequired />
         <TextInput label="Message" name="festival-message" value={form.message} onChange={(value) => set("message", value)} placeholder="Our store is open all festival days." description="Optional, shown next to the greeting." />
         <OnOff on={form.showGreeting} onChange={(on) => set("showGreeting", on)}>
           {form.showGreeting ? "Greeting banner at the top of the page" : "No greeting banner (decorations and effect only)"}
         </OnOff>
 
+        <section className="space-y-4 rounded-xl border border-line p-4">
+          <h3 className="text-sm font-semibold text-ink">Design</h3>
+          <FestivalPreview websiteId={websiteId} form={form} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            {form.showGreeting && <SelectInput label="Banner style" value={form.ribbon} onChange={(value) => set("ribbon", value)} options={RIBBONS} />}
+            <SelectInput label="Decoration along the top" value={form.decoration} onChange={(value) => set("decoration", value)} options={DECORATIONS} />
+            <SelectInput label="Effect" value={form.effect} onChange={(value) => set("effect", value)} options={EFFECTS} />
+            <Field label="Main colour" hint="Banner background.">
+              <input type="color" className="h-10 w-full cursor-pointer rounded-lg border border-ed-border bg-surface p-1" value={form.color} onChange={(e) => set("color", e.target.value)} />
+            </Field>
+            <Field label="Second colour" hint="Banner edge and decorations.">
+              <input type="color" className="h-10 w-full cursor-pointer rounded-lg border border-ed-border bg-surface p-1" value={form.accent} onChange={(e) => set("accent", e.target.value)} />
+            </Field>
+          </div>
+        </section>
+
         <div className="grid gap-4 sm:grid-cols-2">
-          {form.showGreeting && <SelectInput label="Banner style" value={form.ribbon} onChange={(value) => set("ribbon", value)} options={RIBBONS} />}
-          <SelectInput label="Decoration along the top" value={form.decoration} onChange={(value) => set("decoration", value)} options={DECORATIONS} />
-          <SelectInput label="Effect" value={form.effect} onChange={(value) => set("effect", value)} options={EFFECTS} />
-          <Field label="Main colour" hint="Banner background.">
-            <input type="color" className="h-10 w-full cursor-pointer rounded-lg border border-ed-border bg-surface p-1" value={form.color} onChange={(e) => set("color", e.target.value)} />
-          </Field>
-          <Field label="Second colour" hint="Banner edge and decorations.">
-            <input type="color" className="h-10 w-full cursor-pointer rounded-lg border border-ed-border bg-surface p-1" value={form.accent} onChange={(e) => set("accent", e.target.value)} />
-          </Field>
           <Field label="Starts on">
             <input type="date" className={inputClass} value={form.startDate} onChange={(e) => set("startDate", e.target.value)} />
           </Field>

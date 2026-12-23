@@ -28,6 +28,9 @@ export type Festival = Omit<FestivalInput, "message"> & {
   updatedAt: string;
 };
 
+/** The look the form preview needs. */
+export type FestivalPreviewInput = Pick<FestivalInput, "greeting" | "message" | "showGreeting" | "ribbon" | "effect" | "decoration" | "color" | "accent">;
+
 export function festivalsApi(websiteId: string) {
   const base = `/websites/${websiteId}/festivals`;
   return {
@@ -37,6 +40,7 @@ export function festivalsApi(websiteId: string) {
       request<{ festival: Festival }>(`${base}/${id}`, { method: "PUT", body: input }).then((data) => data.festival),
     setPaused: (id: string, paused: boolean) =>
       request<{ festival: Festival }>(`${base}/${id}/paused`, { method: "PATCH", body: { paused } }).then((data) => data.festival),
+    preview: (input: FestivalPreviewInput) => request<{ html: string }>(`${base}/preview`, { method: "POST", body: input }),
     remove: (id: string) => request<void>(`${base}/${id}`, { method: "DELETE" }),
   };
 }

@@ -58,6 +58,7 @@ import { describeIssue } from "./save-errors.ts";
 import SaveNameDialog from "./SaveNameDialog.tsx";
 import SectionForm from "./SectionForm.tsx";
 import { FooterForm, HeaderForm, PageForm, ThemeForm } from "./SiteSettingsForms.tsx";
+import { hasTempleDesign } from "./DesignPaletteField.tsx";
 
 /** Keeps builder controls drawn inside the scaled preview at their normal size. */
 function unscaled(origin: string): CSSProperties {
@@ -433,7 +434,7 @@ export default function WebsiteEditorPage() {
       inspector = <FooterForm footer={draft.footer} pages={pages} onChange={(footer) => edit((current) => ({ ...current, footer }))} />;
     } else if (selection.kind === "theme") {
       inspectorTitle = "Colours & fonts";
-      inspector = <ThemeForm theme={draft.theme} presets={themes} onChange={(theme) => edit((current) => ({ ...current, theme }))} />;
+      inspector = <ThemeForm theme={draft.theme} presets={themes} templeColours={hasTempleDesign(draft.header)} onChange={(theme) => edit((current) => ({ ...current, theme }))} />;
     } else {
       inspectorTitle = "Page settings";
       inspector = (

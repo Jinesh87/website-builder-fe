@@ -26,6 +26,8 @@ export const SLIDER_CSS = `
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide]:first-child{position:relative;inset:auto;pointer-events:auto}
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide]:not(:first-child){position:absolute;inset:0;pointer-events:none}
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide]:not(:first-child) > :not(img){visibility:hidden}
+/* Same words: one picture per slide (an image copied inside a slide would drop under the words). */
+[data-wb-slider][data-wb-slider-text="same"] > [data-wb-slide] > img ~ img{display:none}
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide] > img{position:relative;transition:clip-path .8s ease-in-out}
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide].is-active > img{z-index:1;clip-path:inset(0 0 0 0)}
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide]:not(.is-active) > img{clip-path:inset(0 0 0 100%)}
@@ -45,4 +47,8 @@ export const SLIDER_CSS = `
 .wb-slider-editnav span{padding:0 4px;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){[data-wb-slider].wb-slider-on > [data-wb-slide],[data-wb-slider].wb-slider-on > [data-wb-slide] > img{transition:none}}
 
+/* Words that rise in slowly (data-wb-rise): hidden only after the page script marks them (wb-rise-on). */
+.wb-rise-on { opacity: 0; transform: translateY(64px); transition: opacity 1.4s ease, transform 1.8s cubic-bezier(.16,.7,.2,1); }
+.wb-rise-on.wb-risen { opacity: 1; transform: none; }
+@media (prefers-reduced-motion:reduce){ .wb-rise-on { opacity: 1; transform: none; transition: none; } }
 `;

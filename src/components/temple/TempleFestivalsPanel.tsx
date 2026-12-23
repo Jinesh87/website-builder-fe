@@ -3,6 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { TEMPLE_FESTIVALS_MAX, templeContentApi, type TempleFestival } from "../../api/temple-content.ts";
 import type { WebsiteDetail } from "../../api/websites.ts";
 import FormAlert from "../ui/FormAlert.tsx";
+import { ImageField } from "../institute/institute-fields.tsx";
 import { useSavedList } from "./useSavedList.ts";
 
 const inputClass =
@@ -89,6 +90,21 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
                 onChange={(e) => list.edit(index, { description: e.target.value })}
               />
             </label>
+            <ImageField
+              clientId={website.clientId}
+              websiteId={website.id}
+              value={{ mediaId: null, url: festival.image ?? "" }}
+              onChange={(image) => list.edit(index, { image: image.url })}
+            />
+            <label className={labelClass}>
+              Sponsors (one per line; leave empty for none)
+              <textarea
+                className={`${inputClass} h-auto min-h-16 py-2`}
+                value={(festival.sponsors ?? []).join("\n")}
+                placeholder={"Day 1 – Sri Raman Nair & family\nAnnadanam – Sreedevi Textiles"}
+                onChange={(e) => list.edit(index, { sponsors: e.target.value.split("\n").slice(0, 30) })}
+              />
+            </label>
             <label className={labelClass}>
               Button text (opens Festival sevas on the Poojas page; leave empty for no button)
               <input className={inputClass} maxLength={40} value={festival.button} placeholder="Sponsor ₹5,001" onChange={(e) => list.edit(index, { button: e.target.value })} />
@@ -101,7 +117,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
         size="sm"
         variant="secondary"
         isDisabled={draft.length >= TEMPLE_FESTIVALS_MAX}
-        onPress={() => list.change([...draft, { date: "", name: "", description: "", button: "" }])}
+        onPress={() => list.change([...draft, { date: "", name: "", description: "", button: "", image: "", sponsors: [] }])}
       >
         <Plus className="size-4" /> Add a festival
       </Button>
