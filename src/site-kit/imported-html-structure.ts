@@ -332,7 +332,10 @@ function hasEditableContent(el: Element): boolean {
   return Boolean(el.matches("[data-wb-text-id], [data-wb-media-key], a[href]") || el.querySelector("[data-wb-text-id], [data-wb-media-key], a[href]"));
 }
 
-/** Every set of 2+ sibling elements of the same kind that hold editable content, in page order. */
+/**
+ * Every set of 2+ sibling elements of the same kind that hold editable content, in page order. Slides of a picture
+ * slider (data-wb-slide) are a set even when there is just one, so the owner can add the second slide.
+ */
 function groupElements(root: ParentNode): Element[][] {
   const groups: Element[][] = [];
   root.querySelectorAll("*").forEach((parent) => {
@@ -341,7 +344,8 @@ function groupElements(root: ParentNode): Element[][] {
     const bySignature = new Map<string, Element[]>();
     for (const child of children) bySignature.set(signature(child), [...(bySignature.get(signature(child)) ?? []), child]);
     for (const group of bySignature.values()) {
-      if (group.length >= 2 && group.every(hasEditableContent)) groups.push(group);
+      const slides = group.every((el) => el.hasAttribute("data-wb-slide"));
+      if ((group.length >= 2 || slides) && group.every(hasEditableContent)) groups.push(group);
     }
   });
   return groups.slice(0, 12);
@@ -351,7 +355,7 @@ export function readImportedGroups(html: string): ImportedGroup[] {
   if (typeof document === "undefined" || !html) return [];
   return groupElements(parse(html).content).map((group, index) => {
     const items = group.map((el, itemIndex) => ({ index: itemIndex, label: labelOf(el) }));
-    const kind = group[0]!.tagName === "LI" ? "list items" : group[0]!.tagName === "DETAILS" ? "questions" : group[0]!.tagName === "A" ? "links" : "items";
+    const kind = group[0]!.hasAttribute("data-wb-slide") ? "slides" : group[0]!.tagName === "LI" ? "list items" : group[0]!.tagName === "DETAILS" ? "questions" : group[0]!.tagName === "A" ? "links" : "items";
     const preview = items.slice(0, 2).map((item) => item.label).join(", ");
     return { index, label: `${items.length} ${kind}: ${preview}${items.length > 2 ? ", …" : ""}`, items };
   });
@@ -409,6 +413,7 @@ export type OutlineGroup = { index: number; title: string; items: OutlineItem[] 
 export type ImportedOutline = { main: OutlineEntry[]; groups: OutlineGroup[]; total: number };
 
 function groupTitle(items: Element[]): string {
+  if (items[0]!.hasAttribute("data-wb-slide")) return `Slides (${items.length}) · one picture stays a plain banner`;
   const tag = items[0]!.tagName;
   const noun = tag === "LI" ? "List items" : tag === "DETAILS" ? "Questions" : tag === "A" && !items[0]!.querySelector("img, h2, h3, h4, p") ? "Links" : "Cards";
   return `${noun} (${items.length})`;

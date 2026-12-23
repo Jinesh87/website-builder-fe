@@ -24,6 +24,7 @@ import { PRODUCT_DELIVERY_CSS } from "./product-delivery-note.tsx";
 import { PRODUCT_DETAIL_MORE_CSS } from "./sections/product-detail-more-layouts.tsx";
 import { VINTAGE_CSS } from "./vintage-styles.ts";
 import { RICH_TEXT_CSS } from "./rich-text.tsx";
+import { SLIDER_CSS } from "./slider-styles.ts";
 
 const NOT_CHROME = ":not(.wb-editor-chrome, .wb-editor-chrome *)";
 
@@ -10286,6 +10287,7 @@ ${VINTAGE_CSS}
 ${BOUTIQUE_CSS}
 ${HEADER_ACCOUNT_CSS}
 ${RICH_TEXT_CSS}
+${SLIDER_CSS}
 .wb-device-scroll {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;

@@ -62,6 +62,7 @@ import type {
 } from "../../../site-kit/types.ts";
 import ImageSizeGuide from "./ImageSizeGuide.tsx";
 import { recommendedUploadSize, useCanvasImageSize } from "./use-canvas-image-size.ts";
+import { BannerSliderOffer } from "./BannerSliderOffer.tsx";
 import { CheckboxField, ColorField, ImageField, LinkField, LinkTargetsContext, LogoSizeField, SelectField, TextAreaField, TextField, VideoField } from "./fields.tsx";
 
 type Props = {
@@ -703,6 +704,8 @@ export function ImportedHtmlFields({
           />
         </label>
       ) : null}
+
+      <BannerSliderOffer data={data} onChange={onChange} />
 
       {mainEntries.length > 0 ? (
         <Panel title="Content" open={needle ? true : openPanels.has("main")} onToggle={() => toggle("main")} highlighted={Boolean(focusedKey && outline.main.some((e) => entryKey(e) === focusedKey))}>
