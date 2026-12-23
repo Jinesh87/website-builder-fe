@@ -5345,6 +5345,7 @@ export function SectionAdvancedForm({ settings, onChange }: SettingsFormProps) {
 }
 
 import { FooterForm, HeaderForm } from "./SiteSettingsForms.tsx";
+import { HeaderLanguageFields } from "./HeaderLanguageFields.tsx";
 
 export function SectionContentForm({
   section,
@@ -5368,13 +5369,17 @@ function DataForm({
       if (section.data.imported) {
         const imported = section.data.imported;
         return (
-          <ImportedChromeForm
-            kind="header"
-            data={imported}
-            sectionId={section.id}
-            onChange={(next) => onChange({ ...section, data: { ...section.data, imported: next } })}
-            onUseBuilder={() => onChange({ ...section, data: chromeToBuilder(section.data) })}
-          />
+          <>
+            <ImportedChromeForm
+              kind="header"
+              data={imported}
+              sectionId={section.id}
+              onChange={(next) => onChange({ ...section, data: { ...section.data, imported: next } })}
+              onUseBuilder={() => onChange({ ...section, data: chromeToBuilder(section.data) })}
+            />
+            {/* The language button is a site setting kept on the header, imported or not. */}
+            <HeaderLanguageFields header={section.data} onChange={(data) => onChange({ ...section, data })} />
+          </>
         );
       }
       return (
