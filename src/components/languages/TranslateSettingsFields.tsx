@@ -76,6 +76,25 @@ export default function TranslateSettingsFields({ draft, pages, onChange }: Prop
       </div>
 
       <div>
+        <Switch
+          isSelected={draft.blockBrowserTranslate}
+          onChange={(blockBrowserTranslate) => onChange({ ...draft, blockBrowserTranslate })}
+        >
+          <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <Label className="text-sm text-ink">Stop the browser offering to translate</Label>
+          </Switch.Content>
+        </Switch>
+        <p className="mt-1 text-xs text-ink-muted">
+          {draft.blockBrowserTranslate
+            ? "Chrome and Edge won't pop up \"Translate this page?\". Visitors use your language button instead."
+            : "Browsers like Chrome and Edge may offer to translate your pages with their own translation."}
+        </p>
+      </div>
+
+      <div>
         <Switch isSelected={draft.autoTranslate} onChange={(autoTranslate) => onChange({ ...draft, autoTranslate })}>
           <Switch.Content>
             <Switch.Control>
