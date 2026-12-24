@@ -30,6 +30,8 @@ export type SiteLanguageSettings = {
   translateAll: boolean;
   /** Page ids, plus HEADER_FOOTER_KEY. */
   translatePages: string[];
+  /** Translate the header's menu links; off keeps them in the written-in language everywhere. */
+  translateMenu: boolean;
 };
 
 /** Key of the header and footer among page choices; keep in step with the backend. */

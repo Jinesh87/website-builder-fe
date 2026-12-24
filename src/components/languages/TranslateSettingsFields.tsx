@@ -60,6 +60,22 @@ export default function TranslateSettingsFields({ draft, pages, onChange }: Prop
       )}
 
       <div>
+        <Switch isSelected={draft.translateMenu} onChange={(translateMenu) => onChange({ ...draft, translateMenu })}>
+          <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <Label className="text-sm text-ink">Translate the header menu</Label>
+          </Switch.Content>
+        </Switch>
+        <p className="mt-1 text-xs text-ink-muted">
+          {draft.translateMenu
+            ? "The menu links in your header are translated like the rest of the page."
+            : "The menu links in your header keep their original words in every language. The rest of the page is still translated."}
+        </p>
+      </div>
+
+      <div>
         <Switch isSelected={draft.autoTranslate} onChange={(autoTranslate) => onChange({ ...draft, autoTranslate })}>
           <Switch.Content>
             <Switch.Control>
