@@ -4,8 +4,8 @@ import { request } from "./http.ts";
 /** image: optional photo URL; sponsors: one name per entry ("Day 1 – Sri Raman & family"). */
 export type TempleFestival = {
   date: string;
-  /** Last day of a festival of several days; "" = one day. */
-  endDate?: string;
+  /** Other days of the festival (separate dates); empty = one day. */
+  moreDays?: string[];
   name: string;
   description: string;
   button: string;

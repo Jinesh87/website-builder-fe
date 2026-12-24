@@ -43,7 +43,7 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
   (function(){
     var now=new Date(), today=now.getFullYear()+"-"+("0"+(now.getMonth()+1)).slice(-2)+"-"+("0"+now.getDate()).slice(-2);
     // A festival of several days stays until its last day.
-    document.querySelectorAll("[data-wb-festival-date]").forEach(function(card){ if((card.getAttribute("data-wb-festival-end")||card.getAttribute("data-wb-festival-date"))<today) card.remove(); });
+    document.querySelectorAll("[data-wb-festival-date]").forEach(function(card){ var last=(card.getAttribute("data-wb-festival-days")||"").split(",").filter(Boolean).sort().pop()||card.getAttribute("data-wb-festival-date"); if(last<today) card.remove(); });
     var W=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
     var M=["January","February","March","April","May","June","July","August","September","October","November","December"];
     document.querySelectorAll("[data-wb-festival-next]").forEach(function(box){

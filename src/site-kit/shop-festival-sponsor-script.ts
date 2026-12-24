@@ -2,7 +2,8 @@
  * Temple Festivals page: a festival's Sponsor button (data-wb-festival-product="Makaravilakku sponsorship")
  * puts that sponsorship into the cart, with the festival and its date in the line's note.
  * A small box asks first when there is a choice to make:
- *  - a festival of several days (data-wb-festival-end): which days to sponsor, one or more, priced per day;
+ *  - a festival of several days (data-wb-festival-days="2027-02-12,2027-02-14"; they need not be in a row):
+ *    which days to sponsor, one or more, priced per day;
  *  - a product the temple ticked "Allow monthly / yearly booking" on: just this year, or every year for 2, 3
  *    or 5 years, paid all now or each year (an emailed payment link before each); the choice rides in the note
  *    as "Every year: 3 years × 2, paid now", like the booking forms.
@@ -12,11 +13,11 @@
 export const SHOP_FESTIVAL_SPONSOR_SCRIPT = `
   var SP_W=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], SP_M=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   function spDay(iso){ var p=iso.split("-").map(Number), d=new Date(Date.UTC(p[0],p[1]-1,p[2])); return { w:SP_W[d.getUTCDay()], s:p[2]+" "+SP_M[p[1]-1], l:p[2]+" "+SP_M[p[1]-1]+" "+p[0] }; }
-  // Every day of the festival, first to last (one day when it has no last day).
-  function spDays(first, last){
-    var out=[], p=first.split("-").map(Number), d=new Date(Date.UTC(p[0],p[1]-1,p[2]));
-    for(var i=0;i<31;i++){ var iso=d.toISOString().slice(0,10); if(last&&iso>last) break; out.push(iso); if(!last) break; d.setUTCDate(d.getUTCDate()+1); }
-    return out;
+  // The festival's days, earliest first: its listed days, or just its date.
+  function spDays(first, list){
+    var out=(list||"").split(",").filter(function(x){ return /^\\d{4}-\\d{2}-\\d{2}$/.test(x); });
+    if(!out.length) out=[first];
+    return out.sort();
   }
   function sponsorAsk(p, festival, days, yearly, done){
     var old=document.getElementById("wb-sponsor-ask"); if(old) old.remove();
@@ -83,7 +84,7 @@ export const SHOP_FESTIVAL_SPONSOR_SCRIPT = `
     var festivalEl=card&&card.querySelector("[data-wb-festival-name]");
     var festival=(festivalEl&&festivalEl.textContent.trim())||name;
     var first=card&&card.getAttribute("data-wb-festival-date");
-    var days=first?spDays(first, card.getAttribute("data-wb-festival-end")||""):[];
+    var days=first?spDays(first, card.getAttribute("data-wb-festival-days")||""):[];
     function noteFor(chosen){
       var parts=["Festival: "+festival];
       if(chosen.length) parts.push("Date: "+spDay(chosen[0]).l);
