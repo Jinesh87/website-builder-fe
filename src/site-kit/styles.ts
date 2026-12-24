@@ -17,6 +17,8 @@ import { GALLERY_CSS } from "./gallery-styles.ts";
 import { HERO_SLIDER_CSS } from "./hero-slider-styles.ts";
 import { HERO_SIZING_CSS } from "./hero-sizing.ts";
 import { SHOP_CSS } from "./shop-styles.ts";
+import { PRODUCT_ROWS_CSS } from "./sections/product-rows.tsx";
+import { PRODUCT_BOOKING_CSS } from "./sections/ProductBookingList.tsx";
 import { PRODUCT_ASK_CSS } from "./product-ask.ts";
 import { SHOP_LOYALTY_CSS } from "./shop-loyalty-script.ts";
 import { SHOP_GIFT_CARD_CSS } from "./shop-gift-card-script.ts";
@@ -10276,6 +10278,8 @@ ${GALLERY_CSS}
 ${HERO_SLIDER_CSS}
 ${HERO_SIZING_CSS}
 ${SHOP_CSS}
+${PRODUCT_ROWS_CSS}
+${PRODUCT_BOOKING_CSS}
 ${PRODUCT_ASK_CSS}
 ${SHOP_LOYALTY_CSS}
 ${SHOP_GIFT_CARD_CSS}

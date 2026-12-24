@@ -1,3 +1,4 @@
+import { BOOKING_FORM_DEFAULTS } from "./sections/ProductBookingList.tsx";
 import { AUTH_PRESETS, createAuthData } from "./auth-defaults.ts";
 import type { BookingData } from "./booking-types.ts";
 import { insetBlogData } from "./blog-inset-defaults.ts";
@@ -5546,6 +5547,40 @@ export const SECTION_PRESETS: SectionPreset[] = [
     category: "Shop",
     description: "A storefront toolbar above modern image-led product cards.",
     create: () => createSection("products", { data: { design: "showcase", layout: "grid-3", cartLoginPromptVariant: "split" } }),
+  },
+  {
+    key: "shop-product-list-rows",
+    type: "products",
+    label: "Product list · Photo rows",
+    category: "Shop",
+    description: "One product per row: photo on the left, name and description, price and buttons on the right. Products without a photo show a plain row.",
+    create: () =>
+      createSection("products", {
+        data: { design: "rows", title: "Our offerings", subtitle: "Choose an item and add it to your cart.", showSort: false, cartLoginPromptVariant: "soft-card" },
+      }),
+  },
+  {
+    key: "shop-product-list-booking",
+    type: "products",
+    label: "Product list · Booking list",
+    category: "Shop",
+    description: "Rows with a photo, price and Book button beside a booking form (name, birth star, date, count, Add to cart), like a pooja page.",
+    create: () =>
+      createSection("products", {
+        // The form words are stored, so the Languages page translates them with the rest of the page.
+        data: { design: "booking", eyebrow: "", title: "Poojas & offerings", subtitle: "Choose an offering and book it in your name and star.", booking: { ...BOOKING_FORM_DEFAULTS } },
+      }),
+  },
+  {
+    key: "shop-product-list-menu",
+    type: "products",
+    label: "Product list · Price menu",
+    category: "Shop",
+    description: "A price list: small round photo, name, dotted line and price, with a short description under each item.",
+    create: () =>
+      createSection("products", {
+        data: { design: "menu", title: "Price list", subtitle: "", showSearch: false, showSort: false, cartLoginPromptVariant: "minimal" },
+      }),
   },
   {
     key: "shop-product-detail",

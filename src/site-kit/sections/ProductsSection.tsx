@@ -7,6 +7,8 @@ import { useStaticRender } from "../render-mode.tsx";
 import { previewSampleProducts } from "../preview-products.tsx";
 import type { ProductsData, SectionOf, ShopCatalogProduct } from "../types.ts";
 import { PRICE_ON_REQUEST, shownPrice } from "../product-ask.ts";
+import { chipsInGroup, ProductRow, rowDesign } from "./product-rows.tsx";
+import ProductBookingList from "./ProductBookingList.tsx";
 
 type SortMode = "featured" | "price-low" | "price-high" | "name";
 
@@ -135,16 +137,20 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
   );
   const products = live ? catalog.products : (previewSamples ?? SAMPLES);
   const [query, setQuery] = useState("");
+  // Hooks above run for every design; the booking design draws itself (ProductBookingList) from here on.
+  const booking = data.design === "booking";
   const [category, setCategory] = useState("All");
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [sort, setSort] = useState<SortMode>("featured");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const listings = useMemo(() => products.flatMap((product) => shopListings(product)), [products]);
-  const categories = useMemo(
-    () => (serverList ? ["All", ...serverList.categories] : ["All", ...new Set(products.map((product) => product.categoryName).filter(Boolean))]),
-    [products, serverList],
-  );
+  const rows = rowDesign(data.design);
+  const categories = useMemo(() => {
+    const all = serverList ? ["All", ...serverList.categories] : ["All", ...new Set(products.map((product) => product.categoryName).filter(Boolean))];
+    // Row designs limited to a shelf group show only that group's category chips (the page lists only that group).
+    return rows ? chipsInGroup(all, data.categoryGroup, serverList?.categoryInfo) : all;
+  }, [products, serverList, rows, data.categoryGroup]);
   const extraCategoryCount = Math.max(0, categories.length - 1 - CATEGORY_PREVIEW);
   const visible = useMemo(() => {
     if (serverList) return listings;
@@ -305,6 +311,8 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
   );
 
   const fresh = data.cardStyle === "fresh";
+
+  if (booking) return <ProductBookingList section={section} products={products} live={live} />;
 
   if (data.design === "aisle") {
     // A supermarket aisle: category groups down the side, one block per category with its note and cards.
@@ -739,6 +747,24 @@ export default function ProductsSection({ section }: { section: SectionOf<"produ
               "data-price": price,
               "data-order": index,
             };
+
+            if (rows) {
+              return (
+                <ProductRow
+                  key={listing.key}
+                  design={rows}
+                  name={listing.product.name}
+                  description={listing.product.description}
+                  label={listing.label}
+                  href={href}
+                  image={image}
+                  price={<>{wasPrice(listing.variants[0])}{listing.variants[0] ? shownPrice(listing.product, price) : ""}</>}
+                  cart={cart}
+                  attrs={attrs}
+                  placeholder={!live}
+                />
+              );
+            }
 
             if (fresh) {
               return (

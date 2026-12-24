@@ -1,4 +1,5 @@
 import { RichTextField } from "./RichTextField.tsx";
+import { ProductsBookingFields } from "./ProductsBookingFields.tsx";
 import type {
   CarouselCardStyle,
   CarouselData,
@@ -3258,8 +3259,12 @@ function ProductsForm({ data, onChange }: DataFormProps<ProductsData>) {
           { value: "showcase", label: "Marketplace" },
           { value: "featured-grid", label: "Featured strip (homepage, no filters)" },
           { value: "aisle", label: "Aisle (category menu + a block per category)" },
+          { value: "rows", label: "Photo rows (one product per row, photo on the left)" },
+          { value: "menu", label: "Price menu (name, dotted line, price)" },
+          { value: "booking", label: "Booking list (rows with Book buttons beside a booking form)" },
         ]}
       />
+      {data.design === "booking" && <ProductsBookingFields data={data} onChange={onChange} />}
       <SelectField
         label="Card style"
         value={data.cardStyle ?? "standard"}
@@ -3287,7 +3292,7 @@ function ProductsForm({ data, onChange }: DataFormProps<ProductsData>) {
           maxLength={400}
         />
       )}
-      {data.design === "featured-grid" && !data.picks?.length && (
+      {((data.design === "featured-grid" && !data.picks?.length) || data.design === "rows" || data.design === "menu" || data.design === "booking") && (
         <TextField
           label="Only this category group (optional)"
           value={data.categoryGroup ?? ""}
@@ -3299,7 +3304,7 @@ function ProductsForm({ data, onChange }: DataFormProps<ProductsData>) {
       <RichTextField label="Eyebrow" value={data.eyebrow ?? ""} onChange={(eyebrow) => onChange({ ...data, eyebrow })} maxLength={120} />
       <RichTextField label="Heading" value={data.title} onChange={(title) => onChange({ ...data, title })} maxLength={160} />
       <RichTextField multiline label="Intro" value={data.subtitle ?? ""} onChange={(subtitle) => onChange({ ...data, subtitle })} rows={3} maxLength={320} />
-      <SelectField
+      {data.design !== "rows" && data.design !== "menu" && data.design !== "booking" && <SelectField
         label="Columns"
         value={data.layout ?? "grid-3"}
         onChange={(layout) => onChange({ ...data, layout })}
@@ -3308,7 +3313,7 @@ function ProductsForm({ data, onChange }: DataFormProps<ProductsData>) {
           { value: "grid-3", label: "3 columns" },
           { value: "grid-2", label: "2 columns" },
         ]}
-      />
+      />}
       {data.design === "featured-grid" && (
         <>
           <SelectField

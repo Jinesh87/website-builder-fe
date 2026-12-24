@@ -195,10 +195,13 @@ export const STYLE_SUPPORT: Record<string, Record<string, readonly StyleControl[
   },
   "products": {
     "*": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "design=booking": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
     "design=classic-grid": ["background","spacing","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
     "design=compact": ["background","spacing","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
     "design=editorial": ["background","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
     "design=featured-grid": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "design=menu": ["background","spacing","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
+    "design=rows": ["background","spacing","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
     "design=showcase": ["background","spacing","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted","colorBorder"],
   },
   "services": {

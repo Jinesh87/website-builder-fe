@@ -2070,10 +2070,32 @@ export type ProductsFeaturedPick = {
   badge?: string;
 };
 
+/** Words and fields of the "booking" design's form. */
+export type ProductsBookingForm = {
+  title?: string;
+  productLabel?: string;
+  nameLabel?: string;
+  /** The chosen product's first option, e.g. Birth star (its choices come from the product's variants). */
+  optionLabel?: string;
+  optionPlaceholder?: string;
+  showOption?: boolean;
+  dateLabel?: string;
+  showDate?: boolean;
+  countLabel?: string;
+  totalLabel?: string;
+  submitLabel?: string;
+  /** Button on each row. */
+  bookLabel?: string;
+};
+
 export type ProductsData = {
   /** "featured-grid" is a homepage strip: no search, filters or pager, just the first `limit` products and a view-all link. */
   /** "aisle": side menu of category groups, then one block per category (heading, note badge, product cards). */
-  design?: "classic-grid" | "editorial" | "compact" | "showcase" | "featured-grid" | "aisle";
+  /** "rows": one product per row, photo left, price and buttons right. "menu": a price list with dotted leaders. */
+  /** "booking": rows with a Book button beside a booking form (pooja page); the published page's shop script fills both. */
+  design?: "classic-grid" | "editorial" | "compact" | "showcase" | "featured-grid" | "aisle" | "rows" | "menu" | "booking";
+  /** "booking": the booking form's words and fields (unset = BOOKING_FORM_DEFAULTS). */
+  booking?: ProductsBookingForm;
   /** "aisle": text after each category's note on its badge, e.g. " delivery" → "8:00 AM delivery". */
   noteSuffix?: string;
   /** Product card look. "fresh" = grocery cards: photo on a soft panel, tag, name, description, price with an Add button. */
