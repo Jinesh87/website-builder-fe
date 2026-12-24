@@ -30,6 +30,14 @@ const SPACING = [
   { value: "relaxed", label: "Relaxed" },
 ] as const;
 
+/** How wide the block's content runs (imported-html-style.ts). */
+const WIDTHS = [
+  { value: "default", label: AS_IMPORTED },
+  { value: "medium", label: "Normal (1024px, centred)" },
+  { value: "wide", label: "Wide (1400px, centred)" },
+  { value: "full", label: "Full width (from the left edge)" },
+];
+
 const SIZES = [
   { value: "default", label: AS_IMPORTED },
   { value: "small", label: "Smaller" },
@@ -119,6 +127,12 @@ export default function ImportedStyleForm({ settings, onChange, onShowContent }:
       </FormGroup>
 
       <FormGroup title="Spacing">
+        <SelectField
+          label="Content width"
+          value={settings.containerWidth ?? "default"}
+          options={WIDTHS}
+          onChange={(width) => onChange(setKey(settings, "containerWidth", width))}
+        />
         <SelectField
           label="Space above & below"
           value={settings.spacing ?? "default"}

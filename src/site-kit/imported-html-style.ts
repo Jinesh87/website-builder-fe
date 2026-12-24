@@ -39,6 +39,19 @@ const SPACING: Record<string, string> = {
 
 const PX = /^\d+(\.\d+)?(px|rem|em)$/;
 
+/** Section "Container width" choices; "full" lets the content run edge to edge (inside the block's own side padding). */
+const CONTAINER_WIDTH: Record<string, string> = { narrow: "768px", medium: "1024px", wide: "1400px", full: "none" };
+/** The block's centred content box(es), e.g. the temple design's .wrap. */
+const CONTAINERS = ":is(.wrap,.container,.wb-container,.inner)";
+/** Text and text columns the design keeps narrow on purpose (max-width:62ch, style="max-width:860px"). */
+const NARROW_TEXT = `:is(${TEXT_TAGS},${HEADINGS},div[style*="max-width"])`;
+
+function containerWidth(value: string | undefined): string | undefined {
+  if (!value || value === "default") return undefined;
+  if (CONTAINER_WIDTH[value]) return CONTAINER_WIDTH[value];
+  return /^\d{2,4}(px|%)$/.test(value) ? value : undefined;
+}
+
 function safe(value: string | undefined): string | undefined {
   const trimmed = value?.trim();
   return trimmed && SAFE_VALUE.test(trimmed) ? trimmed : undefined;
@@ -86,6 +99,12 @@ function importedStyleRules(settings: Partial<SectionSettings> | undefined, root
   const spacing = settings.spacing ? SPACING[settings.spacing] : undefined;
   if (spacing) add(blockElements, [`padding-top:${spacing}`, `padding-bottom:${spacing}`]);
   if (settings.align) add([HEADINGS], [`text-align:${settings.align}`]);
+  // Width: the content box takes the chosen width (left-aligned text then runs across it).
+  const width = containerWidth(settings.containerWidth);
+  if (width) {
+    add([CONTAINERS], [`max-width:${width}`, width !== "none" && "margin-left:auto", width !== "none" && "margin-right:auto"]);
+    add([NARROW_TEXT], ["max-width:none"]);
+  }
 
   const fontFamily = sectionFontStyle(settings.font).fontFamily;
   if (fontFamily) add([`*${NOT_ICON}`], [`font-family:${fontFamily}`]);
