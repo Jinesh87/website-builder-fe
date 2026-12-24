@@ -4,6 +4,8 @@ import { TEMPLE_FESTIVALS_MAX, templeContentApi, type TempleFestival } from "../
 import type { WebsiteDetail } from "../../api/websites.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import { ImageField } from "../institute/institute-fields.tsx";
+import FestivalDaysField from "./FestivalDaysField.tsx";
+import { useFestivalSevas } from "./useFestivalSevas.ts";
 import { useSavedList } from "./useSavedList.ts";
 
 const inputClass =
@@ -21,16 +23,22 @@ function daysTo(date: string) {
   return Math.round((Date.UTC(y!, m! - 1, d!) - Date.UTC(ty!, tm! - 1, td!)) / 86_400_000);
 }
 
+/** The festival's latest day: it stays on the site until then. */
+function lastDay(f: TempleFestival) {
+  return [f.date, ...(f.moreDays ?? []).filter(Boolean)].sort().at(-1) ?? f.date;
+}
+
 /** Shop → Festivals (Temple Connect): the festival calendar and the "Next festival" countdown on Home. */
 export default function TempleFestivalsPanel({ website }: { website: WebsiteDetail }) {
   const api = templeContentApi(website.id);
   const list = useSavedList<TempleFestival>(api.festivals, api.saveFestivals, website.id);
   const { draft } = list;
+  const sevas = useFestivalSevas(website.id);
 
   if (!draft) return list.error ? <FormAlert status="danger">{list.error}</FormAlert> : <Spinner size="sm" />;
 
   const missing = draft.some((f) => !f.date || !f.name.trim());
-  const upcoming = draft.filter((f) => f.date && daysTo(f.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
+  const upcoming = draft.filter((f) => f.date && daysTo(lastDay(f)) >= 0).sort((a, b) => a.date.localeCompare(b.date));
   const next = upcoming[0];
 
   return (
@@ -44,7 +52,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
         <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-sm text-ink">
           {next ? (
             <>
-              Home countdown now: <b>{next.name || "(no name)"}</b> · {daysTo(next.date) === 0 ? "today" : `${daysTo(next.date)} days to go`}
+              Home countdown now: <b>{next.name || "(no name)"}</b> · {daysTo(next.date) < 0 ? "on now" : daysTo(next.date) === 0 ? "today" : `${daysTo(next.date)} days to go`}
             </>
           ) : (
             "No coming festival: the countdown is hidden on Home."
@@ -53,7 +61,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
       </section>
 
       {draft.map((festival, index) => {
-        const past = Boolean(festival.date) && daysTo(festival.date) < 0;
+        const past = Boolean(festival.date) && daysTo(lastDay(festival)) < 0;
         return (
           <section key={index} className={`space-y-3 rounded-xl border border-line bg-surface p-5 ${past ? "opacity-60" : ""}`}>
             <div className="flex items-center justify-between gap-2">
@@ -72,7 +80,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className={labelClass}>
-                Date
+                Date (first day)
                 <input type="date" className={inputClass} value={festival.date} onChange={(e) => list.edit(index, { date: e.target.value })} />
               </label>
               <label className={labelClass}>
@@ -80,6 +88,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
                 <input className={inputClass} maxLength={120} value={festival.name} placeholder="Mandala Pooja" onChange={(e) => list.edit(index, { name: e.target.value })} />
               </label>
             </div>
+            <FestivalDaysField days={festival.moreDays ?? []} onChange={(moreDays) => list.edit(index, { moreDays })} />
             <label className={labelClass}>
               Description
               <textarea
@@ -106,8 +115,23 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
               />
             </label>
             <label className={labelClass}>
-              Button text (opens Festival sevas on the Poojas page; leave empty for no button)
+              Button text (leave empty for no button)
               <input className={inputClass} maxLength={40} value={festival.button} placeholder="Sponsor ₹5,001" onChange={(e) => list.edit(index, { button: e.target.value })} />
+            </label>
+            <label className={labelClass}>
+              What the Sponsor button adds to the cart (its price is charged; add more in Shop → Products, category Festival sevas)
+              <select className={inputClass} value={festival.product ?? ""} onChange={(e) => list.edit(index, { product: e.target.value })}>
+                <option value="">Nothing: the button just opens the Festival sevas list</option>
+                {festival.product && !sevas.includes(festival.product) ? <option value={festival.product}>{festival.product} (not found)</option> : null}
+                {sevas.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <span className="font-normal text-ink-muted">
+                To let devotees sponsor it every year (pay all now or each year), open this product in Shop → Products → Settings and turn on “Allow monthly / yearly booking”.
+              </span>
             </label>
           </section>
         );
@@ -117,7 +141,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
         size="sm"
         variant="secondary"
         isDisabled={draft.length >= TEMPLE_FESTIVALS_MAX}
-        onPress={() => list.change([...draft, { date: "", name: "", description: "", button: "", image: "", sponsors: [] }])}
+        onPress={() => list.change([...draft, { date: "", moreDays: [], name: "", description: "", button: "", product: "", image: "", sponsors: [] }])}
       >
         <Plus className="size-4" /> Add a festival
       </Button>

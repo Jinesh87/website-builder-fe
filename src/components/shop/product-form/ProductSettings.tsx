@@ -15,6 +15,7 @@ export default function ProductSettings({
   shopPriceIncludesGst,
   shopReturnDays,
   shopPriceRequest = false,
+  showRepeatBooking = false,
 }: {
   draft: ProductDraft;
   onChange: (patch: Partial<ProductDraft>) => void;
@@ -24,6 +25,8 @@ export default function ProductSettings({
   shopReturnDays: number | null;
   /** Shop settings hide prices (Request a price). */
   shopPriceRequest?: boolean;
+  /** Temple sites: the "Allow monthly / yearly booking" switch. */
+  showRepeatBooking?: boolean;
 }) {
   const hasError = Boolean(fieldErrors.gstPercent || fieldErrors.returnDays);
   const [open, setOpen] = useState(false);
@@ -40,6 +43,7 @@ export default function ProductSettings({
     gstSummary,
     returnSummary,
     ...(draft.needsDelivery ? [] : ["No delivery"]),
+    ...(showRepeatBooking && draft.repeatBooking ? ["Monthly / yearly booking"] : []),
   ].join(" · ");
 
   const sample = rupeesToPaise(draft.sets[0]?.price ?? "");
@@ -156,6 +160,14 @@ export default function ProductSettings({
             isSelected={draft.needsDelivery}
             onChange={(needsDelivery) => onChange({ needsDelivery })}
           />
+          {showRepeatBooking ? (
+            <SettingRow
+              title="Allow monthly / yearly booking"
+              description="Devotees can book this every month on the Book a pooja form (donations: every month or year; festival sponsorships: every year from the Sponsor button), paying all now or each time by an emailed payment link. Off: booked once only."
+              isSelected={draft.repeatBooking}
+              onChange={(repeatBooking) => onChange({ repeatBooking })}
+            />
+          ) : null}
         </div>
       )}
     </section>
