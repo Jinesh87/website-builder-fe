@@ -38,7 +38,7 @@ export default function FestivalDaysField({ days, onChange }: { days: string[]; 
           </button>
         ) : null}
       </div>
-      <span className="font-normal text-ink-muted">The Sponsor button lets devotees tick which days they sponsor; the price is per day.</span>
+      <span className="font-normal text-ink-muted">All the days show on the Festivals page. One sponsorship covers the whole festival.</span>
     </div>
   );
 }

@@ -1,9 +1,8 @@
 /**
  * Temple Festivals page: a festival's Sponsor button (data-wb-festival-product="Makaravilakku sponsorship")
- * puts that sponsorship into the cart, with the festival and its date in the line's note.
+ * puts that sponsorship into the cart, with the festival and its days in the line's note (one sponsorship
+ * covers the whole festival, every one of its days).
  * A small box asks first when there is a choice to make:
- *  - a festival of several days (data-wb-festival-days="2027-02-12,2027-02-14"; they need not be in a row):
- *    which days to sponsor, one or more, priced per day;
  *  - a product the temple ticked "Allow monthly / yearly booking" on: just this year, or every year for 2, 3
  *    or 5 years, paid all now or each year (an emailed payment link before each); the choice rides in the note
  *    as "Every year: 3 years × 2, paid now", like the booking forms.
@@ -97,10 +96,11 @@ export const SHOP_FESTIVAL_SPONSOR_SCRIPT = `
       var p=list.filter(function(x){ return x.name===name; })[0];
       var v=p&&(p.variants||[]).length===1?firstInStock(p):null;
       if(!v){ free(); if(href) window.location.href=href; return; }
-      if(days.length<2&&!p.repeatBooking) return addToCart(v.id,1,noteFor(days),p.name).then(free,free);
-      sponsorAsk(p, festival, days.length?days:[], Boolean(p.repeatBooking), function(choice){
+      if(!p.repeatBooking) return addToCart(v.id,1,noteFor(days),p.name).then(free,free);
+      // The whole festival: no day choice, only "every year?".
+      sponsorAsk(p, festival, days.slice(0,1), true, function(choice){
         if(!choice){ free(); return; }
-        addToCart(v.id,choice.count,[choice.marker,noteFor(choice.days)].filter(Boolean).join(" \\u00b7 "),p.name).then(free,free);
+        addToCart(v.id,choice.count,[choice.marker,noteFor(days)].filter(Boolean).join(" \\u00b7 "),p.name).then(free,free);
       });
     },free);
   });
