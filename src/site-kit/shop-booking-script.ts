@@ -13,6 +13,16 @@ import { SHOP_BOOKING_MONTHLY_SCRIPT } from "./shop-booking-monthly-script.ts";
 export const SHOP_BOOKING_FORMS_SCRIPT = `
 ${SHOP_BOOKING_MONTHLY_SCRIPT}
   var MAX_OFFERINGS=10;
+  // The form's own words; a translated page hands them over in its language (backend booking-words.ts, same keys).
+  var BOOK_EN={ addPerson:"+ Add another person", addOffering:"+ Add another offering", remove:"\u2715 Remove", offering:"Offering {n}", person:"Person {n}",
+    addMany:"Add {n} offerings to cart", chooseOption:"Please choose an option.", tooMany:"That is more than 99 at once. Choose fewer times, a smaller count, or pay each time.",
+    added:"{n} offerings added to cart", partly:"{done} of {total} added. {name} could not be added, try again.", maxOfferings:"You can book up to {n} offerings at a time.",
+    addedAs:"{name} added as offering {n}" };
+  function bw(key, vars){
+    var given=(window.__wbBookingWords||{})[key];
+    var text=typeof given==="string"&&given?given:BOOK_EN[key];
+    return text.replace(/\\{(\\w+)\\}/g,function(m,name){ return vars&&vars[name]!=null?String(vars[name]):m; });
+  }
   var forms=[];
   function pickBooking(slug){
     for(var i=0;i<forms.length;i++){ if(forms[i].pick(slug)) return true; }
@@ -137,7 +147,7 @@ ${SHOP_BOOKING_MONTHLY_SCRIPT}
       if(often) often.show(all.some(repeats));
       all.forEach(function(row){ var p=product(row), v=variant(row); sum+=(p?(v?unit(p,v):lowest(p)):0)*count(row)*times(row); });
       if(total) total.textContent=inr(sum);
-      if(submit&&all.length>1) submit.textContent="Add "+all.length+" offerings to cart";
+      if(submit&&all.length>1) submit.textContent=bw("addMany",{ n:all.length });
       else if(submit&&submit.getAttribute("data-wb-book-label")) submit.textContent=submit.getAttribute("data-wb-book-label");
     }
     function fillOptions(row){
@@ -180,7 +190,7 @@ ${SHOP_BOOKING_MONTHLY_SCRIPT}
     // ---- More offerings (pooja forms) ----
     var addBtn=null;
     function renumber(){
-      rows.forEach(function(row,i){ if(row.title) row.title.textContent="Offering "+(i+1); });
+      rows.forEach(function(row,i){ if(row.title) row.title.textContent=bw("offering",{ n:i+1 }); });
       if(addBtn) addBtn.hidden=rows.length>=MAX_OFFERINGS;
       refresh();
     }
@@ -207,7 +217,7 @@ ${SHOP_BOOKING_MONTHLY_SCRIPT}
       head.className=className+"-head";
       var title=document.createElement("span");
       var remove=document.createElement("button");
-      remove.type="button"; remove.className="wb-book-remove"; remove.textContent="\\u2715 Remove";
+      remove.type="button"; remove.className="wb-book-remove"; remove.textContent=bw("remove");
       remove.addEventListener("click",onRemove);
       head.appendChild(title); head.appendChild(remove); box.appendChild(head);
       return { box:box, title:title };
@@ -215,7 +225,7 @@ ${SHOP_BOOKING_MONTHLY_SCRIPT}
 
     // ---- More people for one offering (Pushpanjali for the whole family) ----
     function renumberPeople(owner){
-      owner.people.forEach(function(person,i){ person.title.textContent="Person "+(i+2); });
+      owner.people.forEach(function(person,i){ person.title.textContent=bw("person",{ n:i+2 }); });
       if(owner.personLink) owner.personLink.hidden=owner.people.length>=MAX_OFFERINGS-1;
       refresh();
     }
@@ -244,7 +254,7 @@ ${SHOP_BOOKING_MONTHLY_SCRIPT}
     }
     function addPersonLink(owner, before, parent){
       var link=document.createElement("button");
-      link.type="button"; link.className="wb-book-add-person"; link.textContent="+ Add another person";
+      link.type="button"; link.className="wb-book-add-person"; link.textContent=bw("addPerson");
       link.addEventListener("click",function(){ addPerson(owner); });
       parent.insertBefore(link,before);
       owner.personLink=link;
@@ -281,7 +291,7 @@ ${SHOP_BOOKING_MONTHLY_SCRIPT}
       bookingStyles();
       if(submit) submit.setAttribute("data-wb-book-label",submit.textContent);
       addBtn=document.createElement("button");
-      addBtn.type="button"; addBtn.className="wb-book-add"; addBtn.disabled=true; addBtn.textContent="+ Add another offering";
+      addBtn.type="button"; addBtn.className="wb-book-add"; addBtn.disabled=true; addBtn.textContent=bw("addOffering");
       var last=parts[parts.length-1];
       last.parentNode.insertBefore(addBtn,last.nextSibling);
       addBtn.addEventListener("click",addRow);
@@ -299,9 +309,9 @@ ${SHOP_BOOKING_MONTHLY_SCRIPT}
       var common=noteText(shared), all=lines(), items=[];
       for(var i=0;i<all.length;i++){
         var p=product(all[i]), v=variant(all[i]);
-        if(!p||!v){ toast("Please choose an option."); return; }
+        if(!p||!v){ toast(bw("chooseOption")); return; }
         // The cart takes up to 99 of one item: Count × months paid now must fit.
-        if(count(all[i])*times(all[i])>99){ toast("That is more than 99 at once. Choose fewer times, a smaller count, or pay each time."); return; }
+        if(count(all[i])*times(all[i])>99){ toast(bw("tooMany")); return; }
         items.push({ id:v.id, name:p.name, count:count(all[i])*times(all[i]), note:[often&&repeats(all[i])?often.marker(count(all[i])):"",noteText(all[i].notes),common,often?often.extra():""].filter(Boolean).join(" \\u00b7 ").slice(0,300) });
       }
       if(items.length===1&&form.hasAttribute("data-wb-booking-checkout")){ addAndPay(items[0]); return; }
@@ -311,7 +321,7 @@ ${SHOP_BOOKING_MONTHLY_SCRIPT}
       (function next(){
         if(done>=items.length){
           if(submit) submit.disabled=false;
-          toast(done+" offerings added to cart", cartLink());
+          toast(bw("added",{ n:done }), cartLink());
           try{ document.dispatchEvent(new CustomEvent("wb:cart-changed",{ detail:{ added:items.reduce(function(n,l){ return n+l.count; },0) } })); }catch(_e){}
           return;
         }
@@ -319,7 +329,7 @@ ${SHOP_BOOKING_MONTHLY_SCRIPT}
         addToCart(line.id,line.count,line.note,line.name,true).then(function(ok){
           if(ok){ done++; next(); return; }
           if(submit) submit.disabled=false;
-          if(done) toast(done+" of "+items.length+" added. "+line.name+" could not be added, try again.");
+          if(done) toast(bw("partly",{ done:done, total:items.length, name:line.name }));
         });
       })();
     });
@@ -340,7 +350,7 @@ ${SHOP_BOOKING_MONTHLY_SCRIPT}
       var last=rows[rows.length-1];
       if(multi&&!typed(last)) row=last;
       else if(multi&&(row.picked||typed(row))){
-        if(rows.length>=MAX_OFFERINGS){ toast("You can book up to "+MAX_OFFERINGS+" offerings at a time."); return true; }
+        if(rows.length>=MAX_OFFERINGS){ toast(bw("maxOfferings",{ n:MAX_OFFERINGS })); return true; }
         addRow();
         row=rows[rows.length-1];
       }
@@ -349,7 +359,7 @@ ${SHOP_BOOKING_MONTHLY_SCRIPT}
       (row.box||form).scrollIntoView({ behavior:"smooth", block:row.box?"center":"start" });
       var name=row.notes[0];
       if(name) setTimeout(function(){ try{ name.focus({ preventScroll:true }); }catch(_e){ name.focus(); } },300);
-      if(rows.length>1) toast(p.name+" added as offering "+rows.length);
+      if(rows.length>1) toast(bw("addedAs",{ name:p.name, n:rows.length }));
       return true;
     } });
     load(form.getAttribute("data-wb-booking-group"),form.getAttribute("data-wb-booking-categories"),60).then(function(list){

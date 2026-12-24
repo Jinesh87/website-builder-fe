@@ -101,6 +101,26 @@ describe("pooja booking form with several offerings", () => {
     expect(offerings().length).toBe(1);
   });
 
+  it("uses the translated page's own words for its buttons and offering titles, English where a word is missing", async () => {
+    (window as { __wbBookingWords?: Record<string, string> }).__wbBookingWords = {
+      addPerson: "+ മറ്റൊരാളെ ചേർക്കുക",
+      addOffering: "+ മറ്റൊരു വഴിപാട് ചേർക്കുക",
+      offering: "വഴിപാട് {n}",
+    };
+    try {
+      await setup(POOJA_FORM);
+      const form = document.querySelector("form")!;
+      expect(form.querySelector(".wb-book-add-person")?.textContent).toBe("+ മറ്റൊരാളെ ചേർക്കുക");
+      expect(form.querySelector(".wb-book-add")?.textContent).toBe("+ മറ്റൊരു വഴിപാട് ചേർക്കുക");
+      form.querySelector<HTMLButtonElement>(".wb-book-add")!.click();
+      const box = form.querySelector(".wb-book-offering")!;
+      expect(box.textContent).toContain("വഴിപാട് 2");
+      expect(box.querySelector(".wb-book-remove")?.textContent).toBe("✕ Remove");
+    } finally {
+      delete (window as { __wbBookingWords?: unknown }).__wbBookingWords;
+    }
+  });
+
   it("gives every offering its own count", async () => {
     const added = await setup(POOJA_FORM);
     const form = document.querySelector("form")!;
