@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DeleteCategoryDialog from "./DeleteCategoryDialog.tsx";
 import { Button, Label, Spinner, Switch } from "@heroui/react";
 import { ChevronLeft, FileSpreadsheet, ImagePlus, Pencil, Plus, Search } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
@@ -623,6 +624,8 @@ function ShopCatalog({
   const [categoryName, setCategoryName] = useState("");
   const [categoryGroup, setCategoryGroup] = useState("");
   const [categoryError, setCategoryError] = useState<string | null>(null);
+  const [confirmCategory, setConfirmCategory] = useState<ShopCategory | null>(null);
+  const [deletingCategory, setDeletingCategory] = useState(false);
   const [savingCategory, setSavingCategory] = useState(false);
   const [draft, setDraft] = useState<ProductDraft | null>(null);
   const [viewing, setViewing] = useState<ShopProduct | null>(null);
@@ -694,13 +697,20 @@ function ShopCatalog({
 
   async function removeCategory(category: ShopCategory) {
     setCategoryError(null);
+    setDeletingCategory(true);
     try {
-      await shopApi.deleteCategory(websiteId, category.id);
+      await shopApi.deleteCategory(websiteId, category.id, category.productCount > 0);
+      setConfirmCategory(null);
+      // Its products went too: reload the product list.
+      if (category.productCount > 0) setReloadKey((key) => key + 1);
       setCategories((current) => (current ?? []).filter((item) => item.id !== category.id));
       if (categoryId === category.id) setCategoryId("");
       if (draft?.categoryId === category.id) setDraft((current) => (current ? { ...current, categoryId: "" } : current));
     } catch (err) {
+      setConfirmCategory(null);
       setCategoryError(errorMessage(err));
+    } finally {
+      setDeletingCategory(false);
     }
   }
 
@@ -805,10 +815,11 @@ function ShopCatalog({
               onSaved={(saved) =>
                 setCategories((current) => (current ?? []).map((item) => (item.id === saved.id ? saved : item)).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name)))
               }
-              onDelete={(item) => void removeCategory(item)}
+              onDelete={(item) => setConfirmCategory(item)}
             />
           ))}
         </ul>
+        <DeleteCategoryDialog websiteId={websiteId} category={confirmCategory} pending={deletingCategory} onConfirm={removeCategory} onCancel={() => setConfirmCategory(null)} />
       </section>
       )}
 
