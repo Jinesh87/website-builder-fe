@@ -32,6 +32,8 @@ export type SiteLanguageSettings = {
   translatePages: string[];
   /** Translate the header's menu links; off keeps them in the written-in language everywhere. */
   translateMenu: boolean;
+  /** Ask browsers (Chrome, Edge) not to offer their own "Translate this page" popup. */
+  blockBrowserTranslate: boolean;
 };
 
 /** Key of the header and footer among page choices; keep in step with the backend. */
