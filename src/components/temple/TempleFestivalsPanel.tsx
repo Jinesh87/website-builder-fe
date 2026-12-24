@@ -32,7 +32,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
   if (!draft) return list.error ? <FormAlert status="danger">{list.error}</FormAlert> : <Spinner size="sm" />;
 
   const missing = draft.some((f) => !f.date || !f.name.trim());
-  const upcoming = draft.filter((f) => f.date && daysTo(f.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
+  const upcoming = draft.filter((f) => f.date && daysTo(f.endDate || f.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
   const next = upcoming[0];
 
   return (
@@ -46,7 +46,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
         <p className="mt-3 rounded-lg bg-canvas px-3 py-2 text-sm text-ink">
           {next ? (
             <>
-              Home countdown now: <b>{next.name || "(no name)"}</b> · {daysTo(next.date) === 0 ? "today" : `${daysTo(next.date)} days to go`}
+              Home countdown now: <b>{next.name || "(no name)"}</b> · {daysTo(next.date) < 0 ? "on now" : daysTo(next.date) === 0 ? "today" : `${daysTo(next.date)} days to go`}
             </>
           ) : (
             "No coming festival: the countdown is hidden on Home."
@@ -55,7 +55,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
       </section>
 
       {draft.map((festival, index) => {
-        const past = Boolean(festival.date) && daysTo(festival.date) < 0;
+        const past = Boolean(festival.date) && daysTo(festival.endDate || festival.date) < 0;
         return (
           <section key={index} className={`space-y-3 rounded-xl border border-line bg-surface p-5 ${past ? "opacity-60" : ""}`}>
             <div className="flex items-center justify-between gap-2">
@@ -72,10 +72,20 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
                 <Trash2 className="size-4" />
               </button>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <label className={labelClass}>
-                Date
+                Date (first day)
                 <input type="date" className={inputClass} value={festival.date} onChange={(e) => list.edit(index, { date: e.target.value })} />
+              </label>
+              <label className={labelClass}>
+                Last day (only if several days)
+                <input
+                  type="date"
+                  className={inputClass}
+                  min={festival.date || undefined}
+                  value={festival.endDate ?? ""}
+                  onChange={(e) => list.edit(index, { endDate: e.target.value })}
+                />
               </label>
               <label className={labelClass}>
                 Festival name
@@ -134,7 +144,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
         size="sm"
         variant="secondary"
         isDisabled={draft.length >= TEMPLE_FESTIVALS_MAX}
-        onPress={() => list.change([...draft, { date: "", name: "", description: "", button: "", product: "", image: "", sponsors: [] }])}
+        onPress={() => list.change([...draft, { date: "", endDate: "", name: "", description: "", button: "", product: "", image: "", sponsors: [] }])}
       >
         <Plus className="size-4" /> Add a festival
       </Button>
