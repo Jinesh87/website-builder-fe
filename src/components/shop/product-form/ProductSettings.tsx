@@ -78,6 +78,8 @@ export default function ProductSettings({
             onChange={(listed) => onChange({ listed })}
           />
 
+          {/* Temple sites: poojas and donations always show their price, so no "Request a price". */}
+          {showRepeatBooking ? null : (
           <fieldset className="px-4 py-3">
             <legend className="text-sm font-medium text-ink">Price on the website</legend>
             <p className="mt-0.5 text-xs text-ink-muted">
@@ -93,6 +95,7 @@ export default function ProductSettings({
               <Radio checked={draft.priceMode === "request"} onSelect={() => onChange({ priceMode: "request" })} label="Request a price" />
             </div>
           </fieldset>
+          )}
 
           <SettingRow
             title="Use a custom GST rate"
