@@ -36,3 +36,16 @@ describe("imported block style overrides", () => {
     expect(importedStyleCss(ID, { ...base, customColors: { text: "red}</style><script>" } })).toBe("");
   });
 });
+
+describe("container width on imported blocks", () => {
+  it("full width lets the content box and narrow text columns stretch", () => {
+    const css = importedStyleCss("s1", { containerWidth: "full" } as never);
+    expect(css).toContain(":is(.wrap,.container,.wb-container,.inner){max-width:none !important}");
+    expect(css).toContain("max-width:none !important");
+  });
+  it("wide keeps the box centred at 1400px; default adds nothing", () => {
+    expect(importedStyleCss("s1", { containerWidth: "wide" } as never)).toContain("max-width:1400px !important;margin-left:auto !important");
+    expect(importedStyleCss("s1", { containerWidth: "default" } as never)).toBe("");
+    expect(importedStyleCss("s1", { containerWidth: "90%" } as never)).toContain("max-width:90% !important");
+  });
+});
