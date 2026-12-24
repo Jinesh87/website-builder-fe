@@ -64,6 +64,8 @@ export type ProductDraft = {
   returnsEnabled: boolean;
   /** False: nothing to deliver (course fee, workshop seat). */
   needsDelivery: boolean;
+  /** Temple sites: the booking form offers every month / every year. */
+  repeatBooking: boolean;
   /** Price on the website: "" = the shop setting, "show", or "request" (Request a price button). */
   priceMode: "" | PriceMode;
   /** Details table rows, as typed (blank rows are dropped when saving). */
@@ -124,6 +126,7 @@ export function blankProduct(categoryId = ""): ProductDraft {
     priceIncludesGst: true,
     returnsEnabled: true,
     needsDelivery: true,
+    repeatBooking: false,
     priceMode: "",
     details: [],
     returnDays: "",
@@ -288,6 +291,7 @@ export function toInput(draft: ProductDraft): ProductParseResult {
       priceIncludesGst,
       returnsEnabled: draft.returnsEnabled,
       needsDelivery: draft.needsDelivery,
+      repeatBooking: draft.repeatBooking,
       priceMode: draft.priceMode || null,
       details: draft.details.map((d) => ({ label: d.label.trim(), value: d.value.trim() })).filter((d) => d.label && d.value),
       returnDays,
@@ -357,6 +361,7 @@ export function draftFromProduct(product: ShopProduct, shopGstPercent: number, s
     priceIncludesGst: product.priceIncludesGst ?? shopPriceIncludesGst,
     returnsEnabled: product.returnsEnabled !== false,
     needsDelivery: product.needsDelivery !== false,
+    repeatBooking: product.repeatBooking === true,
     priceMode: product.priceMode === "show" || product.priceMode === "request" ? product.priceMode : "",
     details: product.details ?? [],
     returnDays: product.returnDays != null ? String(product.returnDays) : "",

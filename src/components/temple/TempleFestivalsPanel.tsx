@@ -4,6 +4,7 @@ import { TEMPLE_FESTIVALS_MAX, templeContentApi, type TempleFestival } from "../
 import type { WebsiteDetail } from "../../api/websites.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import { ImageField } from "../institute/institute-fields.tsx";
+import { useFestivalSevas } from "./useFestivalSevas.ts";
 import { useSavedList } from "./useSavedList.ts";
 
 const inputClass =
@@ -26,6 +27,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
   const api = templeContentApi(website.id);
   const list = useSavedList<TempleFestival>(api.festivals, api.saveFestivals, website.id);
   const { draft } = list;
+  const sevas = useFestivalSevas(website.id);
 
   if (!draft) return list.error ? <FormAlert status="danger">{list.error}</FormAlert> : <Spinner size="sm" />;
 
@@ -106,8 +108,23 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
               />
             </label>
             <label className={labelClass}>
-              Button text (opens Festival sevas on the Poojas page; leave empty for no button)
+              Button text (leave empty for no button)
               <input className={inputClass} maxLength={40} value={festival.button} placeholder="Sponsor ₹5,001" onChange={(e) => list.edit(index, { button: e.target.value })} />
+            </label>
+            <label className={labelClass}>
+              What the Sponsor button adds to the cart (its price is charged; add more in Shop → Products, category Festival sevas)
+              <select className={inputClass} value={festival.product ?? ""} onChange={(e) => list.edit(index, { product: e.target.value })}>
+                <option value="">Nothing: the button just opens the Festival sevas list</option>
+                {festival.product && !sevas.includes(festival.product) ? <option value={festival.product}>{festival.product} (not found)</option> : null}
+                {sevas.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+              <span className="font-normal text-ink-muted">
+                To let devotees sponsor it every year (pay all now or each year), open this product in Shop → Products → Settings and turn on “Allow monthly / yearly booking”.
+              </span>
             </label>
           </section>
         );
@@ -117,7 +134,7 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
         size="sm"
         variant="secondary"
         isDisabled={draft.length >= TEMPLE_FESTIVALS_MAX}
-        onPress={() => list.change([...draft, { date: "", name: "", description: "", button: "", image: "", sponsors: [] }])}
+        onPress={() => list.change([...draft, { date: "", name: "", description: "", button: "", product: "", image: "", sponsors: [] }])}
       >
         <Plus className="size-4" /> Add a festival
       </Button>

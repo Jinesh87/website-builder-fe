@@ -8,7 +8,10 @@
  * option chips (donations), or marked data-wb-booking-single, stay one line. No markup change is needed, so sites
  * already published get it too.
  */
+import { SHOP_BOOKING_MONTHLY_SCRIPT } from "./shop-booking-monthly-script.ts";
+
 export const SHOP_BOOKING_FORMS_SCRIPT = `
+${SHOP_BOOKING_MONTHLY_SCRIPT}
   var MAX_OFFERINGS=10;
   var forms=[];
   function pickBooking(slug){
@@ -73,6 +76,7 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
     var total=form.querySelector("[data-wb-booking-total]");
     var submit=form.querySelector('[type="submit"]');
     var products=[];
+    var often=null;
     var firstProduct=form.querySelector("[data-wb-booking-product]");
     var firstOption=form.querySelector("select[data-wb-booking-option]");
     var multi=!form.hasAttribute("data-wb-booking-single")&&!form.querySelector("[data-wb-booking-chips]")&&firstProduct&&firstOption;
@@ -114,6 +118,9 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       var pick=row.chips?row.chosen:(row.optionSel?row.optionSel.value:"");
       return (p.variants||[]).filter(function(v){ var o=(v.options||[])[0]; return !o||o.value===pick; })[0]||null;
     }
+    function repeats(row){ var p=product(row); return Boolean(p&&p.repeatBooking); }
+    // How many times a line is paid for now (every month / year, paid all now).
+    function times(row){ return often&&repeats(row)?often.factor():1; }
     function rawCount(row){ var q=row.qty||qty; return Math.max(1,Math.min(50,Math.floor(Number(q&&q.value)||1))); }
     // An offering's Count is how many it books in all: 1 per extra person, the rest for the first devotee.
     function count(row){
@@ -126,7 +133,9 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       // The Count can't go below the people booked for it (each person is at least one).
       rows.forEach(function(r){ var need=1+(r.people?r.people.length:0); if(rawCount(r)<need) setCount(r,need); });
       var all=lines();
-      all.forEach(function(row){ var p=product(row), v=variant(row); sum+=(p?(v?unit(p,v):lowest(p)):0)*count(row); });
+      // "How often" applies to the lines whose product allows repeating.
+      if(often) often.show(all.some(repeats));
+      all.forEach(function(row){ var p=product(row), v=variant(row); sum+=(p?(v?unit(p,v):lowest(p)):0)*count(row)*times(row); });
       if(total) total.textContent=inr(sum);
       if(submit&&all.length>1) submit.textContent="Add "+all.length+" offerings to cart";
       else if(submit&&submit.getAttribute("data-wb-book-label")) submit.textContent=submit.getAttribute("data-wb-book-label");
@@ -279,13 +288,21 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       addPersonLink(rows[0],qtyField&&qtyField.parentNode===form?qtyField:addBtn,form);
     }
 
+    // Pooja and donation forms (not one-line fee forms): how often, and a notes box.
+    if(multi||rows[0].chips){
+      var totalRow=total&&childOf(form,total);
+      often=bookingMonthly(form,totalRow||childOf(form,submit)||null,refresh,Boolean(rows[0].chips));
+    }
+
     form.addEventListener("submit",function(e){
       e.preventDefault();
       var common=noteText(shared), all=lines(), items=[];
       for(var i=0;i<all.length;i++){
         var p=product(all[i]), v=variant(all[i]);
         if(!p||!v){ toast("Please choose an option."); return; }
-        items.push({ id:v.id, name:p.name, count:count(all[i]), note:[noteText(all[i].notes),common].filter(Boolean).join(" \\u00b7 ").slice(0,300) });
+        // The cart takes up to 99 of one item: Count × months paid now must fit.
+        if(count(all[i])*times(all[i])>99){ toast("That is more than 99 at once. Choose fewer times, a smaller count, or pay each time."); return; }
+        items.push({ id:v.id, name:p.name, count:count(all[i])*times(all[i]), note:[often&&repeats(all[i])?often.marker(count(all[i])):"",noteText(all[i].notes),common,often?often.extra():""].filter(Boolean).join(" \\u00b7 ").slice(0,300) });
       }
       if(items.length===1&&form.hasAttribute("data-wb-booking-checkout")){ addAndPay(items[0]); return; }
       if(items.length===1){ addToCart(items[0].id,items[0].count,items[0].note,items[0].name); return; }
@@ -294,7 +311,7 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       (function next(){
         if(done>=items.length){
           if(submit) submit.disabled=false;
-          toast(done+" offerings added to cart");
+          toast(done+" offerings added to cart", cartLink());
           try{ document.dispatchEvent(new CustomEvent("wb:cart-changed",{ detail:{ added:items.reduce(function(n,l){ return n+l.count; },0) } })); }catch(_e){}
           return;
         }
@@ -340,9 +357,11 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       }
       // ?pick=<product slug> in the address, else the form's own data-wb-booking-pick (e.g. the course of a course page).
       var wanted=new URLSearchParams(window.location.search).get("pick")||form.getAttribute("data-wb-booking-pick");
-      var match=wanted&&list.filter(function(x){ return x.slug===wanted; })[0];
+      // ?book=<product name>: a festival's Sponsor button (its Sponsor product).
+      var book=new URLSearchParams(window.location.search).get("book");
+      var match=(wanted&&list.filter(function(x){ return x.slug===wanted; })[0])||(book&&list.filter(function(x){ return x.name===book; })[0]);
       // A fee step after another form (Apply: step 2) is not jumped to; the visitor fills step 1 first.
-      var fromUrl=Boolean(new URLSearchParams(window.location.search).get("pick"))&&!form.closest("[data-wb-form-step]");
+      var fromUrl=Boolean(new URLSearchParams(window.location.search).get("pick")||book)&&!form.closest("[data-wb-form-step]");
       if(match&&sel){ sel.value=match.id; rows[0].picked=true; if(fromUrl) setTimeout(function(){ form.scrollIntoView({ block:"start" }); },50); }
       fillOptions(rows[0]);
     });
