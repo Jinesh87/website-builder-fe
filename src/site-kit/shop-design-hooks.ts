@@ -50,10 +50,15 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
       if(!next){ box.hidden=true; return; }
       var p=next.d.split("-").map(Number), t=today.split("-").map(Number);
       var days=Math.round((Date.UTC(p[0],p[1]-1,p[2])-Date.UTC(t[0],t[1]-1,t[2]))/864e5);
-      var weekday=W[new Date(Date.UTC(p[0],p[1]-1,p[2])).getUTCDay()];
+      var on=new Date(Date.UTC(p[0],p[1]-1,p[2]));
+      var dateText=W[on.getUTCDay()]+", "+p[2]+" "+M[p[1]-1];
+      // A translated page carries its language and countdown words, so the recount stays in that language.
+      var words={}; try{ words=JSON.parse(box.getAttribute("data-wb-festival-words")||"{}"); }catch(e){}
+      var locale=box.getAttribute("data-wb-festival-locale");
+      if(locale&&window.Intl){ try{ dateText=new Intl.DateTimeFormat(locale,{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"}).format(on); }catch(e){} }
       var put=function(mark,value){ box.querySelectorAll("[data-wb-festival-"+mark+"]").forEach(function(n){ n.textContent=value; }); };
       put("name",next.n); put("desc",next.t); put("days",String(days));
-      put("when",(days===0?"Today":days===1?"day to go":"days to go")+" · "+weekday+", "+p[2]+" "+M[p[1]-1]);
+      put("when",(days===0?(words.today||"Today"):days===1?(words.day||"day to go"):(words.days||"days to go"))+" · "+dateText);
       box.hidden=false;
     });
   })();
