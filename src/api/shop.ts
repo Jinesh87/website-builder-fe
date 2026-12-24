@@ -66,6 +66,8 @@ export type ShopProduct = ProductSeo & {
   returnsEnabled: boolean;
   /** False for course fees, workshop seats and the like: no address or delivery at checkout. */
   needsDelivery: boolean;
+  /** Temple booking forms offer "every month" (donations also "every year") for it. */
+  repeatBooking?: boolean;
   /** Price on the live site: "show", "request" (hidden, Request a price button) or null = the shop setting. */
   priceMode?: PriceMode | null;
   /** Details table on the product page (Jewellery Brand: metal, purity, gemstone…). */
@@ -118,6 +120,7 @@ export type ShopProductInput = Partial<ProductSeo> & {
   priceIncludesGst?: boolean | null;
   returnsEnabled?: boolean;
   needsDelivery?: boolean;
+  repeatBooking?: boolean;
   priceMode?: PriceMode | null;
   details?: ProductDetail[];
   returnDays?: number | null;

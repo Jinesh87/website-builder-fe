@@ -1,4 +1,5 @@
 import { SHOP_BOOKING_FORMS_SCRIPT } from "./shop-booking-script.ts";
+import { SHOP_FESTIVAL_SPONSOR_SCRIPT } from "./shop-festival-sponsor-script.ts";
 import { SHOP_PAY_FORMS_SCRIPT, SHOP_PAY_PENDING_SCRIPT } from "./shop-pay-form-script.ts";
 import { SHOP_PRODUCT_PAGE_SCRIPT } from "./shop-design-product-page.ts";
 
@@ -41,7 +42,8 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
   // Temple festivals: pages are cached, so past festivals are dropped and the countdown recounted on every visit.
   (function(){
     var now=new Date(), today=now.getFullYear()+"-"+("0"+(now.getMonth()+1)).slice(-2)+"-"+("0"+now.getDate()).slice(-2);
-    document.querySelectorAll("[data-wb-festival-date]").forEach(function(card){ if(card.getAttribute("data-wb-festival-date")<today) card.remove(); });
+    // A festival of several days stays until its last day.
+    document.querySelectorAll("[data-wb-festival-date]").forEach(function(card){ var last=(card.getAttribute("data-wb-festival-days")||"").split(",").filter(Boolean).sort().pop()||card.getAttribute("data-wb-festival-date"); if(last<today) card.remove(); });
     var W=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
     var M=["January","February","March","April","May","June","July","August","September","October","November","December"];
     document.querySelectorAll("[data-wb-festival-next]").forEach(function(box){
@@ -79,7 +81,7 @@ export const SHOP_DESIGN_HOOKS_SCRIPT = `(function(){
   var id=site&&site.getAttribute("data-wb-shop-website");
   if(!id) return;
 ${SHOP_PAY_PENDING_SCRIPT}
-  if(!pendingPay()&&!document.querySelector("[data-wb-products],[data-wb-booking],[data-wb-pd]")) return;
+  if(!pendingPay()&&!document.querySelector("[data-wb-products],[data-wb-booking],[data-wb-pd],[data-wb-festival-product]")) return;
   function apiBase(){
     var meta=document.querySelector('meta[name="wb-api"]');
     var content=meta&&meta.getAttribute("content");
@@ -119,7 +121,8 @@ ${SHOP_PAY_PENDING_SCRIPT}
   }
   function setText(root, mark, value){ root.querySelectorAll("[data-wb-product-"+mark+"]").forEach(function(n){ n.textContent=value; }); }
   var toastTimer;
-  function toast(message){
+  // link: an "added to cart" message also carries a cart icon that opens the cart.
+  function toast(message, link){
     var t=document.getElementById("wb-design-toast");
     if(!t){
       t=document.createElement("div");
@@ -129,9 +132,18 @@ ${SHOP_PAY_PENDING_SCRIPT}
       document.body.appendChild(t);
     }
     t.textContent=message;
+    t.style.pointerEvents=link?"auto":"none";
+    if(link){
+      var a=document.createElement("a");
+      a.href=link;
+      a.setAttribute("aria-label","Open cart");
+      a.style.cssText="display:inline-flex;align-items:center;gap:6px;margin-left:12px;padding:4px 12px;border-radius:999px;background:#fbf3e2;color:#2a1712;text-decoration:none;font-weight:600;vertical-align:middle";
+      a.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.7 13.4a2 2 0 0 0 2 1.6h9.7a2 2 0 0 0 2-1.6L23 6H6"/></svg>View cart';
+      t.appendChild(a);
+    }
     t.style.opacity="1";
     clearTimeout(toastTimer);
-    toastTimer=setTimeout(function(){ t.style.opacity="0"; },2600);
+    toastTimer=setTimeout(function(){ t.style.opacity="0"; t.style.pointerEvents="none"; },link?5000:2600);
   }
   function addToCart(variantId, quantity, note, label, quiet){
     var body=JSON.stringify({ variantId:variantId, quantity:quantity||1, note:note||"" });
@@ -152,7 +164,7 @@ ${SHOP_PAY_PENDING_SCRIPT}
       return r.json().catch(function(){ return {}; }).then(function(json){
         if(!r.ok){ toast((json.error&&json.error.message)||"Could not add to cart."); return false; }
         if(quiet) return true;
-        toast(label+" added to cart");
+        toast(label+" added to cart", cartLink());
         try{ document.dispatchEvent(new CustomEvent("wb:cart-changed",{ detail:{ added:quantity||1 } })); }catch(_e){}
         return true;
       });
@@ -177,6 +189,8 @@ ${SHOP_PAY_PENDING_SCRIPT}
   function cartName(product,variant){
     return (product.variants||[]).length>1&&variant.name?product.name+" ("+variant.name+")":product.name;
   }
+  // Temple sites (their "Darshan today" bar): the added-to-cart message gets a cart icon. Other templates: plain.
+  function cartLink(){ return document.querySelector("[data-wb-schedule-darshan]")?cartHref():""; }
   /** The bag page: the header's bag link, else the account page's cart. */
   function cartHref(){
     var link=document.querySelector("a[data-wb-cart-summary][href]");
@@ -333,5 +347,6 @@ ${SHOP_PAY_PENDING_SCRIPT}
 
 ${SHOP_PAY_FORMS_SCRIPT}
 ${SHOP_BOOKING_FORMS_SCRIPT}
+${SHOP_FESTIVAL_SPONSOR_SCRIPT}
 ${SHOP_PRODUCT_PAGE_SCRIPT}
 })();`;

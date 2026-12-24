@@ -386,6 +386,7 @@ export default function ProductForm({
           shopPriceIncludesGst={shopPriceIncludesGst}
           shopReturnDays={shopReturnDays}
           shopPriceRequest={shopPriceRequest}
+          showRepeatBooking={showBirthStar}
         />
 
         <ProductSeoPanel
