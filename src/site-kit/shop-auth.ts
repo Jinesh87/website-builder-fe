@@ -3283,6 +3283,11 @@ export const SHOP_AUTH_SCRIPT = `(function(){
           }
           if(!result.ok){
             var message=result.json&&result.json.error&&result.json.error.message||"Something went wrong.";
+            // "Validation failed" says nothing: show what is wrong instead, e.g. "Password must be at least 8 characters".
+            var details=result.json&&result.json.error&&Array.isArray(result.json.error.details)?result.json.error.details:[];
+            if(result.json&&result.json.error&&result.json.error.code==="VALIDATION_ERROR"&&details.length){
+              message=details.map(function(d){ return String(d&&d.message||"").replace(/^"[^"]*"\s*/,""); }).filter(Boolean).filter(function(t,i,all){ return all.indexOf(t)===i; }).join(" · ")||message;
+            }
             if(result.json&&result.json.error&&result.json.error.code==="EMAIL_NOT_VERIFIED"){
               pendingEmail(root, body.email);
               goState(root, "otp");
