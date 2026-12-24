@@ -581,8 +581,9 @@ export const shopApi = {
       body: { group, visible },
     }),
 
-  deleteCategory: (websiteId: string, categoryId: string) =>
-    request<void>(`${base(websiteId)}/categories/${categoryId}`, { method: "DELETE" }),
+  /** `withProducts`: delete the category's products too (after the owner confirms). */
+  deleteCategory: (websiteId: string, categoryId: string, withProducts = false) =>
+    request<void>(`${base(websiteId)}/categories/${categoryId}${withProducts ? "?withProducts=true" : ""}`, { method: "DELETE" }),
 
   products: (websiteId: string, params: ShopProductQuery = {}) =>
     request<ShopProductPage>(`${base(websiteId)}/products${productQuery(params)}`),
