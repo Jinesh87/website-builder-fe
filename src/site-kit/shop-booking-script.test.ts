@@ -75,18 +75,30 @@ describe("pooja booking form with several offerings", () => {
     expect(added[1]!.note).toMatch(/^Devotee: Rahul · Date: /);
   });
 
-  it("each Book click on a pooja card adds that pooja below the last one", async () => {
+  it("Book adds a new offering only after the last one is filled in, and never the same pooja twice", async () => {
     await setup(POOJA_FORM + '<div data-wb-products="poojas" data-wb-products-group="Poojas &amp; Seva" data-wb-products-book="/poojas"><div data-wb-product-card><b data-wb-product-name></b><button data-wb-product-book>Book</button></div></div>');
     const books = () => Array.from(document.querySelectorAll<HTMLButtonElement>("[data-wb-product-book]"));
     expect(books().length).toBe(2);
-    books()[1]!.click();
     const form = document.querySelector("form")!;
+    const offerings = () => form.querySelectorAll(".wb-book-offering");
+    books()[1]!.click();
     expect((form.querySelector("#bPooja") as HTMLSelectElement).value).toBe("gh");
-    expect(form.querySelector(".wb-book-offering")).toBeNull();
+    expect(offerings().length).toBe(0);
+    // Nothing typed yet: the next Book changes the pooja instead of adding a box.
     books()[0]!.click();
-    const added = form.querySelectorAll(".wb-book-offering");
-    expect(added.length).toBe(1);
-    expect((added[0]!.querySelector("[data-wb-booking-product]") as HTMLSelectElement).value).toBe("pu");
+    expect((form.querySelector("#bPooja") as HTMLSelectElement).value).toBe("pu");
+    expect(offerings().length).toBe(0);
+    // Clicking the same pooja again only shows it.
+    books()[0]!.click();
+    expect(offerings().length).toBe(0);
+    // Once a name is typed, Book adds the next pooja below, once.
+    pick(form.querySelector("#bName"), "Ananya");
+    books()[1]!.click();
+    expect(offerings().length).toBe(1);
+    expect((offerings()[0]!.querySelector("[data-wb-booking-product]") as HTMLSelectElement).value).toBe("gh");
+    books()[1]!.click();
+    books()[1]!.click();
+    expect(offerings().length).toBe(1);
   });
 
   it("gives every offering its own count", async () => {

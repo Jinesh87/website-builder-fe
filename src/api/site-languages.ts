@@ -34,7 +34,12 @@ export type SiteLanguageSettings = {
   translateMenu: boolean;
   /** Ask browsers (Chrome, Edge) not to offer their own "Translate this page" popup. */
   blockBrowserTranslate: boolean;
+  /** Translate shop products (names, descriptions, categories, option values) on translated pages. */
+  translateProducts: boolean;
 };
+
+/** Key of the shop products among the Languages page's groups; keep in step with the backend. */
+export const SHOP_PRODUCTS_KEY = "shop-products";
 
 /** Key of the header and footer among page choices; keep in step with the backend. */
 export const HEADER_FOOTER_KEY = "header-footer";

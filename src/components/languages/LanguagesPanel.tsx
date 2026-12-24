@@ -16,7 +16,7 @@ import SelectInput from "../ui/SelectInput.tsx";
 import DefaultLanguageField from "./DefaultLanguageField.tsx";
 import PageProgressTable from "./PageProgressTable.tsx";
 import TranslateSettingsFields from "./TranslateSettingsFields.tsx";
-import TranslationsEditor from "./TranslationsEditor.tsx";
+import TranslationTabs from "./TranslationTabs.tsx";
 
 /** Website → Languages: pick extra languages, translate the site with AI and fix any line by hand. */
 export default function LanguagesPanel({ website }: { website: WebsiteDetail }) {
@@ -212,11 +212,12 @@ export default function LanguagesPanel({ website }: { website: WebsiteDetail }) 
 
       {saved.length > 0 && overview.published && (
         <section className="rounded-xl border border-line bg-surface p-6">
-          <TranslationsEditor
+          <TranslationTabs
             websiteId={website.id}
             languages={saved}
             pages={overview.pages}
             refreshKey={overview.syncedAt ?? ""}
+            products={overview.settings.translateProducts}
           />
         </section>
       )}

@@ -27,7 +27,7 @@ export const SHOP_PRODUCT_PAGE_SCRIPT = `
     function ready(){ root.removeAttribute("data-wb-pd-loading"); if(specsSection) specsSection.removeAttribute("data-wb-pd-loading"); }
     if(!match){ ready(); return; }
     var slug=decodeURIComponent(match[1]);
-    fetch(apiBase()+"/products?slug="+encodeURIComponent(slug),{credentials:"include"})
+    fetch(apiBase()+"/products?slug="+encodeURIComponent(slug)+pageLang(),{credentials:"include"})
       .then(function(r){ return r.ok?r.json():{products:[]}; })
       .then(function(json){ var p=(json.products||[])[0]; if(p) fill(p); ready(); })
       .catch(ready);

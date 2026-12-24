@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, Spinner } from "@heroui/react";
 import { errorMessage } from "../../api/http.ts";
-import { languageName, siteLanguagesApi, type SiteTranslationRow, type TranslatablePage } from "../../api/site-languages.ts";
+import { languageName, SHOP_PRODUCTS_KEY, siteLanguagesApi, type SiteTranslationRow, type TranslatablePage } from "../../api/site-languages.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 
@@ -27,10 +27,16 @@ type Props = {
   pages: TranslatablePage[];
   /** Changes when a translation run finishes, to reload the texts. */
   refreshKey: string;
+  /** "products": only the shop products' words (their own tab); "pages": the rest. */
+  part?: "pages" | "products";
 };
 
+const onlyProducts = (row: SiteTranslationRow) => row.pages.length > 0 && row.pages.every((key) => key === SHOP_PRODUCTS_KEY);
+
 /** Every text of the live site next to its translation; the owner fixes lines one at a time. */
-export default function TranslationsEditor({ websiteId, languages, pages, refreshKey }: Props) {
+export default function TranslationsEditor({ websiteId, languages, pages: allPages, refreshKey, part = "pages" }: Props) {
+  const products = part === "products";
+  const pages = allPages.filter((item) => item.key !== SHOP_PRODUCTS_KEY);
   const [language, setLanguage] = useState(languages[0]);
   const [rows, setRows] = useState<SiteTranslationRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,11 +64,12 @@ export default function TranslationsEditor({ websiteId, languages, pages, refres
     const query = search.trim().toLowerCase();
     return (rows ?? []).filter(
       (row) =>
-        (pageKey === "all" || row.pages.includes(pageKey)) &&
+        (products ? row.pages.includes(SHOP_PRODUCTS_KEY) : !onlyProducts(row)) &&
+        (products || pageKey === "all" || row.pages.includes(pageKey)) &&
         matchesShow(row, show) &&
         (!query || row.source.toLowerCase().includes(query) || row.text.toLowerCase().includes(query)),
     );
-  }, [rows, search, pageKey, show]);
+  }, [rows, search, pageKey, show, products]);
 
   function replace(row: SiteTranslationRow) {
     setRows((current) => current?.map((item) => (item.hash === row.hash ? row : item)) ?? current);
@@ -72,11 +79,15 @@ export default function TranslationsEditor({ websiteId, languages, pages, refres
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-ink">Check translations</h3>
-          <p className="mt-1 text-xs text-ink-muted">Your text on the left, the translation on the right. Saved fixes go live straight away.</p>
+          <h3 className="text-sm font-semibold text-ink">{products ? "Shop product translations" : "Check translations"}</h3>
+          <p className="mt-1 text-xs text-ink-muted">
+            {products
+              ? "Product names, descriptions, categories and choices as typed in your shop on the left, the translation on the right. Saved fixes go live straight away."
+              : "Your text on the left, the translation on the right. Saved fixes go live straight away."}
+          </p>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <SelectInput
+          {!products && <SelectInput
             ariaLabel="Page"
             value={pageKey}
             onChange={(next) => {
@@ -84,7 +95,7 @@ export default function TranslationsEditor({ websiteId, languages, pages, refres
               setShown(PAGE_SIZE);
             }}
             options={[{ value: "all", label: "All pages" }, ...pages.map((item) => ({ value: item.key, label: item.name }))]}
-          />
+          />}
           <SelectInput<Show>
             ariaLabel="Show"
             value={show}

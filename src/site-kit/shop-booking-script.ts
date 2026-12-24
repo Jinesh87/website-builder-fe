@@ -310,8 +310,19 @@ export const SHOP_BOOKING_FORMS_SCRIPT = `
       var p=products.filter(function(x){ return x.slug===slug; })[0];
       var row=rows[0];
       if(!p||!row.productSel) return false;
-      // A pooja card's Book button: the first click fills the first offering, each next click adds the pooja below.
-      if(multi&&(row.picked||row.notes.some(function(f){ return String(f.value||"").trim(); }))){
+      // A pooja card's Book button. A pooja already in the form is just shown, not added again; the last offering
+      // is reused while nothing is typed in it yet; only then does Book add the pooja as a new offering below.
+      var typed=function(r){ return r.notes.some(function(f){ return String(f.value||"").trim(); }); };
+      var already=rows.filter(function(r){ return r.productSel&&r.productSel.value===p.id&&(r.picked||typed(r)); })[0];
+      if(already){
+        (already.box||form).scrollIntoView({ behavior:"smooth", block:already.box?"center":"start" });
+        var first=already.notes[0];
+        if(first) setTimeout(function(){ try{ first.focus({ preventScroll:true }); }catch(_e){ first.focus(); } },300);
+        return true;
+      }
+      var last=rows[rows.length-1];
+      if(multi&&!typed(last)) row=last;
+      else if(multi&&(row.picked||typed(row))){
         if(rows.length>=MAX_OFFERINGS){ toast("You can book up to "+MAX_OFFERINGS+" offerings at a time."); return true; }
         addRow();
         row=rows[rows.length-1];

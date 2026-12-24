@@ -106,10 +106,12 @@ ${SHOP_PAY_PENDING_SCRIPT}
     return v&&v.listPricePaise&&!product.priceRequest?unit(product,{pricePaise:v.listPricePaise}):0;
   }
   var cache={};
+  function pageLang(){ var l=document.documentElement.getAttribute("lang")||""; return l?"&lang="+encodeURIComponent(l):""; }
   function load(group, categories, limit){
     var key=group+"|"+categories+"|"+limit;
     if(!cache[key]){
-      var q="?group="+encodeURIComponent(group||"")+"&categories="+encodeURIComponent(categories||"")+"&limit="+encodeURIComponent(limit||60)+"&order=added";
+      // lang: a translated page gets the products in its language (Languages → Translate shop products).
+      var q="?group="+encodeURIComponent(group||"")+"&categories="+encodeURIComponent(categories||"")+"&limit="+encodeURIComponent(limit||60)+"&order=added"+pageLang();
       cache[key]=fetch(apiBase()+"/products"+q,{credentials:"include"}).then(function(r){ return r.ok?r.json():{products:[]}; })
         .then(function(json){ return json.products||[]; }).catch(function(){ return []; });
     }

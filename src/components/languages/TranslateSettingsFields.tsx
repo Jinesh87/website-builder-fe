@@ -76,6 +76,22 @@ export default function TranslateSettingsFields({ draft, pages, onChange }: Prop
       </div>
 
       <div>
+        <Switch isSelected={draft.translateProducts} onChange={(translateProducts) => onChange({ ...draft, translateProducts })}>
+          <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <Label className="text-sm text-ink">Translate shop products</Label>
+          </Switch.Content>
+        </Switch>
+        <p className="mt-1 text-xs text-ink-muted">
+          {draft.translateProducts
+            ? "Product names, descriptions, categories and choices (like Birth star) show in each language. Orders and invoices keep your own wording. Check them in the Shop products tab below."
+            : "Products show the names you typed in your shop in every language."}
+        </p>
+      </div>
+
+      <div>
         <Switch
           isSelected={draft.blockBrowserTranslate}
           onChange={(blockBrowserTranslate) => onChange({ ...draft, blockBrowserTranslate })}
