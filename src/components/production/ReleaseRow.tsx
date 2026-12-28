@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Button } from "@heroui/react";
-import { Check, Copy, ExternalLink, Pencil, Power, Trash2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Pencil, Power, Printer, Trash2 } from "lucide-react";
 import type { ProductionRelease, ReleasePage } from "../../api/production.ts";
 import StatusBadge from "../accounts/StatusBadge.tsx";
-import ReleasePagePicker from "./ReleasePagePicker.tsx";
 
 const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -49,9 +48,15 @@ export default function ReleaseRow({
           {release.panelCount} panels · {DATE.format(new Date(release.createdAt))}
           {release.uploadedBy ? ` · by ${release.uploadedBy}` : ""}
         </p>
-        <div className="mt-1.5">
-          <ReleasePagePicker compact value={release.page} onChange={onPage} disabled={busy} />
-        </div>
+        {/* Older releases could open the extension's 3D viewer; new ones always open the installer page. */}
+        {release.page === "viewer" && (
+          <p className="mt-1 text-xs text-ink-muted">
+            Labels open the 3D viewer.{" "}
+            <button type="button" disabled={busy} onClick={() => onPage("installer")} className="font-medium text-primary hover:underline">
+              Open the installer page instead
+            </button>
+          </p>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {release.live ? (
@@ -61,12 +66,20 @@ export default function ReleaseRow({
               {copied ? "Copied" : "Copy link"}
             </Button>
             <a
-              href={`${url}?view=3d`}
+              href={url}
               target="_blank"
               rel="noreferrer"
               className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-ink hover:bg-canvas"
             >
-              <ExternalLink className="size-4" aria-hidden /> Open &amp; print labels
+              <ExternalLink className="size-4" aria-hidden /> Open
+            </a>
+            <a
+              href={`${url}?labels=1`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-ink hover:bg-canvas"
+            >
+              <Printer className="size-4" aria-hidden /> Print labels
             </a>
             <Button size="sm" variant="ghost" isDisabled={busy} onPress={() => onLive(false)}>
               <Power className="size-4" aria-hidden /> Turn off

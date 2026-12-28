@@ -1,4 +1,4 @@
-import { request } from "./http.ts";
+import { request, requestBlob } from "./http.ts";
 
 /** What a scanned label opens: our simple installer page, or the extension's own 3D viewer. */
 export type ReleasePage = "installer" | "viewer";
@@ -33,6 +33,10 @@ export type ProductionJob = {
 
 type Jobs = { jobs: ProductionJob[] };
 
+/** A code that connects the SketchUp extension to the website. Only its last characters are shown after it is made. */
+export type ConnectKey = { id: string; name: string; hint: string; lastUsedAt: string | null; createdAt: string };
+type Keys = { keys: ConnectKey[] };
+
 /** Production QR releases of one website: /api/websites/:id/production. Every change returns the whole list. */
 export function productionApi(websiteId: string) {
   const base = `/websites/${websiteId}/production`;
@@ -51,6 +55,11 @@ export function productionApi(websiteId: string) {
     updateRelease: (releaseId: string, change: { note?: string; live?: boolean; page?: ReleasePage }) =>
       request<Jobs>(`${base}/releases/${releaseId}`, { method: "PUT", body: change }).then((data) => data.jobs),
     removeRelease: (releaseId: string) => request<Jobs>(`${base}/releases/${releaseId}`, { method: "DELETE" }).then((data) => data.jobs),
+    /** Our SketchUp extension (.rbz) with a new connect code for this website inside. */
+    downloadExtension: () => requestBlob(`${base}/extension`, { method: "POST" }),
+    connectKeys: () => request<Keys>(`${base}/connect-keys`).then((data) => data.keys),
+    createConnectKey: (name: string) => request<Keys & { code: string }>(`${base}/connect-keys`, { method: "POST", body: { name } }),
+    removeConnectKey: (keyId: string) => request<Keys>(`${base}/connect-keys/${keyId}`, { method: "DELETE" }).then((data) => data.keys),
   };
 }
 

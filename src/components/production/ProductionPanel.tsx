@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Spinner } from "@heroui/react";
-import { Pencil, Plus, ScanLine, Search, Upload } from "lucide-react";
+import { Link2, Pencil, Plus, ScanLine, Search, Upload } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
 import { productionApi, type ProductionJob, type ProductionRelease } from "../../api/production.ts";
 import type { WebsiteDetail } from "../../api/websites.ts";
 import { getLiveSiteUrl } from "../../utils/live-url.ts";
 import ConfirmDialog from "../ui/ConfirmDialog.tsx";
+import ConnectSketchUpDialog from "./ConnectSketchUpDialog.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import ReleaseRow from "./ReleaseRow.tsx";
 import TextEditDialog from "./TextEditDialog.tsx";
 import UploadReleaseDialog from "./UploadReleaseDialog.tsx";
 
 type Dialog =
+  | { kind: "connect" }
   | { kind: "upload"; job: ProductionJob | null }
   | { kind: "label"; job: ProductionJob }
   | { kind: "note"; release: ProductionRelease }
@@ -65,14 +67,19 @@ export default function ProductionPanel({ website }: { website: WebsiteDetail })
         <div className="min-w-0 max-w-2xl">
           <h2 className="text-base font-semibold text-ink">SketchUp QR</h2>
           <p className="mt-1 text-sm text-ink-body">
-            Upload the release zip from the SketchUp extension. Each revision gets its own secret link on your website. Open it and use
-            QR labels to print a label for every panel. Old revisions stay, so labels already printed keep working.
+            Send panels from SketchUp with our extension. Each upload becomes the next revision with its own secret link on your website.
+            Press Print labels to print a QR sticker for every panel. Old revisions stay, so labels already printed keep working.
           </p>
           {!website.publishedAt && <p className="mt-2 text-sm text-amber-800">Publish the website first: links only work on a published website.</p>}
         </div>
-        <Button onPress={() => setDialog({ kind: "upload", job: null })}>
-          <Upload className="size-4" aria-hidden /> Upload release
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onPress={() => setDialog({ kind: "connect" })}>
+            <Link2 className="size-4" aria-hidden /> Connect SketchUp
+          </Button>
+          <Button variant="outline" onPress={() => setDialog({ kind: "upload", job: null })}>
+            <Upload className="size-4" aria-hidden /> Upload zip
+          </Button>
+        </div>
       </div>
 
       {error && <FormAlert status="danger">{error}</FormAlert>}
@@ -88,7 +95,7 @@ export default function ProductionPanel({ website }: { website: WebsiteDetail })
         <div className="rounded-xl border border-dashed border-line bg-surface px-6 py-12 text-center">
           <ScanLine className="mx-auto size-8 text-ink-muted" aria-hidden />
           <p className="mt-3 font-medium text-ink">No releases yet</p>
-          <p className="mt-1 text-sm text-ink-muted">Upload the first release zip from SketchUp to get its link.</p>
+          <p className="mt-1 text-sm text-ink-muted">Press Connect SketchUp to install the extension, then upload from SketchUp.</p>
         </div>
       ) : (
         <>
@@ -147,6 +154,15 @@ export default function ProductionPanel({ website }: { website: WebsiteDetail })
         </>
       )}
 
+      {dialog?.kind === "connect" && (
+        <ConnectSketchUpDialog
+          api={api}
+          onClose={() => {
+            setDialog(null);
+            load();
+          }}
+        />
+      )}
       {dialog?.kind === "upload" && (
         <UploadReleaseDialog
           api={api}
@@ -154,7 +170,7 @@ export default function ProductionPanel({ website }: { website: WebsiteDetail })
           onClose={() => setDialog(null)}
           onUploaded={(next) => {
             setJobs(next);
-            setNotice("Uploaded. Open the new revision and use QR labels to print its labels.");
+            setNotice("Uploaded. Press Print labels on the new revision to print its stickers.");
           }}
         />
       )}

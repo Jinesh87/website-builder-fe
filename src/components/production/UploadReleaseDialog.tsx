@@ -2,11 +2,10 @@ import { useRef, useState } from "react";
 import { Button } from "@heroui/react";
 import { FileArchive } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
-import type { ProductionApi, ProductionJob, ReleasePage } from "../../api/production.ts";
+import type { ProductionApi, ProductionJob } from "../../api/production.ts";
 import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import TextInput from "../ui/TextInput.tsx";
-import ReleasePagePicker from "./ReleasePagePicker.tsx";
 
 const MAX_MB = 20;
 
@@ -27,8 +26,6 @@ export default function UploadReleaseDialog({
   const [file, setFile] = useState<File | null>(null);
   const [label, setLabel] = useState("");
   const [note, setNote] = useState("");
-  // The next revision opens the same page as the job's latest one.
-  const [page, setPage] = useState<ReleasePage>(job?.releases[0]?.page ?? "installer");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,7 +42,7 @@ export default function UploadReleaseDialog({
     setSaving(true);
     setError(null);
     try {
-      onUploaded(await api.upload(file, job ? "" : label.trim(), note.trim(), page));
+      onUploaded(await api.upload(file, job ? "" : label.trim(), note.trim(), "installer"));
       onClose();
     } catch (err) {
       setError(errorMessage(err));
@@ -59,7 +56,7 @@ export default function UploadReleaseDialog({
       onClose={onClose}
       size="md"
       title={job ? `New revision of ${job.label ?? job.project}` : "Upload a release"}
-      subtitle="The zip the SketchUp extension made with “Generate release package”."
+      subtitle="A release saved with “Save to this computer only”, zipped."
       primaryAction={{ label: "Upload", onPress: upload, isPending: saving, isDisabled: saving || !file }}
       secondaryAction={{ label: "Cancel", onPress: onClose }}
     >
@@ -92,7 +89,6 @@ export default function UploadReleaseDialog({
           value={note}
           onChange={setNote}
         />
-        <ReleasePagePicker value={page} onChange={setPage} />
       </div>
     </CommonModal>
   );
