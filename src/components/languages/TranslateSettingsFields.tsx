@@ -76,6 +76,22 @@ export default function TranslateSettingsFields({ draft, pages, onChange }: Prop
       </div>
 
       <div>
+        <Switch isSelected={draft.translateFooter} onChange={(translateFooter) => onChange({ ...draft, translateFooter })}>
+          <Switch.Content>
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <Label className="text-sm text-ink">Translate the footer</Label>
+          </Switch.Content>
+        </Switch>
+        <p className="mt-1 text-xs text-ink-muted">
+          {draft.translateFooter
+            ? "The footer is translated like the rest of the page."
+            : "The footer keeps its original words in every language. The rest of the page is still translated."}
+        </p>
+      </div>
+
+      <div>
         <Switch isSelected={draft.translateProducts} onChange={(translateProducts) => onChange({ ...draft, translateProducts })}>
           <Switch.Content>
             <Switch.Control>

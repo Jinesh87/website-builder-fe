@@ -4,6 +4,7 @@ import { errorMessage } from "../../api/http.ts";
 import { languageName, SHOP_PRODUCTS_KEY, siteLanguagesApi, type SiteTranslationRow, type TranslatablePage } from "../../api/site-languages.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
+import TextStyleControl from "./TextStyleControl.tsx";
 
 const PAGE_SIZE = 40;
 
@@ -199,7 +200,7 @@ function TranslationRow({
           aria-label={`Translation of: ${row.source.slice(0, 60)}`}
           className="w-full resize-y rounded-lg border border-ed-border bg-surface px-3 py-2 text-sm text-ink focus:border-ed-accent focus:outline-none focus:ring-2 focus:ring-ed-accent/15"
         />
-        <div className="mt-1 flex min-h-7 items-center gap-2">
+        <div className="mt-1 flex min-h-7 flex-wrap items-center gap-2">
           {row.manual && !dirty && <span className="text-xs text-ink-muted">Edited by you</span>}
           {dirty && (
             <>
@@ -217,6 +218,7 @@ function TranslationRow({
             </Button>
           )}
           {error && <span className="text-xs text-red-700">{error}</span>}
+          {!dirty && <TextStyleControl row={row} websiteId={websiteId} language={language} onSaved={onSaved} />}
         </div>
       </div>
     </li>

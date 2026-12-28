@@ -14,6 +14,7 @@ import type { WebsiteDetail } from "../../api/websites.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 import DefaultLanguageField from "./DefaultLanguageField.tsx";
+import LanguageFontsFields from "./LanguageFontsFields.tsx";
 import PageProgressTable from "./PageProgressTable.tsx";
 import TranslateSettingsFields from "./TranslateSettingsFields.tsx";
 import TranslationTabs from "./TranslationTabs.tsx";
@@ -133,6 +134,8 @@ export default function LanguagesPanel({ website }: { website: WebsiteDetail }) 
         {draft.languages.length > 0 && <DefaultLanguageField draft={draft} onChange={setDraft} />}
 
         {draft.languages.length > 0 && <TranslateSettingsFields draft={draft} pages={overview.pages} onChange={setDraft} />}
+
+        {draft.languages.length > 0 && <LanguageFontsFields draft={draft} catalog={overview.fontCatalog} onChange={setDraft} />}
 
         <div className="mt-5 flex items-center gap-3 border-t border-line pt-4">
           <Button size="sm" onPress={() => void run(() => api.update(draft), setSaving)} isPending={saving} isDisabled={!dirty}>
