@@ -1,6 +1,7 @@
 import { BOOKING_FORM_DEFAULTS } from "./sections/ProductBookingList.tsx";
 import { AUTH_PRESETS, createAuthData } from "./auth-defaults.ts";
 import type { BookingData } from "./booking-types.ts";
+import { ROOM_SEARCH_DEFAULTS, ROOMS_DEFAULTS } from "./room-booking-types.ts";
 import { insetBlogData } from "./blog-inset-defaults.ts";
 import { CARDS_PRESETS, createCardsData } from "./cards-defaults.ts";
 import { createShowcaseData, SHOWCASE_PRESETS } from "./showcase-defaults.ts";
@@ -44,6 +45,7 @@ export type SectionCategory =
   | "Auth"
   | "Account"
   | "Appointments"
+  | "Rooms"
   | "Support"
   | "Blog"
   | "Showcase"
@@ -942,6 +944,20 @@ export const SECTION_DEFINITIONS: { [T in SectionType]: SectionDefinition<T> } =
       category: "Appointments",
       description: "Your open appointment times for every visitor. They sign in only when they book, then come straight back to confirm.",
       createData: () => ({ ...BOOKING_DEFAULTS }),
+    },
+    rooms: {
+      type: "rooms",
+      label: "Room booking",
+      category: "Rooms",
+      description: "Guests pick dates, see free rooms and prices, enter their details and pay. Rooms come from your Rooms page.",
+      createData: () => ({ ...ROOMS_DEFAULTS }),
+    },
+    room_search: {
+      type: "room_search",
+      label: "Room search bar",
+      category: "Rooms",
+      description: "Dates and guests that open your Room booking page with them filled in, e.g. on the home page.",
+      createData: () => ({ ...ROOM_SEARCH_DEFAULTS }),
     },
     showcase: {
       type: "showcase",
@@ -5336,6 +5352,103 @@ export const SECTION_PRESETS: SectionPreset[] = [
     description: "Calendar above the times in one narrow column.",
     create: () => createSection("booking", { data: { ...BOOKING_DEFAULTS, variant: "stacked" } }),
   },
+  {
+    key: "rooms-cards",
+    type: "rooms",
+    label: "Room booking: cards",
+    category: "Rooms",
+    description: "Dates and guests on top, then a card for each room type with photo, facilities and prices.",
+    create: () => createSection("rooms", { data: { ...ROOMS_DEFAULTS } }),
+  },
+  {
+    key: "rooms-rows",
+    type: "rooms",
+    label: "Room booking: wide rows",
+    category: "Rooms",
+    description: "One wide row per room type, photo on the left and prices on the right.",
+    create: () => createSection("rooms", { data: { ...ROOMS_DEFAULTS, variant: "rows" } }),
+  },  {
+    key: "rooms-gallery",
+    type: "rooms",
+    label: "Room booking: photo gallery",
+    category: "Rooms",
+    description: "Big room photos with arrows and a price badge on each photo. Good for resorts.",
+    create: () => createSection("rooms", { data: { ...ROOMS_DEFAULTS, variant: "gallery" } }),
+  },
+  {
+    key: "rooms-compact",
+    type: "rooms",
+    label: "Room booking: compact list",
+    category: "Rooms",
+    description: "One slim line per room with both prices and the + and − buttons. Quick to scan.",
+    create: () => createSection("rooms", { data: { ...ROOMS_DEFAULTS, variant: "compact" } }),
+  },
+  {
+    key: "rooms-engine",
+    type: "rooms",
+    label: "Room booking: booking engine",
+    category: "Rooms",
+    description: "Rooms on the left and a summary box on the right that stays in view, like big booking sites.",
+    create: () => createSection("rooms", { data: { ...ROOMS_DEFAULTS, variant: "engine", filterPosition: "top" } }),
+  },
+  {
+    key: "rooms-luxury",
+    type: "rooms",
+    label: "Room booking: luxury",
+    category: "Rooms",
+    description: "Large photos alternating left and right, with elegant headings. For premium hotels.",
+    create: () => createSection("rooms", { data: { ...ROOMS_DEFAULTS, variant: "luxury", heading: "Our rooms & suites" } }),
+  },
+  {
+    key: "rooms-dark",
+    type: "rooms",
+    label: "Room booking: dark elegant",
+    category: "Rooms",
+    description: "Dark background with gold details, for a boutique or night feel.",
+    create: () => createSection("rooms", { data: { ...ROOMS_DEFAULTS, variant: "dark" } }),
+  },
+
+  {
+    key: "room-search-bar",
+    type: "room_search",
+    label: "Room search bar: plain",
+    category: "Rooms",
+    description: "Check-in, check-out, guests and a button in a bar. Opens the Room booking page.",
+    create: () => createSection("room_search", { data: { ...ROOM_SEARCH_DEFAULTS } }),
+  },
+  {
+    key: "room-search-card",
+    type: "room_search",
+    label: "Room search bar: card",
+    category: "Rooms",
+    description: "The same search in a card with a heading, for a page band.",
+    create: () => createSection("room_search", { data: { ...ROOM_SEARCH_DEFAULTS, variant: "card", text: "Best rates when you book here." } }),
+  },  {
+    key: "room-search-photo",
+    type: "room_search",
+    label: "Room search bar: on a photo",
+    category: "Rooms",
+    description: "A big hotel photo with the heading and the search box on top, like a hero.",
+    create: () =>
+      createSection("room_search", {
+        data: {
+          ...ROOM_SEARCH_DEFAULTS,
+          variant: "photo",
+          heading: "Your stay starts here",
+          text: "Pick your dates to see free rooms and today's prices.",
+          backgroundImage: { url: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1600&auto=format&fit=crop&q=80", alt: "Hotel with a pool" },
+        },
+      }),
+  },
+  {
+    key: "room-search-slim",
+    type: "room_search",
+    label: "Room search bar: slim one line",
+    category: "Rooms",
+    description: "A single thin search line, for just under the header.",
+    create: () => createSection("room_search", { data: { ...ROOM_SEARCH_DEFAULTS, variant: "slim", heading: "" } }),
+  },
+
   {
     key: "language-switcher-dropdown",
     type: "language_switcher",

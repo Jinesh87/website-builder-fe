@@ -45,6 +45,7 @@ import LanguagesPanel from "../../components/languages/LanguagesPanel.tsx";
 import NewsletterPanel from "../../components/newsletter/NewsletterPanel.tsx";
 import QrCodesPanel from "../../components/qr-codes/QrCodesPanel.tsx";
 import ProductionPanel from "../../components/production/ProductionPanel.tsx";
+import RoomsPanel from "../../components/rooms/RoomsPanel.tsx";
 import SitePreviewCard from "../../components/dashboard/SitePreviewCard.tsx";
 import HostingAlert, { hostingAlertFromWebsite } from "../../components/hosting/HostingAlert.tsx";
 import HostingCheckoutModal from "../../components/hosting/HostingCheckoutModal.tsx";
@@ -145,7 +146,9 @@ export default function ProjectDashboardPage() {
   const showQr = user?.role !== "CLIENT";
   // Production QR (a Super Admin only app): clients use their sidebar page, admins and partners this tab.
   const showProduction = user?.role !== "CLIENT" && Boolean(website?.activeModules.includes("production"));
-  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages, showNewsletter, showQr, showAccounts, showProduction);
+  // Room booking: clients use their sidebar Rooms page, admins and partners this tab.
+  const showRooms = user?.role !== "CLIENT" && Boolean(website?.activeModules.includes("rooms"));
+  const tab = parseProjectTab(searchParams.get("tab"), showShop, showAppointments, showChatbot, showLanguages, showNewsletter, showQr, showAccounts, showProduction, showRooms);
   const [hosting, setHosting] = useState<WebsiteHosting | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [success, setSuccess] = useState<{ title?: string } | null>(null);
@@ -451,6 +454,7 @@ export default function ProjectDashboardPage() {
           showQr={showQr}
           showAccounts={showAccounts}
           showProduction={showProduction}
+          showRooms={showRooms}
         />
 
         {tab === "overview" && (
@@ -628,6 +632,7 @@ export default function ProjectDashboardPage() {
         {tab === "newsletter" && <NewsletterPanel website={website} />}
         {tab === "qr" && <QrCodesPanel website={website} />}
         {tab === "production" && <ProductionPanel website={website} />}
+        {tab === "rooms" && <RoomsPanel website={website} />}
 
         {tab === "settings" && (
           <ProjectSettingsPanel

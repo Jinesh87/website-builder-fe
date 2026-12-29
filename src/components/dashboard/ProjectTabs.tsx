@@ -1,4 +1,4 @@
-import { BookOpenText, Bot, CalendarClock, Globe, Languages, Layers, LayoutDashboard, Mail, QrCode, ScanLine, Search, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
+import { BedDouble, BookOpenText, Bot, CalendarClock, Globe, Languages, Layers, LayoutDashboard, Mail, QrCode, ScanLine, Search, Server, Settings, ShoppingBag, type LucideIcon } from "lucide-react";
 
 export type ProjectTab =
   | "overview"
@@ -14,6 +14,7 @@ export type ProjectTab =
   | "newsletter"
   | "qr"
   | "production"
+  | "rooms"
   | "settings";
 
 const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
@@ -30,6 +31,7 @@ const TABS: { id: ProjectTab; label: string; icon: LucideIcon }[] = [
   { id: "newsletter", label: "Newsletter", icon: Mail },
   { id: "qr", label: "QR codes", icon: QrCode },
   { id: "production", label: "SketchUp QR", icon: ScanLine },
+  { id: "rooms", label: "Rooms", icon: BedDouble },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -43,6 +45,7 @@ export function parseProjectTab(
   showQr = false,
   showAccounts = false,
   showProduction = false,
+  showRooms = false,
 ): ProjectTab {
   const tab = TABS.find((item) => item.id === value)?.id ?? "overview";
   if (tab === "shop" && !showShop) return "overview";
@@ -53,6 +56,7 @@ export function parseProjectTab(
   if (tab === "qr" && !showQr) return "overview";
   if (tab === "accounts" && !showAccounts) return "overview";
   if (tab === "production" && !showProduction) return "overview";
+  if (tab === "rooms" && !showRooms) return "overview";
   return tab;
 }
 
@@ -67,6 +71,7 @@ export default function ProjectTabs({
   showQr,
   showAccounts,
   showProduction = false,
+  showRooms = false,
 }: {
   value: ProjectTab;
   onChange: (tab: ProjectTab) => void;
@@ -78,6 +83,7 @@ export default function ProjectTabs({
   showQr: boolean;
   showAccounts: boolean;
   showProduction?: boolean;
+  showRooms?: boolean;
 }) {
   const tabs = TABS.filter(
     (tab) =>
@@ -88,7 +94,8 @@ export default function ProjectTabs({
       (tab.id !== "newsletter" || showNewsletter) &&
       (tab.id !== "qr" || showQr) &&
       (tab.id !== "accounts" || showAccounts) &&
-      (tab.id !== "production" || showProduction),
+      (tab.id !== "production" || showProduction) &&
+      (tab.id !== "rooms" || showRooms),
   );
   return (
     <div role="tablist" aria-label="Website sections" className="flex gap-1 overflow-x-auto border-b border-line">

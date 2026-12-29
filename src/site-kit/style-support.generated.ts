@@ -284,4 +284,21 @@ export const STYLE_SUPPORT: Record<string, Record<string, readonly StyleControl[
     "-": ["background","spacing","containerWidth","align","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText"],
     "variant=pull-quote": ["background","containerWidth","align","font","colorBackground","colorText"],
   },
+  "room_search": {
+    "*": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "variant=bar": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","colorBackground","colorText","colorPrimary"],
+    "variant=card": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "variant=photo": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary"],
+    "variant=slim": ["background","spacing","containerWidth","font","colorBackground","colorText","colorPrimary"],
+  },
+  "rooms": {
+    "*": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "variant=cards": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "variant=compact": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "variant=dark": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText"],
+    "variant=engine": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "variant=gallery": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "variant=luxury": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+    "variant=rows": ["background","spacing","containerWidth","font","fontSize","headingSize","headingWeight","headingItalic","bodySize","bodyWeight","bodyItalic","colorBackground","colorText","colorPrimary","colorMuted"],
+  },
 };

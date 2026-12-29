@@ -12,6 +12,7 @@ import {
 import { Drawer } from "@puckeditor/core";
 import {
   BookOpen,
+  BedDouble,
   CalendarClock,
   Package,
   ShoppingBag,
@@ -224,6 +225,13 @@ const CATEGORIES: CategoryItem[] = [
     icon: CalendarClock,
   },
   {
+    id: "rooms",
+    category: "Rooms",
+    label: "Room booking",
+    shortLabel: "Rooms",
+    icon: BedDouble,
+  },
+  {
     id: "blog",
     category: "Blog",
     label: "Blog",
@@ -261,8 +269,6 @@ const CATEGORIES: CategoryItem[] = [
 ];
 
 export const VISIBLE_CATEGORIES = CATEGORIES;
-/** The Appointments category (Booking calendar) only shows on websites that take appointments. */
-const NO_BOOKING_CATEGORIES = CATEGORIES.filter((c) => c.category !== "Appointments");
 
 const PREVIEW_WIDTH = 1040;
 const PREVIEW_SCALE = 0.27;
@@ -555,9 +561,17 @@ const CategoryRail = memo(function CategoryRail({
 export default function AddPanel() {
   const { notify, draft, page, editDraft, website } = useEditor();
   const bookingOn = Boolean(website.appointmentsFeatureEnabled && website.appointmentsEnabled);
-  // The Language switcher only means something on websites that can have extra languages.
-  const categories = (bookingOn ? VISIBLE_CATEGORIES : NO_BOOKING_CATEGORIES).filter(
-    (c) => c.category !== "Languages" || website.languagesFeatureEnabled,
+  const roomsOn = website.activeModules.includes("rooms");
+  // Appointments (Booking calendar) and Rooms only show where they work; the Language switcher only means
+  // something on websites that can have extra languages.
+  const hidden = useMemo(() => {
+    const off = new Set<string>();
+    if (!bookingOn) off.add("Appointments");
+    if (!roomsOn) off.add("Rooms");
+    return off;
+  }, [bookingOn, roomsOn]);
+  const categories = VISIBLE_CATEGORIES.filter(
+    (c) => !hidden.has(c.category) && (c.category !== "Languages" || website.languagesFeatureEnabled),
   );
   const dispatch = useBuilderPuck((state) => state.dispatch);
   const selectedIndex = useBuilderPuck(
@@ -580,15 +594,15 @@ export default function AddPanel() {
   const filteredPresets = useMemo(() => {
     const trimmed = deferredQuery.trim();
     if (trimmed) {
-      return SECTION_PRESETS.filter((preset) => (bookingOn || preset.category !== "Appointments") && matches(preset, trimmed));
+      return SECTION_PRESETS.filter((preset) => !hidden.has(preset.category) && matches(preset, trimmed));
     }
     if (selectedCategory.category === "All") {
-      return bookingOn ? SECTION_PRESETS : SECTION_PRESETS.filter((preset) => preset.category !== "Appointments");
+      return SECTION_PRESETS.filter((preset) => !hidden.has(preset.category));
     }
     return SECTION_PRESETS.filter(
       (preset) => preset.category === selectedCategory.category,
     );
-  }, [deferredQuery, selectedCategory, bookingOn]);
+  }, [deferredQuery, selectedCategory, hidden]);
 
   const full = count >= LIMITS.sectionsPerPage;
   const insertAt = selectedIndex === null ? (endsWithFooter ? count - 1 : count) : selectedIndex + 1;

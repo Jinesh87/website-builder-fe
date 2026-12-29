@@ -85,6 +85,7 @@ import AuthSectionForm from "./AuthSectionForm.tsx";
 import SupportTicketsForm, { SupportPortalForm, SupportTrackForm } from "./SupportTicketsForm.tsx";
 import { LanguageSwitcherForm } from "./LanguageSwitcherForm.tsx";
 import BookingForm from "./BookingForm.tsx";
+import RoomsForm, { RoomSearchForm } from "./RoomsForm.tsx";
 import CardsSectionForm from "./CardsSectionForm.tsx";
 import ShowcaseSectionForm from "./ShowcaseSectionForm.tsx";
 import ImportedHtmlForm, { ImportedChromeForm } from "./ImportedHtmlForm.tsx";
@@ -5614,6 +5615,10 @@ function DataForm({
       return <LanguageSwitcherForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
     case "booking":
       return <BookingForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
+    case "rooms":
+      return <RoomsForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
+    case "room_search":
+      return <RoomSearchForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
     case "support_portal":
       return <SupportPortalForm data={section.data} onChange={(data) => onChange({ ...section, data })} />;
     case "blog":

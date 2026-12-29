@@ -1,7 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { pricesHidden, shopApi, type ShopCoupon, type ShopProduct } from "../../api/shop.ts";
 import { shopDeliveryApi } from "../../api/shop-delivery.ts";
 import { ShopCatalogProvider } from "../../site-kit/shop-catalog.tsx";
+import { RoomsPreviewProvider } from "../../site-kit/room-preview.tsx";
+import { env } from "../../config/env.ts";
 import type { ShopCancelUntilStatus, ShopCatalogCoupon, ShopCatalogDelivery, ShopCatalogProduct } from "../../site-kit/index.ts";
 import { payablePaise, sharedValuePhotos, variantOptions } from "../../components/shop/product-variants.ts";
 import { useEditor } from "./editor-context.ts";
@@ -70,6 +72,8 @@ function toCatalogProduct(
 
 type ShopWebsite = {
   id: string;
+  /** Apps on for the website's owner; "rooms" makes the Room booking section show the real rooms. */
+  activeModules?: string[];
   shopEnabled: boolean;
   shopFeatureEnabled: boolean;
   shopCancelUntilStatus?: ShopCancelUntilStatus | null;
@@ -191,7 +195,19 @@ export function WebsiteShopCatalogProvider({
         }
       : null;
 
-  return <ShopCatalogProvider value={catalog}>{children}</ShopCatalogProvider>;
+  const rooms = website?.activeModules?.includes("rooms") ? { websiteId: website.id, apiUrl: env.apiUrl } : null;
+  const roomsKey = rooms ? `${rooms.websiteId}` : "";
+  return (
+    <RoomsPreviewProvider source={useStableRooms(rooms, roomsKey)}>
+      <ShopCatalogProvider value={catalog}>{children}</ShopCatalogProvider>
+    </RoomsPreviewProvider>
+  );
+}
+
+/** Same object while the website stays the same, so the rooms aren't fetched again on every render. */
+function useStableRooms<T>(value: T, key: string): T {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => value, [key]);
 }
 
 /** Loads this website’s shop so product sections on the canvas show the real catalogue. */

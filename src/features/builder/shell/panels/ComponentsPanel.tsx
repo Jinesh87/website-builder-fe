@@ -31,7 +31,7 @@ import {
   UserCircle,
   LifeBuoy,
   Users,
-  CalendarClock,
+  BedDouble, CalendarClock,
   type LucideProps,
   Languages,
 } from "lucide-react";
@@ -71,6 +71,8 @@ const SECTION_ICONS: Record<SectionType, ComponentType<LucideProps>> = {
   language_switcher: Languages,
   support_portal: LifeBuoy,
   booking: CalendarClock,
+  rooms: BedDouble,
+  room_search: BedDouble,
   imported_html: FileCode2,
   showcase: Package,
 };

@@ -5,6 +5,7 @@
 
 import type { SupportPortalData, SupportTicketsData, SupportTrackData } from "./support-tickets-types.ts";
 import type { BookingData } from "./booking-types.ts";
+import type { RoomSearchData, RoomsData } from "./room-booking-types.ts";
 import type { FontKey } from "./fonts.ts";
 import type { ShowcaseData } from "./showcase-types.ts";
 import type { LanguageButtonSettings, LanguageSwitcherData } from "./language-switcher-types.ts";
@@ -1863,6 +1864,8 @@ export type SectionDataMap = {
   imported_html: ImportedHtmlData;
   showcase: ShowcaseData;
   language_switcher: LanguageSwitcherData;
+  rooms: RoomsData;
+  room_search: RoomSearchData;
 };
 
 export type ImportedHtmlText = {
@@ -2014,6 +2017,8 @@ export type ShopCatalog = {
   appointments?: boolean;
   /** Support tickets are on: the account shows My Tickets and Support sections take tickets. */
   supportTickets?: boolean;
+  /** Room booking is installed: the Room booking section takes bookings. */
+  rooms?: boolean;
   /** Visitor accounts without a shop (appointments or tickets only): no orders, cart, wishlist or addresses. */
   noShop?: boolean;
   /** Page that holds the auth section, such as "/login". */
