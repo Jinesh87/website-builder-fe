@@ -228,7 +228,9 @@ export const PRODUCT_BOOKING_CSS = `
   outline: 3px solid var(--wb-book-strip); outline-offset: 2px;
 }
 .wb-book-form {
-  position: sticky; top: 96px; padding: 22px; border: 1px solid var(--wb-book-line); border-top: 5px solid var(--wb-book-strip);
+  /* Sticks below the site's own header (the page script measures it) and never taller than the screen. */
+  position: sticky; top: var(--wb-book-top, 96px); max-height: calc(100vh - var(--wb-book-top, 96px) - 16px);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 22px; border: 1px solid var(--wb-book-line); border-top: 5px solid var(--wb-book-strip);
   border-radius: 14px; background: var(--wb-book-paper); color: var(--wb-text);
 }
 .wb-book-form-title { margin: 0 0 .4em; font-family: var(--wb-font-heading); font-weight: 400; font-size: 21px; line-height: 1.1; color: var(--wb-primary); }
@@ -245,10 +247,15 @@ export const PRODUCT_BOOKING_CSS = `
   width: 100%; min-height: 46px; padding: 0 22px; border: 1.5px solid var(--wb-primary); border-radius: 999px; background: var(--wb-primary);
   color: var(--wb-on-primary, #fff); font: inherit; font-weight: 600; font-size: 15.5px; cursor: pointer;
 }
+/* Total and Add to cart stay at the bottom of the form while its fields scroll. */
+.wb-book-form > .wb-book-total, .wb-book-form > .wb-book-submit { position: sticky; z-index: 1; }
+.wb-book-form > .wb-book-total { bottom: 46px; margin: 0; padding: 12px 0 14px; background: var(--wb-book-paper); box-shadow: 0 -10px 12px -8px var(--wb-book-paper); }
+.wb-book-form > .wb-book-submit { bottom: 0; box-shadow: 0 0 0 22px var(--wb-book-paper); clip-path: inset(0 -22px -22px -22px); }
 .wb-book-submit:hover { background: color-mix(in srgb, var(--wb-primary) 80%, #000); }
 @container wb-site (max-width: 900px) {
   .wb-book-layout { grid-template-columns: 1fr; }
-  .wb-book-form { position: static; }
+  .wb-book-form { position: static; max-height: none; overflow: visible; }
+  .wb-book-form > .wb-book-total, .wb-book-form > .wb-book-submit { position: static; box-shadow: none; clip-path: none; }
 }
 @container wb-site (max-width: 560px) {
   .wb-book-item { grid-template-columns: 64px minmax(0, 1fr); padding: 14px; }

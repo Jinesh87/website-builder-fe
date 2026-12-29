@@ -1,4 +1,5 @@
 import { SHOP_BOOKING_FORMS_SCRIPT } from "./shop-booking-script.ts";
+import { BOOKING_STICKY_SCRIPT } from "./booking-sticky-script.ts";
 import { SHOP_FESTIVAL_SPONSOR_SCRIPT } from "./shop-festival-sponsor-script.ts";
 import { SHOP_PAY_FORMS_SCRIPT, SHOP_PAY_PENDING_SCRIPT } from "./shop-pay-form-script.ts";
 import { SHOP_PRODUCT_PAGE_SCRIPT } from "./shop-design-product-page.ts";
@@ -347,6 +348,7 @@ ${SHOP_PAY_PENDING_SCRIPT}
 
 ${SHOP_PAY_FORMS_SCRIPT}
 ${SHOP_BOOKING_FORMS_SCRIPT}
+${BOOKING_STICKY_SCRIPT}
 ${SHOP_FESTIVAL_SPONSOR_SCRIPT}
 ${SHOP_PRODUCT_PAGE_SCRIPT}
 })();`;
