@@ -18,6 +18,8 @@ export const BOOKING_FORM_DEFAULTS: Required<ProductsBookingForm> = {
   showOption: true,
   dateLabel: "Date",
   showDate: true,
+  showPhone: false,
+  phoneLabel: "Mobile number",
   countLabel: "Count",
   totalLabel: "Total",
   submitLabel: "Add to cart",
@@ -150,6 +152,22 @@ export default function ProductBookingList({
                 <input id={`${name}-qty`} type="number" min={1} max={50} defaultValue={1} required data-wb-booking-qty="" />
               </div>
             </div>
+            {form.showPhone && (
+              <div className="field">
+                <label htmlFor={`${name}-phone`}>{form.phoneLabel}</label>
+                <input
+                  id={`${name}-phone`}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  required
+                  minLength={7}
+                  maxLength={20}
+                  pattern="[+0-9][0-9 \-]{6,19}"
+                  data-wb-booking-note={form.phoneLabel}
+                />
+              </div>
+            )}
             <p className="wb-book-total">
               <span>{form.totalLabel}</span>
               <span data-wb-booking-total="">{formatInr(rows[0]?.pricePaise ?? 0)}</span>

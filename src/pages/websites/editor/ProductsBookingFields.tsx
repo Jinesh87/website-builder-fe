@@ -9,6 +9,7 @@ const TEXTS: { key: keyof ProductsBookingForm; label: string }[] = [
   { key: "optionLabel", label: "Option field label (e.g. Birth star)" },
   { key: "optionPlaceholder", label: "Option field placeholder" },
   { key: "dateLabel", label: "Date field label" },
+  { key: "phoneLabel", label: "Mobile number field label" },
   { key: "countLabel", label: "Count field label" },
   { key: "totalLabel", label: "Total label" },
   { key: "submitLabel", label: "Submit button" },
@@ -23,7 +24,8 @@ export function ProductsBookingFields({ data, onChange }: { data: ProductsData; 
     <>
       <CheckboxField label="Ask for an option (e.g. Birth star)" checked={form.showOption} onChange={(showOption: boolean) => set({ showOption })} />
       <CheckboxField label="Ask for a date" checked={form.showDate} onChange={(showDate: boolean) => set({ showDate })} />
-      {TEXTS.filter(({ key }) => (key.startsWith("option") ? form.showOption : key === "dateLabel" ? form.showDate : true)).map(({ key, label }) => (
+      <CheckboxField label="Ask for a mobile number (required)" checked={form.showPhone} onChange={(showPhone: boolean) => set({ showPhone })} />
+      {TEXTS.filter(({ key }) => (key.startsWith("option") ? form.showOption : key === "dateLabel" ? form.showDate : key === "phoneLabel" ? form.showPhone : true)).map(({ key, label }) => (
         <TextField key={key} label={label} value={String(form[key] ?? "")} onChange={(value: string) => set({ [key]: value })} maxLength={80} />
       ))}
     </>

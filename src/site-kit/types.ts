@@ -2081,6 +2081,9 @@ export type ProductsBookingForm = {
   showOption?: boolean;
   dateLabel?: string;
   showDate?: boolean;
+  /** A required mobile number box, asked once per booking and kept with every booked line. */
+  showPhone?: boolean;
+  phoneLabel?: string;
   countLabel?: string;
   totalLabel?: string;
   submitLabel?: string;
