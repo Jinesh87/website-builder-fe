@@ -8,10 +8,19 @@ const slidesOf = (box: Element) => Array.from(box.children).filter((el) => el.ha
 function show(box: Element, index: number, current: { value: number }) {
   const slides = slidesOf(box);
   const at = ((index % slides.length) + slides.length) % slides.length;
+  // Same movement as the live page: › always comes in from the right, also from the last slide to the first.
+  const back = index < current.value;
   current.value = at;
+  const next = slides[at] as HTMLElement;
+  if (!next.classList.contains("is-active")) {
+    next.classList.add("wb-slide-set");
+    next.classList.toggle("is-before", back);
+    void next.offsetWidth;
+    next.classList.remove("wb-slide-set");
+  }
   slides.forEach((slide, n) => {
+    if (n !== at && slide.classList.contains("is-active")) slide.classList.toggle("is-before", !back);
     slide.classList.toggle("is-active", n === at);
-    slide.classList.toggle("is-before", n < at);
   });
   const label = box.querySelector(":scope > .wb-slider-editnav span");
   if (label) label.textContent = `Slide ${at + 1} of ${slides.length}`;

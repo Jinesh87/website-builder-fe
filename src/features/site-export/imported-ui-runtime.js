@@ -193,7 +193,8 @@
    * the banner and swipe; one slide stays a plain banner. With data-wb-slider-text="same" (one set of words, only the
    * pictures change) the dots and ‹ › arrows sit on the picture instead. Autoplay pauses while the
    * pointer is on the dots or arrows, for a while after they are used, in a hidden tab and for visitors who turn off
-   * animations. Slides added or removed in the editor are picked up on the next tick. The editor canvas uses
+   * animations. The next slide always comes in from the right, also from the last one back to the first; only ‹, a
+   * swipe back and an earlier dot come from the left. Slides added or removed in the editor are picked up on the next tick. The editor canvas uses
    * site-kit/slider-editor.ts.
    */
   var SLIDE_MS = 5000;
@@ -237,13 +238,29 @@
       a.style.cssText = "top:" + (top + r.height / 2) + "px;" + (prev ? "left:" + (left + 12) + "px" : "left:" + (left + r.width - 12) + "px;right:auto;transform:translate(-100%,-50%)");
     });
   }
+  /** Gets a slide's pictures ready before they move, so the slide doesn't stutter. */
+  function warmUp(slide) {
+    slide.querySelectorAll("img").forEach(function (img) {
+      img.loading = "eager";
+      if (img.decode) img.decode().catch(function () {});
+    });
+  }
   function showSlide(box, index) {
     var slides = slidesOf(box);
     if (!slides.length) return;
     var current = ((index % slides.length) + slides.length) % slides.length;
+    var back = index < (box.__wbSlide || 0);
+    var next = slides[current];
+    if (!next.classList.contains("is-active")) {
+      // Wait on the side it comes from, without being seen moving there.
+      next.classList.add("wb-slide-set");
+      next.classList.toggle("is-before", back);
+      void next.offsetWidth;
+      next.classList.remove("wb-slide-set");
+    }
     slides.forEach(function (slide, n) {
+      if (n !== current && slide.classList.contains("is-active")) slide.classList.toggle("is-before", !back);
       slide.classList.toggle("is-active", n === current);
-      slide.classList.toggle("is-before", n < current);
       slide.setAttribute("aria-hidden", n === current ? "false" : "true");
     });
     box.__wbSlide = current;
@@ -251,6 +268,7 @@
     var dots = box.querySelector(":scope > .wb-slider-dots");
     if (dots) Array.prototype.forEach.call(dots.children, function (dot, n) { dot.setAttribute("aria-current", n === current ? "true" : "false"); });
     placeControls(box);
+    warmUp(slides[(current + 1) % slides.length]);
   }
   function control(className, label, attr, value, text) {
     var el = document.createElement("button");
