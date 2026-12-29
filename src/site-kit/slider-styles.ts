@@ -17,10 +17,12 @@ export const SLIDER_CSS = `
 .wb-site [data-wb-slider][data-wb-slider-round="20"] > [data-wb-slide] > img.scene{border-radius:20px}
 [data-wb-slider] > [data-wb-slide] ~ [data-wb-slide]{position:absolute;inset:0;opacity:0;visibility:hidden;pointer-events:none}
 [data-wb-slider].wb-slider-on{overflow:hidden}
-[data-wb-slider].wb-slider-on > [data-wb-slide]{transition:transform .7s ease,opacity .7s ease,visibility .7s}
-[data-wb-slider].wb-slider-on > [data-wb-slide]:not(.is-active){position:absolute;inset:0;transform:translateX(100%);opacity:0;visibility:hidden;pointer-events:none}
-[data-wb-slider].wb-slider-on > [data-wb-slide].is-before:not(.is-active){transform:translateX(-100%)}
-[data-wb-slider].wb-slider-on > [data-wb-slide].is-active{position:relative;inset:auto;transform:none;opacity:1;visibility:visible;pointer-events:auto}
+/* Slides share one grid cell: the banner keeps the tallest slide's height, so the page below never jumps. */
+[data-wb-slider]:not([data-wb-slider-text="same"]).wb-slider-on{display:grid;grid-template-columns:minmax(0,1fr)}
+[data-wb-slider]:not([data-wb-slider-text="same"]).wb-slider-on > [data-wb-slide]{grid-area:1/1;position:relative;inset:auto;box-sizing:border-box;width:100%;opacity:1;will-change:transform;transition:transform 1.1s cubic-bezier(.6,0,.2,1),visibility 1.1s}
+[data-wb-slider]:not([data-wb-slider-text="same"]).wb-slider-on > [data-wb-slide]:not(.is-active){transform:translateX(100vw);visibility:hidden;pointer-events:none}
+[data-wb-slider]:not([data-wb-slider-text="same"]).wb-slider-on > [data-wb-slide].is-before:not(.is-active){transform:translateX(-100vw)}
+[data-wb-slider]:not([data-wb-slider-text="same"]).wb-slider-on > [data-wb-slide].is-active{transform:none;visibility:visible;pointer-events:auto}
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide]{transform:none;opacity:1;visibility:visible;transition:none}
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide].is-before{transform:none}
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide]:first-child{position:relative;inset:auto;pointer-events:auto}
@@ -28,9 +30,10 @@ export const SLIDER_CSS = `
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide]:not(:first-child) > :not(img){visibility:hidden}
 /* Same words: one picture per slide (an image copied inside a slide would drop under the words). */
 [data-wb-slider][data-wb-slider-text="same"] > [data-wb-slide] > img ~ img{display:none}
-[data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide] > img{position:relative;transition:clip-path .8s ease-in-out}
+[data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide] > img{position:relative;transition:clip-path 1.1s cubic-bezier(.6,0,.2,1)}
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide].is-active > img{z-index:1;clip-path:inset(0 0 0 0)}
-[data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide]:not(.is-active) > img{clip-path:inset(0 0 0 100%)}
+/* The picture going out stays whole under the one sweeping in, so no gap shows between them. */
+[data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide]:not(.is-active) > img{clip-path:inset(0 0 0 100%);transition:clip-path 0s 1.1s}
 [data-wb-slider][data-wb-slider-text="same"].wb-slider-on > [data-wb-slide].is-before:not(.is-active) > img{clip-path:inset(0 100% 0 0)}
 .wb-slider-dots{position:absolute;left:0;right:0;bottom:14px;z-index:3;display:flex;justify-content:center;gap:8px;pointer-events:none}
 .wb-slider-dots button{pointer-events:auto;width:10px;height:10px;padding:0;border:0;border-radius:999px;background:rgba(15,23,42,.3);box-shadow:0 0 0 2px rgba(255,255,255,.85);cursor:pointer;transition:width .3s ease,background .3s ease}
@@ -45,7 +48,8 @@ export const SLIDER_CSS = `
 .wb-slider-editnav button{width:26px;height:26px;border:0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:700 16px/1 system-ui,sans-serif;cursor:pointer}
 .wb-slider-editnav button:hover{background:rgba(255,255,255,.3)}
 .wb-slider-editnav span{padding:0 4px;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){[data-wb-slider].wb-slider-on > [data-wb-slide],[data-wb-slider].wb-slider-on > [data-wb-slide] > img{transition:none}}
+[data-wb-slider].wb-slider-on > .wb-slide-set,[data-wb-slider].wb-slider-on > .wb-slide-set > img{transition:none!important}
+@media (prefers-reduced-motion:reduce){[data-wb-slider].wb-slider-on > [data-wb-slide],[data-wb-slider].wb-slider-on > [data-wb-slide] > img{transition:none!important}}
 
 /* Words that rise in slowly (data-wb-rise): hidden only after the page script marks them (wb-rise-on). */
 .wb-rise-on { opacity: 0; transform: translateY(64px); transition: opacity 1.4s ease, transform 1.8s cubic-bezier(.16,.7,.2,1); }
