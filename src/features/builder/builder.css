@@ -159,6 +159,11 @@ body[data-puck-dragging] [class*="_DropZone-hitbox"] {
   overflow: hidden !important;
 }
 
+/* A live map in imported HTML: a click selects it for editing instead of moving the map. */
+[data-wb-imported-html] iframe[data-wb-map] {
+  pointer-events: none;
+}
+
 /* Hidden sections stay editable but are clearly marked as not published. */
 .wb-editor-hidden {
   position: relative;

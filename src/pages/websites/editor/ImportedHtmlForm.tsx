@@ -63,6 +63,8 @@ import type {
 import ImageSizeGuide from "./ImageSizeGuide.tsx";
 import { recommendedUploadSize, useCanvasImageSize } from "./use-canvas-image-size.ts";
 import { BannerSliderOffer } from "./BannerSliderOffer.tsx";
+import { MapPlaceField } from "./MapPlaceField.tsx";
+import { readImportedMap } from "../../../site-kit/imported-map.ts";
 import { readSliderOptions } from "../../../site-kit/temple-banner-slider.ts";
 import { CheckboxField, ColorField, ImageField, LinkField, LinkTargetsContext, LogoSizeField, SelectField, TextAreaField, TextField, VideoField } from "./fields.tsx";
 
@@ -517,9 +519,12 @@ function EntryField({
   // How big this image really shows on the page, so the client can upload a photo of that size.
   const shown = useCanvasImageSize(entry.kind === "media" ? sectionId : undefined, entry.kind === "media" ? entry.key : "");
   const [styling, setStyling] = useState(false);
-  const what = entry.kind === "link" ? "button" : entry.kind === "media" ? entry.slot.kind : "text";
+  const mapPlace = useMemo(() => (entry.kind === "media" ? readImportedMap(data, entry.key) : null), [data, entry]);
+  const what = entry.kind === "link" ? "button" : entry.kind === "media" ? (mapPlace === null ? entry.slot.kind : "map") : "text";
   let field: ReactNode;
-  if (entry.kind === "text") {
+  if (entry.kind === "media" && mapPlace) {
+    field = <MapPlaceField data={data} mediaKey={entry.key} place={mapPlace} onChange={onChange} />;
+  } else if (entry.kind === "text") {
     const long = entry.value.length > 70 || entry.value.includes("\n");
     field = long ? (
       <TextAreaField label={entry.label} value={entry.value} onChange={(value) => edit.text(entry.id, value)} rows={Math.min(6, Math.ceil(entry.value.length / 45))} />
@@ -552,6 +557,12 @@ function EntryField({
   } else {
     field = (
       <>
+        {mapPlace === "" ? (
+          <div className="mb-4">
+            <MapPlaceField data={data} mediaKey={entry.key} place="" onChange={onChange} />
+            <p className="mt-3 text-ed-2xs text-ed-muted">Or show a picture of the map:</p>
+          </div>
+        ) : null}
         <ImageField
           label={entry.slot.alt ? `Image: ${entry.slot.alt.slice(0, 40)}` : "Image"}
           value={{ url: entry.slot.url, alt: entry.slot.alt || "" }}
