@@ -62,6 +62,15 @@ export const ROOMS_CSS = `
 .wb-rooms-fields span small { font-weight: 400; color: var(--wb-muted); }
 .wb-rooms-sum { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 15px; }
 .wb-rooms-sum li { display: flex; justify-content: space-between; gap: 12px; }
+.wb-rooms-plan { margin: 14px 0 0; display: grid; gap: 8px; }
+.wb-rooms-plan[hidden] { display: none; }
+.wb-rooms-plan-title { margin: 0; font-weight: 600; }
+.wb-rooms-plan-note { margin: 0; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--wb-primary) 9%, transparent); font-size: 15px; }
+.wb-rooms-plan-opt { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--wb-rooms-line); border-radius: 10px; cursor: pointer; }
+.wb-rooms-plan-opt:has(input:checked) { border-color: var(--wb-primary); background: color-mix(in srgb, var(--wb-primary) 7%, transparent); }
+.wb-rooms .wb-rooms-plan-opt input { width: auto; min-height: 0; margin: 4px 0 0; accent-color: var(--wb-primary); }
+.wb-rooms-plan-opt small { display: block; opacity: .75; font-size: 13px; }
+a.wb-rooms-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .wb-rooms-sum li span:first-child { color: var(--wb-muted); }
 .wb-rooms-sum .is-total { padding-top: 10px; border-top: 1px solid var(--wb-rooms-line); font-weight: 700; font-size: 1.1rem; }
 .wb-rooms-sum .is-total span:first-child { color: var(--wb-text); }

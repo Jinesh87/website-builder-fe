@@ -4,6 +4,7 @@ import { rupees, STATUS_LABEL, type RoomBooking, type RoomsApi } from "../../api
 import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
+import RoomBookingPayments from "./RoomBookingPayments.tsx";
 
 const day = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 const when = (value: string) => new Date(value).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -74,7 +75,7 @@ export default function RoomBookingDialog({
         {cancelling ? (
           <div className="space-y-3">
             <p className="text-sm text-ink-body">
-              The rooms become free again. {booking.paidAt ? "The money is not refunded automatically: refund it from your Razorpay dashboard." : ""}
+              The rooms become free again. {booking.paidPaise > 0 ? `The ${rupees(booking.paidPaise)} paid is not refunded automatically: refund it from your Razorpay dashboard or in person.` : ""}
             </p>
             <TextAreaInput name="reason" label="Reason" rows={3} value={reason} onChange={setReason} isRequired />
             {booking.paidAt && (
@@ -122,9 +123,9 @@ export default function RoomBookingDialog({
                 <span>{rupees(booking.totalPaise)}</span>
               </div>
             </div>
+            <RoomBookingPayments api={api} booking={booking} onChanged={onChanged} />
             <dl className="divide-y divide-line">
               <Row label="Booked">{when(booking.createdAt)}</Row>
-              {booking.paidAt && <Row label="Paid">{when(booking.paidAt)}{booking.razorpayPaymentId && ` · ${booking.razorpayPaymentId}`}</Row>}
               {booking.cancelledAt && <Row label="Cancelled">{when(booking.cancelledAt)}{booking.cancelReason && ` · ${booking.cancelReason}`}</Row>}
               {booking.refundPaise != null && <Row label="Refunded">{rupees(booking.refundPaise)}</Row>}
               {booking.staffNote && <Row label="Note">{booking.staffNote}</Row>}

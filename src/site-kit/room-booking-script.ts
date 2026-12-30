@@ -67,7 +67,9 @@ export const ROOMS_SCRIPT = `(function(){
     var doneEl=q("[data-wb-rooms-done]"), filtersEl=q("[data-wb-rooms-filters]");
     var engine=box.classList.contains("is-engine");
     var payLabel=payBtn?payBtn.textContent:"Pay & confirm";
-    var state={ data:null, picks:{}, photo:{}, busy:false, f:{ kind:"", sort:"", max:null, fac:[], fits:false, soldOut:false } };
+    var planEl=null;
+    if(sumEl){ planEl=document.createElement("div"); planEl.className="wb-rooms-plan"; planEl.hidden=true; sumEl.parentNode.insertBefore(planEl,sumEl.nextSibling); }
+    var state={ data:null, picks:{}, photo:{}, busy:false, plan:"ADVANCE", f:{ kind:"", sort:"", max:null, fac:[], fits:false, soldOut:false } };
     setupDates(inEl,outEl);
     var params=new URLSearchParams(window.location.search);
     if(params.get("checkIn")) inEl.value=params.get("checkIn");
@@ -218,10 +220,24 @@ export const ROOMS_SCRIPT = `(function(){
       target.innerHTML="<li><span>Check-in</span><span>"+dayLabel(d.checkIn)+", "+clock(d.checkInTime)+"</span></li><li><span>Check-out</span><span>"+dayLabel(d.checkOut)+", "+clock(d.checkOutTime)+"</span></li><li><span>Guests</span><span>"+plural(g.adults,"adult","adults")+(g.children?", "+plural(g.children,"child","children"):"")+"</span></li>"+rows+
         (d.taxBps?"<li><span>Room charges</span><span>"+inr(m.rooms)+"</span></li><li><span>Tax ("+(d.taxBps/100)+"%)</span><span>"+inr(m.tax)+"</span></li>":"")+'<li class="is-total"><span>Total</span><span>'+inr(m.total)+"</span></li>";
     }
+    // Advance payments: the same rounding as the server (share rounded up to the rupee, at least 1, at most the total).
+    function advanceOf(total){ var bps=state.data?state.data.advanceBps:0; return Math.min(total,Math.max(100,Math.ceil(total*bps/10000/100)*100)); }
+    function payPlan(){ var mode=state.data&&state.data.paymentMode; return mode==="ADVANCE"?"ADVANCE":mode==="CHOICE"?state.plan:"FULL"; }
+    function renderPlan(){
+      if(!planEl) return;
+      var mode=state.data&&state.data.paymentMode, total=money().total, adv=advanceOf(total), pct=(state.data?state.data.advanceBps:0)/100;
+      if(mode!=="ADVANCE"&&mode!=="CHOICE"||adv>=total){ planEl.hidden=true; planEl.innerHTML=""; return; }
+      planEl.hidden=false;
+      if(mode==="ADVANCE"){ planEl.innerHTML='<p class="wb-rooms-plan-note">Pay <b>'+inr(adv)+'</b> now ('+pct+'% advance). The balance of <b>'+inr(total-adv)+'</b> can be paid later online, or at the hotel.</p>'; return; }
+      planEl.innerHTML='<p class="wb-rooms-plan-title">How would you like to pay?</p>'+
+        '<label class="wb-rooms-plan-opt"><input type="radio" name="wbRoomsPlan" value="ADVANCE"'+(state.plan==="ADVANCE"?" checked":"")+'><span><b>Pay '+inr(adv)+' now</b> ('+pct+'% advance)<small>Balance '+inr(total-adv)+' later, online or at the hotel</small></span></label>'+
+        '<label class="wb-rooms-plan-opt"><input type="radio" name="wbRoomsPlan" value="FULL"'+(state.plan==="FULL"?" checked":"")+'><span><b>Pay the full '+inr(total)+' now</b><small>Nothing left to pay at the hotel</small></span></label>';
+    }
+    if(planEl) planEl.addEventListener("change",function(e){ if(e.target&&e.target.name==="wbRoomsPlan") state.plan=e.target.value==="FULL"?"FULL":"ADVANCE"; });
     function toGuest(){
       var problem=guestProblem();
       if(problem){ msg(problem,true); msgEl.scrollIntoView({ behavior:"smooth", block:"center" }); return; }
-      msg(""); summary(sumEl);
+      msg(""); summary(sumEl); renderPlan();
       if(policyEl){ policyEl.hidden=!state.data.policy; policyEl.textContent=state.data.policy?"Booking policy: "+state.data.policy:""; }
       listEl.hidden=true; barEl.hidden=true; form.hidden=true; guestEl.hidden=false;
       guestEl.scrollIntoView({ behavior:"smooth", block:"start" });
@@ -231,8 +247,13 @@ export const ROOMS_SCRIPT = `(function(){
       listEl.hidden=true; barEl.hidden=true; form.hidden=true; guestEl.hidden=true; doneEl.hidden=false; msg("");
       doneEl.className="wb-rooms-card wb-rooms-done"+(ok?"":" is-problem");
       var rows=b.lines.map(function(l){ return "<li><span>"+l.rooms+" × "+esc(l.roomName)+" ("+(l.occupancy==="DOUBLE"?"Double":"Single")+")</span><span>"+inr(l.amountPaise)+"</span></li>"; }).join("");
+      var due=ok&&b.balancePaise>0;
+      var moneyRows=due
+        ? "<li><span>Total</span><span>"+inr(b.totalPaise)+'</span></li><li><span>Paid now</span><span>'+inr(b.paidPaise)+'</span></li><li class="is-total"><span>Balance due</span><span>'+inr(b.balancePaise)+"</span></li>"
+        : '<li class="is-total"><span>'+(ok?"Paid":"Total")+"</span><span>"+inr(b.totalPaise)+"</span></li>";
+      var payBal=due&&b.payLink?'<a class="wb-rooms-btn" href="'+esc(b.payLink)+'" target="_blank" rel="noopener">Pay balance online</a>':"";
       doneEl.innerHTML='<div class="wb-rooms-tick">'+(ok?"✓":"!")+"</div><h3>"+(ok?"Booking confirmed":"We couldn't confirm the rooms")+'</h3><p>'+esc(b.message)+'</p><div class="wb-rooms-ref">'+esc(b.reference)+'</div><p class="wb-rooms-note">Your booking ID. Please quote it when you contact us or check in.</p>'+
-        '<ul class="wb-rooms-sum"><li><span>Check-in</span><span>'+dayLabel(b.checkIn)+", "+clock(b.checkInTime)+"</span></li><li><span>Check-out</span><span>"+dayLabel(b.checkOut)+", "+clock(b.checkOutTime)+"</span></li>"+rows+(b.taxPaise?"<li><span>Tax</span><span>"+inr(b.taxPaise)+"</span></li>":"")+'<li class="is-total"><span>'+(ok?"Paid":"Total")+"</span><span>"+inr(b.totalPaise)+'</span></li></ul><div class="wb-rooms-actions" style="justify-content:center"><button type="button" class="wb-rooms-btn is-ghost" data-wb-rooms-again>Book another stay</button></div>';
+        '<ul class="wb-rooms-sum"><li><span>Check-in</span><span>'+dayLabel(b.checkIn)+", "+clock(b.checkInTime)+"</span></li><li><span>Check-out</span><span>"+dayLabel(b.checkOut)+", "+clock(b.checkOutTime)+"</span></li>"+rows+(b.taxPaise?"<li><span>Tax</span><span>"+inr(b.taxPaise)+"</span></li>":"")+moneyRows+'</ul><div class="wb-rooms-actions" style="justify-content:center">'+payBal+'<button type="button" class="wb-rooms-btn is-ghost" data-wb-rooms-again>Book another stay</button></div>';
       doneEl.scrollIntoView({ behavior:"smooth", block:"start" });
     }
     function setPaying(on){ state.busy=on; payBtn.disabled=on; payBtn.textContent=on?"Opening payment…":payLabel; }
@@ -242,7 +263,8 @@ export const ROOMS_SCRIPT = `(function(){
       var f=new FormData(guestForm), g=guests();
       var body={ checkIn:state.data.checkIn, checkOut:state.data.checkOut, adults:g.adults, children:g.children,
         lines:lines().map(function(l){ return { roomTypeId:l.room.id, occupancy:l.occupancy, rooms:l.rooms }; }),
-        guest:{ name:String(f.get("name")||""), phone:String(f.get("phone")||""), email:String(f.get("email")||""), address:String(f.get("address")||""), requests:String(f.get("requests")||"") } };
+        guest:{ name:String(f.get("name")||""), phone:String(f.get("phone")||""), email:String(f.get("email")||""), address:String(f.get("address")||""), requests:String(f.get("requests")||"") },
+        payPlan:payPlan() };
       setPaying(true); msg("");
       call(base,"POST","/bookings",body).then(function(r){
         if(!r.ok){

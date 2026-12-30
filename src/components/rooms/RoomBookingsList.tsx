@@ -7,11 +7,12 @@ import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 import RoomBookingDialog from "./RoomBookingDialog.tsx";
 
-type StatusFilter = RoomBookingStatus | "ACTIVE";
+type StatusFilter = RoomBookingStatus | "ACTIVE" | "BALANCE_DUE";
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "ACTIVE", label: "All bookings" },
   { value: "CONFIRMED", label: "Confirmed" },
+  { value: "BALANCE_DUE", label: "Balance due" },
   { value: "PAYMENT_PENDING", label: "Paying now" },
   { value: "CANCELLED", label: "Cancelled" },
   { value: "EXPIRED", label: "Not paid" },
@@ -112,7 +113,10 @@ export default function RoomBookingsList({ api }: { api: RoomsApi }) {
                     <div className="text-xs text-ink-muted">{booking.nights} {booking.nights === 1 ? "night" : "nights"}</div>
                   </td>
                   <td className="px-3 py-2 text-ink-body">{booking.lines.map((line) => `${line.rooms} × ${line.roomName}`).join(", ")}</td>
-                  <td className="px-3 py-2 text-right font-medium">{rupees(booking.totalPaise)}</td>
+                  <td className="px-3 py-2 text-right">
+                    <div className="font-medium">{rupees(booking.totalPaise)}</div>
+                    {booking.status === "CONFIRMED" && booking.balancePaise > 0 && <div className="text-xs font-medium text-amber-700">{rupees(booking.balancePaise)} due</div>}
+                  </td>
                   <td className="px-3 py-2">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONE[booking.status]}`}>{STATUS_LABEL[booking.status]}</span>
                   </td>
