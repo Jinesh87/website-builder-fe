@@ -10667,6 +10667,10 @@ ${DESIGN_PALETTE_CSS}
    pages get browser-default spacing back unless their own CSS says otherwise. */
 .wb-imported-html { display: block; min-width: 0; }
 .wb-imported-html-root { display: contents; }
+/* Malayalam, Tamil, Telugu, Kannada: one long word can be wider than a phone and push the whole page sideways. */
+@media (max-width: 640px) {
+  .wb-imported-html-root:is(:lang(ml), :lang(ta), :lang(te), :lang(kn)) :is(h1, h2, h3, h4, h5, h6, p, li) { overflow-wrap: anywhere; }
+}
 /* Device visibility must beat the block's own display rules. */
 @container wb-site (max-width: 600px) { .wb-site .wb-imported-html.wb-hide-mobile, .wb-site .wb-imported-html .wb-hide-mobile { display: none !important; } }
 @container wb-site (min-width: 601px) { .wb-site .wb-imported-html.wb-hide-desktop, .wb-site .wb-imported-html .wb-hide-desktop { display: none !important; } }

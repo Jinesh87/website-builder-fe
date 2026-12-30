@@ -4,6 +4,8 @@ import { TEMPLE_FESTIVALS_MAX, templeContentApi, type TempleFestival } from "../
 import type { WebsiteDetail } from "../../api/websites.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import { ImageField } from "../institute/institute-fields.tsx";
+import FestivalAmountsField from "./FestivalAmountsField.tsx";
+import { amountsProblem, buttonText, parseAmounts, splitButton } from "./festival-amounts.ts";
 import FestivalDaysField from "./FestivalDaysField.tsx";
 import { useFestivalSevas } from "./useFestivalSevas.ts";
 import { useSavedList } from "./useSavedList.ts";
@@ -33,13 +35,42 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
   const api = templeContentApi(website.id);
   const list = useSavedList<TempleFestival>(api.festivals, api.saveFestivals, website.id);
   const { draft } = list;
-  const sevas = useFestivalSevas(website.id);
+  const sevas = useFestivalSevas(website.id, (draft ?? []).map((f) => f.product ?? ""));
 
   if (!draft) return list.error ? <FormAlert status="danger">{list.error}</FormAlert> : <Spinner size="sm" />;
 
   const missing = draft.some((f) => !f.date || !f.name.trim());
   const upcoming = draft.filter((f) => f.date && daysTo(lastDay(f)) >= 0).sort((a, b) => a.date.localeCompare(b.date));
   const next = upcoming[0];
+  const dirty = list.dirty || sevas.dirty;
+  const saving = list.saving || sevas.saving;
+
+  /** One box holds the button's words and the amounts; festivals that share a product share its amounts. */
+  function changeSponsor(index: number, typed: string) {
+    const product = draft![index]!.product ?? "";
+    const { words, amounts } = splitButton(typed);
+    const empty = !typed.trim();
+    const parsed = parseAmounts(amounts);
+    sevas.setAmounts(product, empty ? null : amounts);
+    list.change(
+      draft!.map((f, i) => {
+        if (i === index) return { ...f, button: empty ? "" : buttonText(words, parsed) };
+        const shares = f.product === product && f.button && !empty && !amountsProblem(parsed);
+        return shares ? { ...f, button: buttonText(splitButton(f.button).words, parsed) } : f;
+      }),
+    );
+  }
+
+  function changeProduct(index: number, product: string) {
+    const button = draft![index]!.button;
+    const amounts = sevas.amounts(product);
+    list.edit(index, { product, ...(button && amounts !== null ? { button: buttonText(splitButton(button).words, parseAmounts(amounts)) } : {}) });
+  }
+
+  async function submit() {
+    const festivalsChanged = list.dirty;
+    if ((await sevas.save()) && festivalsChanged) await list.submit();
+  }
 
   return (
     <div className="max-w-3xl space-y-4">
@@ -61,6 +92,8 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
       </section>
 
       {draft.map((festival, index) => {
+        const product = festival.product ?? "";
+        const amounts = product ? sevas.amounts(product) : null;
         const past = Boolean(festival.date) && daysTo(lastDay(festival)) < 0;
         return (
           <section key={index} className={`space-y-3 rounded-xl border border-line bg-surface p-5 ${past ? "opacity-60" : ""}`}>
@@ -114,16 +147,23 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
                 onChange={(e) => list.edit(index, { sponsors: e.target.value.split("\n").slice(0, 30) })}
               />
             </label>
+            {amounts !== null ? (
+              <FestivalAmountsField key={product} button={festival.button} amounts={amounts} onChange={(typed) => changeSponsor(index, typed)} />
+            ) : (
+              <label className={labelClass}>
+                Button text (leave empty for no button)
+                <input className={inputClass} maxLength={40} value={festival.button} placeholder="Sponsor" onChange={(e) => list.edit(index, { button: e.target.value })} />
+                {!product && /\d/.test(festival.button) ? (
+                  <span className="font-normal text-ink-body">To let devotees pay this, choose a sponsorship just below.</span>
+                ) : null}
+              </label>
+            )}
             <label className={labelClass}>
-              Button text (leave empty for no button)
-              <input className={inputClass} maxLength={40} value={festival.button} placeholder="Sponsor ₹5,001" onChange={(e) => list.edit(index, { button: e.target.value })} />
-            </label>
-            <label className={labelClass}>
-              What the Sponsor button adds to the cart (its price is charged; add more in Shop → Products, category Festival sevas)
-              <select className={inputClass} value={festival.product ?? ""} onChange={(e) => list.edit(index, { product: e.target.value })}>
+              What the Sponsor button adds to the cart (add more in Shop → Products, category Festival sevas)
+              <select className={inputClass} value={festival.product ?? ""} onChange={(e) => changeProduct(index, e.target.value)}>
                 <option value="">Nothing: the button just opens the Festival sevas list</option>
-                {festival.product && !sevas.includes(festival.product) ? <option value={festival.product}>{festival.product} (not found)</option> : null}
-                {sevas.map((name) => (
+                {festival.product && !sevas.names.includes(festival.product) ? <option value={festival.product}>{festival.product} (not found)</option> : null}
+                {sevas.names.map((name) => (
                   <option key={name} value={name}>
                     {name}
                   </option>
@@ -133,6 +173,12 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
                 To let devotees sponsor it every year (pay all now or each year), open this product in Shop → Products → Settings and turn on “Allow monthly / yearly booking”.
               </span>
             </label>
+            {sevas.known(product) && amounts === null ? (
+              <p className="text-xs text-ink-muted">This product has its own options. Change its prices in Shop → Products.</p>
+            ) : null}
+            {sevas.soldOut(product) && !sevas.dirty ? (
+              <p className="text-xs text-ed-danger">This sponsorship is out of stock, so devotees can’t choose it. Add stock in Shop → Inventory.</p>
+            ) : null}
           </section>
         );
       })}
@@ -147,13 +193,15 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
       </Button>
 
       {list.error && <FormAlert status="danger">{list.error}</FormAlert>}
-      {list.done && !list.dirty && <FormAlert status="success">Saved. The Festivals page and the Home countdown show the new list.</FormAlert>}
+      {sevas.error && <FormAlert status="danger">{sevas.error}</FormAlert>}
+      {(list.done || sevas.done) && !dirty && !list.error && !sevas.error && <FormAlert status="success">Saved. The Festivals page and the Home countdown show the new list.</FormAlert>}
       {missing && <p className="text-sm text-ed-danger">Every festival needs a date and a name.</p>}
+      {sevas.invalid && <p className="text-sm text-ed-danger">Check the sponsorship amounts marked in red.</p>}
       <div className="flex gap-2">
-        <Button onPress={list.submit} isDisabled={!list.dirty || missing || list.saving} isPending={list.saving}>
+        <Button onPress={() => void submit()} isDisabled={!dirty || missing || sevas.invalid || saving} isPending={saving}>
           Save festivals
         </Button>
-        <Button variant="ghost" isDisabled={!list.dirty || list.saving} onPress={list.discard}>
+        <Button variant="ghost" isDisabled={!dirty || saving} onPress={() => (list.discard(), sevas.discard())}>
           Discard changes
         </Button>
       </div>

@@ -116,7 +116,10 @@ ${SHOP_PAY_PENDING_SCRIPT}
       // lang: a translated page gets the products in its language (Languages → Translate shop products).
       var q="?group="+encodeURIComponent(group||"")+"&categories="+encodeURIComponent(categories||"")+"&limit="+encodeURIComponent(limit||60)+"&order=added"+pageLang();
       cache[key]=fetch(apiBase()+"/products"+q,{credentials:"include"}).then(function(r){ return r.ok?r.json():{products:[]}; })
-        .then(function(json){ return json.products||[]; }).catch(function(){ return []; });
+        .then(function(json){
+          // "Every product" leaves out a temple's donations: they are given on the Donate page, not booked like a pooja.
+          return (json.products||[]).filter(function(p){ return group!=="*"||String(p.categoryGroup||"").trim().toLowerCase()!=="donations"; });
+        }).catch(function(){ return []; });
     }
     return cache[key];
   }

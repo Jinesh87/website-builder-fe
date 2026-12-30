@@ -92,6 +92,7 @@ export default function PosSaleCompleteDialog({ websiteId, order, autoPrint = fa
     <CommonModal
       isOpen
       isDismissable={false}
+      onClose={onNewSale}
       title={`Sale #${order.number} complete`}
       subtitle={`${formatInr(order.totalPaise)}${method ? ` paid by ${POS_METHOD_LABEL[method]}` : ""}`}
       icon={<CircleCheck className="size-5" />}
