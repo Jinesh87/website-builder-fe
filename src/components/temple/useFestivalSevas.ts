@@ -1,24 +1,91 @@
 import { useEffect, useState } from "react";
-import { shopApi } from "../../api/shop.ts";
+import { errorMessage } from "../../api/http.ts";
+import { shopApi, type ShopProduct } from "../../api/shop.ts";
+import { amountsOf, amountsProblem, parseAmounts, withAmounts } from "./festival-amounts.ts";
 
-/** Names of the "Festival sevas" products, for a festival's Sponsor product. Empty while loading or if none. */
-export function useFestivalSevas(websiteId: string): string[] {
-  const [names, setNames] = useState<string[]>([]);
+async function loadSevas(websiteId: string): Promise<ShopProduct[]> {
+  const categories = await shopApi.categories(websiteId);
+  const category = categories.find((c) => c.name.toLowerCase() === "festival sevas");
+  return category ? (await shopApi.products(websiteId, { categoryId: category.id, page: 1, pageSize: 50 })).products : [];
+}
+
+/**
+ * The "Festival sevas" products a festival's Sponsor button can add, and their amounts, edited here and saved to
+ * the products. Two festivals on one product share its amounts. `linked` = the products the festivals use now:
+ * edits to a product no festival uses any more are not saved.
+ */
+export function useFestivalSevas(websiteId: string, linked: string[]) {
+  const [products, setProducts] = useState<ShopProduct[]>([]);
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
   useEffect(() => {
     let live = true;
-    shopApi
-      .categories(websiteId)
-      .then((categories) => {
-        const category = categories.find((c) => c.name.toLowerCase() === "festival sevas");
-        return category ? shopApi.products(websiteId, { categoryId: category.id, page: 1, pageSize: 50 }) : null;
-      })
-      .then((page) => {
-        if (live && page) setNames(page.products.map((p) => p.name));
-      })
+    loadSevas(websiteId)
+      .then((list) => live && setProducts(list))
       .catch(() => undefined);
     return () => {
       live = false;
     };
   }, [websiteId]);
-  return names;
+
+  const find = (name: string) => products.find((p) => p.name === name);
+  const savedAmounts = (name: string) => {
+    const product = find(name);
+    return product ? amountsOf(product) : null;
+  };
+  const changed = Object.keys(edits).filter(
+    (name) => linked.includes(name) && JSON.stringify(parseAmounts(edits[name]!)) !== JSON.stringify(savedAmounts(name)),
+  );
+
+  /** Saves the changed amounts; false when that failed (the reason is in `error`). */
+  async function save(): Promise<boolean> {
+    if (changed.length === 0) return true;
+    setSaving(true);
+    setError(null);
+    try {
+      // Read again first, so a change made meanwhile in Shop → Products is not undone.
+      const fresh = await loadSevas(websiteId);
+      for (const name of changed) {
+        const product = fresh.find((p) => p.name === name);
+        if (!product) throw new Error(`“${name}” is no longer in Shop → Products. Refresh this page.`);
+        if (!amountsOf(product)) throw new Error(`“${name}” now has its own options. Change its prices in Shop → Products.`);
+        await shopApi.updateProduct(websiteId, product.id, withAmounts(product, parseAmounts(edits[name]!)));
+      }
+      setProducts(await loadSevas(websiteId));
+      setEdits({});
+      setDone(true);
+      return true;
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : errorMessage(err));
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return {
+    names: products.map((p) => p.name),
+    /** The amounts as typed ("101, 2001"). Null: not a product whose amounts can be edited here. */
+    amounts: (name: string) => {
+      const saved = savedAmounts(name);
+      return saved && (edits[name] ?? saved.join(", "));
+    },
+    known: (name: string) => Boolean(find(name)),
+    soldOut: (name: string) => Boolean(find(name)?.variants.every((v) => v.quantity <= 0)),
+    /** Null forgets the edit: the product keeps its saved amounts. */
+    setAmounts: (name: string, text: string | null) => {
+      setDone(false);
+      setEdits(({ [name]: _old, ...rest }) => (text === null ? rest : { ...rest, [name]: text }));
+    },
+    dirty: changed.length > 0,
+    invalid: changed.some((name) => amountsProblem(parseAmounts(edits[name]!)) !== null),
+    saving,
+    error,
+    done,
+    save,
+    discard: () => setEdits({}),
+  };
 }

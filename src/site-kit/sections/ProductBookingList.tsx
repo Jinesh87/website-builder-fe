@@ -64,7 +64,8 @@ export default function ProductBookingList({
   const group = (data.categoryGroup ?? "").trim() || "*";
   const name = `book-${section.id}`;
   const rows: Row[] = live
-    ? rowsOf(products)
+    ? // Donations are given on the Donate page; the shop script leaves them out of "every product" the same way.
+      rowsOf(products.filter((product) => group !== "*" || (product.categoryGroup ?? "").trim().toLowerCase() !== "donations"))
     : SAMPLES.map((sample, index) => ({ ...sample, key: `sample-${index}`, image: null }));
   const categories = [...new Set(rows.map((row) => row.categoryName).filter(Boolean))];
 

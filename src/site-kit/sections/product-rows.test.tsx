@@ -63,6 +63,16 @@ describe("product list row designs", () => {
     expect(html).toContain("Add to cart");
   });
 
+  it("booking list of every product leaves out donations; the Donations group itself still lists them", () => {
+    const list = [product("a", "Ganapathi Homam", false), { ...product("d", "Temple renovation", false, "Donations"), categoryGroup: "Donations" }];
+    expect(render("shop-product-list-booking", list)).toContain("Ganapathi Homam");
+    expect(render("shop-product-list-booking", list)).not.toMatch(/Temple renovation|Donations/);
+    const section = SECTION_PRESETS.find((preset) => preset.key === "shop-product-list-booking")!.create() as SectionOf<"products">;
+    section.data.categoryGroup = "Donations";
+    const catalog = { live: true, websiteId: "w1", products: list, list: { search: "", category: "All", sort: "featured", page: 1, pageSize: 24, total: 2, categories: ["Daily", "Donations"] } } as never;
+    expect(renderToStaticMarkup(<ShopCatalogProvider value={catalog}><ProductsSection section={section} /></ShopCatalogProvider>)).toContain("Temple renovation");
+  });
+
   it("chips of a group-limited list are that group's categories", () => {
     const info = [
       { name: "Daily", group: "Poojas & Seva" },

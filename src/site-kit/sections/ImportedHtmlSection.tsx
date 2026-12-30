@@ -1,5 +1,6 @@
 import type { ImportedHtmlData, LinkRef, SectionOf, SectionSettings } from "../types.ts";
 import { importedStyleCss } from "../imported-html-style.ts";
+import { easeJustifiedCss, easeJustifiedText } from "../imported-justify.ts";
 import { useEffect, useRef } from "react";
 import { attachEditorSliders } from "../slider-editor.ts";
 
@@ -284,7 +285,7 @@ export function applyImportedLinkIcon(html: string, index: number, iconMarkup: s
  */
 export function ImportedHtmlBlock({ data, sectionId, settings }: { data: ImportedHtmlData; sectionId?: string; settings?: SectionSettings }) {
   const scope = data.scope && SCOPE_PATTERN.test(data.scope) ? data.scope : "";
-  const css = scope ? data.css || "" : "";
+  const css = scope ? easeJustifiedCss(data.css || "", data.html || "") : "";
   const overrides = importedStyleCss(sectionId, settings);
   // Editor canvas only: sliders show one slide at a time with arrows (the live page uses the page script).
   const rootRef = useRef<HTMLDivElement>(null);
@@ -303,7 +304,7 @@ export function ImportedHtmlBlock({ data, sectionId, settings }: { data: Importe
     <div ref={rootRef} className={className} id={settings?.anchor || undefined} data-section-id={sectionId} data-wb-imported-html="">
       {css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null}
       {overrides ? <style dangerouslySetInnerHTML={{ __html: overrides }} /> : null}
-      <div className="wb-imported-html-root" dangerouslySetInnerHTML={{ __html: withFormSection(data.html, sectionId) }} />
+      <div className="wb-imported-html-root" dangerouslySetInnerHTML={{ __html: easeJustifiedText(withFormSection(data.html, sectionId)) }} />
     </div>
   );
 }
