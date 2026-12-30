@@ -250,6 +250,7 @@ export function accountsApi(websiteId: string) {
   const invoice = (data: { invoice: InvoiceDetail }) => data.invoice;
   const purchase = (data: { purchase: PurchaseDetail }) => data.purchase;
   return {
+    websiteId,
     ...accountsBooksApi(base),
     settings: () => request<{ settings: AccountsSettings }>(`${base}/settings`).then((data) => data.settings),
     saveSettings: (

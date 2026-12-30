@@ -14,6 +14,7 @@ import TermsBlock from "../documents/TermsBlock.tsx";
 import BillPaymentFields, { useBillPayment } from "../payments/BillPaymentFields.tsx";
 import { useList } from "../use-list.ts";
 import { useOpenRecord } from "../use-record-view.ts";
+import StartProjectLink from "../../projects/StartProjectLink.tsx";
 import QuotationActions from "./QuotationActions.tsx";
 import QuotationForm from "./QuotationForm.tsx";
 import QuotationStatusBadge from "./QuotationStatusBadge.tsx";
@@ -141,6 +142,12 @@ export default function QuotationView({
         </div>
         <DocumentTable {...quotation} />
         {quotation.terms && <TermsBlock terms={quotation.terms} />}
+        <StartProjectLink
+          websiteId={api.websiteId}
+          from={{ kind: "quotation", id: quotation.id }}
+          confirmed={quotation.status === "accepted" || quotation.status === "invoiced"}
+          text="The customer said yes. Run the work as a project, stage by stage."
+        />
         <QuotationActions
           quotation={quotation}
           busy={busy}

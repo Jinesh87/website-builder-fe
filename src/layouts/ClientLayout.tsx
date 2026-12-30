@@ -1,4 +1,4 @@
-import { BarChart3, BedDouble, Blocks, BookOpenText, Bot, CalendarClock, Coins, Globe, GraduationCap, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, PartyPopper, QrCode, ScanLine, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, BedDouble, Blocks, BookOpenText, Bot, CalendarClock, Coins, FolderKanban, Globe, GraduationCap, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, PartyPopper, QrCode, ScanLine, ShoppingBag, UserCog } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import { accountsSections } from "../components/accounts/accounts-sections.ts";
 import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
@@ -56,6 +56,12 @@ const SUPPORT_LINKS: ShellNavChild[] = [
   { label: "Team", to: "/team" },
 ];
 
+/** Shown while Projects is installed. */
+const PROJECT_LINKS: ShellNavChild[] = [
+  { label: "Projects", to: "/projects?section=projects", isDefault: true },
+  { label: "Workflow templates", to: "/projects?section=workflows" },
+];
+
 type NavFlags = { schoolOn: boolean; shopOn: boolean; posOn: boolean; appointmentsOn: boolean; supportOn: boolean; chatbotOn: boolean; newsletterOn: boolean; accountsOn: boolean; activeModules: string[] };
 
 function clientNav({ schoolOn, shopOn, posOn, appointmentsOn, supportOn, chatbotOn, newsletterOn, accountsOn, activeModules }: NavFlags, newEnquiries: number, unreadTickets: number): ShellNavItem[] {
@@ -71,6 +77,7 @@ function clientNav({ schoolOn, shopOn, posOn, appointmentsOn, supportOn, chatbot
     // Modules show while they are installed on the Apps page.
     ...(shopOn ? [{ ...shop, to: "/shop", children: shopLinks, collapsible: true }] : []),
     ...(accountsOn ? [{ label: "Accounts", icon: BookOpenText, to: "/accounts", children: accountsLinks(activeModules), collapsible: true }] : []),
+    ...(activeModules.includes("projects") ? [{ label: "Projects", icon: FolderKanban, to: "/projects", children: PROJECT_LINKS, collapsible: true }] : []),
     ...(appointmentsOn
       ? [{ label: "Appointments", icon: CalendarClock, to: "/appointments", activePrefixes: ["/appointments"], children: APPOINTMENT_LINKS, collapsible: true }]
       : []),
