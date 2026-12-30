@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { SHOP_DESIGN_HOOKS_SCRIPT } from "../site-kit/shop-design-hooks.ts";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SitePage, SiteRenderModeProvider, SITE_CSS, type SiteData } from "../site-kit/index.ts";
 import { EXPORT_BASE_CSS, STATIC_STATE_CSS } from "../features/site-export/export-css.ts";
@@ -40,7 +41,8 @@ export const ASSETS = {
   js: runtimeJs,
   /** Website chatbot widget, served as /_wb/chat.js only on sites that have the chatbot on. */
   chat: chatWidgetJs,
-  version: createHash("sha256").update(CSS).update(runtimeJs).update(chatWidgetJs).digest("hex").slice(0, 12),
+  // The shop script sits inside the pages themselves, so a change to it must renew saved pages too.
+  version: createHash("sha256").update(CSS).update(runtimeJs).update(chatWidgetJs).update(SHOP_DESIGN_HOOKS_SCRIPT).digest("hex").slice(0, 12),
 };
 
 /** React emits image preload hints ahead of the markup; they belong in <head>. */
