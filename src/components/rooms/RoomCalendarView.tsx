@@ -179,7 +179,7 @@ export default function RoomCalendarView({ api, rooms }: { api: RoomsApi; rooms:
               <li key={block.id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
                 <span>
                   <span className="font-medium">
-                    {block.rooms} × {block.roomName}
+                    {block.numbers.length ? `Room ${block.numbers.join(", ")}` : `${block.rooms} ×`} · {block.roomName}
                   </span>{" "}
                   · {short(block.from)}
                   {block.to !== block.from && ` → ${short(block.to)}`}

@@ -25,22 +25,21 @@ export default function RoomBlockDialog({
   const [roomTypeId, setRoomTypeId] = useState(initial.roomTypeId ?? rooms[0]?.id ?? "");
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.from);
-  const [count, setCount] = useState("1");
+  const [picked, setPicked] = useState<string[]>([]);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const type = rooms.find((room) => room.id === roomTypeId);
 
   async function save() {
-    const rooms = Number(count);
     if (!type) return setError("Choose the room type.");
     if (!from || !to) return setError("Choose the first and last night.");
     if (to < from) return setError("The last night can't be before the first.");
-    if (!/^\d+$/.test(count.trim()) || rooms < 1 || rooms > type.roomCount) return setError(`Enter 1 to ${type.roomCount} rooms.`);
+    if (!picked.length) return setError("Choose the rooms to block.");
     setBusy(true);
     setError(null);
     try {
-      onSaved(await api.block({ roomTypeId, from, to, rooms, reason: reason.trim() || null }));
+      onSaved(await api.block({ roomTypeId, from, to, roomIds: picked, reason: reason.trim() || null }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -59,7 +58,13 @@ export default function RoomBlockDialog({
     >
       <div className="space-y-3">
         {error && <FormAlert status="danger">{error}</FormAlert>}
-        <SelectInput label="Room type" value={roomTypeId} onChange={setRoomTypeId} options={rooms.map((room) => ({ value: room.id, label: `${room.name} (${room.roomCount} rooms)` }))} />
+        <SelectInput
+          label="Room type"
+          value={roomTypeId}
+          onChange={(value) => {
+            setRoomTypeId(value);
+            setPicked([]);
+          }} options={rooms.map((room) => ({ value: room.id, label: `${room.name} (${room.roomCount} rooms)` }))} />
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium text-ink">
             First night
@@ -70,7 +75,25 @@ export default function RoomBlockDialog({
             <input type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} className={inputClass} />
           </label>
         </div>
-        <TextInput name="rooms" label="How many rooms" value={count} onChange={setCount} description={type ? `Up to ${type.roomCount}` : undefined} />
+        <div>
+          <p className="text-sm font-medium text-ink">Rooms</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {type?.rooms.map((room) => {
+              const on = picked.includes(room.id);
+              return (
+                <button
+                  key={room.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setPicked(on ? picked.filter((id) => id !== room.id) : [...picked, room.id])}
+                  className={`min-w-14 rounded-lg border px-3 py-1.5 text-sm font-medium transition ${on ? "border-primary bg-primary text-white" : "border-line bg-surface text-ink hover:border-primary"}`}
+                >
+                  {room.number}
+                </button>
+              );
+            })}
+          </div>
+        </div>
         <TextInput name="reason" label="Reason" placeholder="e.g. Painting, AC repair" value={reason} onChange={setReason} />
         <p className="text-xs text-ink-muted">Rooms guests have already booked stay booked: you can only block rooms that are free on every one of these nights.</p>
       </div>

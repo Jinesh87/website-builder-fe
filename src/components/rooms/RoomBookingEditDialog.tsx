@@ -4,7 +4,8 @@ import { errorMessage } from "../../api/http.ts";
 import { rupees, type DeskGuest, type LineInput, type RoomBooking, type RoomsApi, type StayInput } from "../../api/rooms.ts";
 import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
-import { GuestFields, priceOf, RoomLinesPicker, StayFields } from "./RoomDeskParts.tsx";
+import { GuestFields, RoomLinesPicker, StayFields } from "./RoomDeskParts.tsx";
+import { PriceChoiceFields, QuoteSummary, useDeskQuote } from "./RoomDeskPricing.tsx";
 import { useDeskAvailability } from "./useDeskAvailability.ts";
 
 /** Change a booking: guest details always, dates and rooms before the guest checks out (priced again). */
@@ -22,10 +23,14 @@ export default function RoomBookingEditDialog({ api, booking, onSaved, onClose }
   const initialLines = useMemo(() => booking.lines.map((line) => ({ roomTypeId: line.roomTypeId, occupancy: line.occupancy, rooms: line.rooms })), [booking.lines]);
   const [lines, setLines] = useState<LineInput[]>(initialLines);
   const [notify, setNotify] = useState(false);
+  // Extras and the offer code stay as booked unless changed here.
+  const [extraIds, setExtraIds] = useState<string[]>(() => booking.extras.map((extra) => extra.extraId).filter((id): id is string => Boolean(id)));
+  const [code, setCode] = useState(booking.promotionCode ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { availability, error: availabilityError, loading } = useDeskAvailability(api, stay, booking.id, changeStay);
-  const price = priceOf(availability, lines);
+  const { quote, error: quoteError } = useDeskQuote(api, stay, lines, extraIds, code, booking.id, changeStay);
+  const price = { totalPaise: quote?.totalPaise ?? booking.totalPaise };
   const keeps = booking.netPaidPaise;
 
   async function save() {
@@ -39,7 +44,7 @@ export default function RoomBookingEditDialog({ api, booking, onSaved, onClose }
       onSaved(
         await api.editBooking(booking.id, {
           guest: { ...guest, email: guest.email?.trim() || null },
-          ...(changeStay ? { stay: { ...stay, lines } } : {}),
+          ...(changeStay ? { stay: { ...stay, lines, extraIds, code: code.trim() || null } } : {}),
           notifyGuest: notify,
         }),
       );
@@ -84,6 +89,8 @@ export default function RoomBookingEditDialog({ api, booking, onSaved, onClose }
             ) : (
               <>
                 <RoomLinesPicker availability={availability} lines={lines} onChange={setLines} />
+                <PriceChoiceFields extras={availability.extras} extraIds={extraIds} onExtras={setExtraIds} code={code} onCode={setCode} codeMessage={code.trim() ? (quote?.codeMessage ?? null) : null} />
+                <QuoteSummary quote={quote} error={quoteError} />
                 <div className="space-y-1 rounded-lg bg-surface-muted px-3 py-2 text-sm">
                   <div className="flex justify-between">
                     <span>Now {rupees(booking.totalPaise)}</span>
@@ -94,7 +101,7 @@ export default function RoomBookingEditDialog({ api, booking, onSaved, onClose }
                   ) : price.totalPaise < keeps ? (
                     <p className="text-xs text-sky-700">The guest will have paid {rupees(keeps - price.totalPaise)} extra. You can refund it from the booking.</p>
                   ) : null}
-                  <p className="text-xs text-ink-muted">Priced at today's room rates.</p>
+                  <p className="text-xs text-ink-muted">Priced at today's room rates, date prices and offers.</p>
                 </div>
               </>
             )}

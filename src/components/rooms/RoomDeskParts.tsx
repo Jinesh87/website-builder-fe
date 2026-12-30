@@ -8,19 +8,6 @@ const OCCUPANCIES: { id: Occupancy; label: string }[] = [
   { id: "DOUBLE", label: "Double" },
 ];
 
-/** Room charges, tax and total for the picked lines, the same way the server prices them. */
-export function priceOf(availability: DeskAvailability | null, lines: LineInput[]) {
-  if (!availability) return { roomsPaise: 0, taxPaise: 0, totalPaise: 0 };
-  let roomsPaise = 0;
-  for (const line of lines) {
-    const room = availability.rooms.find((item) => item.id === line.roomTypeId);
-    if (!room) continue;
-    roomsPaise += (line.occupancy === "DOUBLE" ? room.doublePaise : room.singlePaise) * line.rooms * availability.nights;
-  }
-  const taxPaise = Math.round((roomsPaise * availability.taxBps) / 10_000);
-  return { roomsPaise, taxPaise, totalPaise: roomsPaise + taxPaise };
-}
-
 /** The advance on a total: rounded up to the rupee, like the server. */
 export const advanceOf = (totalPaise: number, advanceBps: number) => Math.min(totalPaise, Math.max(100, Math.ceil((totalPaise * advanceBps) / 10_000 / 100) * 100));
 

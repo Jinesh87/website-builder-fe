@@ -1,3 +1,4 @@
+import { downloadBlob } from "../../utils/download.ts";
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { errorMessage } from "../../api/http.ts";
@@ -6,7 +7,9 @@ import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
+import RoomBookingCharges from "./RoomBookingCharges.tsx";
 import RoomBookingEditDialog from "./RoomBookingEditDialog.tsx";
+import RoomNumbersDialog from "./RoomNumbersDialog.tsx";
 import RoomBookingPayments from "./RoomBookingPayments.tsx";
 
 const day = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -37,6 +40,8 @@ export default function RoomBookingDialog({
 }) {
   const [cancelling, setCancelling] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [pickingRooms, setPickingRooms] = useState(false);
+  const getsRooms = booking.status === "CONFIRMED" || booking.status === "CHECKED_IN";
   const [reason, setReason] = useState("");
   const [notifyGuest, setNotifyGuest] = useState(true);
   const [refundChoice, setRefundChoice] = useState<RefundChoice>(booking.netPaidPaise > 0 ? "FULL" : "NONE");
@@ -54,6 +59,18 @@ export default function RoomBookingDialog({
     try {
       onChanged(await action());
       if (done) setNotice(done);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function downloadReceipt() {
+    setBusy("receipt");
+    setError(null);
+    try {
+      downloadBlob(await api.receipt(booking.id), `Receipt-${booking.reference}.pdf`);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -91,7 +108,7 @@ export default function RoomBookingDialog({
   return (
     <>
       <CommonModal
-        isOpen={!editing}
+        isOpen={!editing && !pickingRooms}
         onClose={onClose}
         size="lg"
         title={`Booking ${booking.reference}`}
@@ -160,6 +177,11 @@ export default function RoomBookingDialog({
                     Edit
                   </Button>
                 )}
+                {booking.receiptLink && (
+                  <Button size="sm" variant="secondary" onPress={downloadReceipt} isPending={busy === "receipt"} isDisabled={busy !== null}>
+                    Download receipt
+                  </Button>
+                )}
               </div>
               {booking.status === "CHECKED_IN" && booking.balancePaise > 0 && (
                 <FormAlert status="warning">{rupees(booking.balancePaise)} is still due. Take it before the guest leaves.</FormAlert>
@@ -169,6 +191,39 @@ export default function RoomBookingDialog({
                   {day(booking.checkIn)} → {day(booking.checkOut)} ({booking.nights} {booking.nights === 1 ? "night" : "nights"})
                   {booking.originalCheckOut && <span className="block text-xs text-ink-muted">Left early: booked until {day(booking.originalCheckOut)}</span>}
                 </Row>
+                {(booking.assignedRooms.length > 0 || getsRooms) && (
+                  <Row label="Room numbers">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      {booking.assignedRooms.map((room) => (
+                        <span key={`${room.roomId ?? room.number}`} className="rounded-md bg-primary/10 px-2 py-0.5 font-semibold text-primary">
+                          {room.number}
+                        </span>
+                      ))}
+                      {booking.roomsToAssign > 0 && (
+                        <span className="text-xs text-warning">
+                          {booking.roomsToAssign} {booking.roomsToAssign === 1 ? "room has" : "rooms have"} no number yet
+                        </span>
+                      )}
+                      {getsRooms && (
+                        <>
+                          <button type="button" className="text-xs font-medium text-primary underline" onClick={() => setPickingRooms(true)}>
+                            Change rooms
+                          </button>
+                          {booking.roomsToAssign > 0 && (
+                            <button
+                              type="button"
+                              className="text-xs font-medium text-primary underline"
+                              disabled={busy !== null}
+                              onClick={() => run("auto", () => api.autoRooms(booking.id), "Rooms given.")}
+                            >
+                              Give free rooms
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </span>
+                  </Row>
+                )}
                 <Row label="Guests">
                   {booking.adults} {booking.adults === 1 ? "adult" : "adults"}
                   {booking.children > 0 && `, ${booking.children} ${booking.children === 1 ? "child" : "children"}`}
@@ -183,24 +238,7 @@ export default function RoomBookingDialog({
                 {booking.guestAddress && <Row label="Address">{booking.guestAddress}</Row>}
                 {booking.requests && <Row label="Requests">{booking.requests}</Row>}
               </dl>
-              <div className="rounded-lg border border-line">
-                {booking.lines.map((line) => (
-                  <div key={`${line.roomTypeId}-${line.occupancy}`} className="flex justify-between gap-3 border-b border-line px-3 py-2 text-sm last:border-0">
-                    <span>
-                      {line.rooms} × {line.roomName} ({line.occupancy === "SINGLE" ? "single" : "double"}) · {rupees(line.ratePaise)} / night
-                    </span>
-                    <span className="font-medium">{rupees(line.amountPaise)}</span>
-                  </div>
-                ))}
-                <div className="flex justify-between px-3 py-1.5 text-sm text-ink-muted">
-                  <span>Tax {booking.taxBps / 100}%</span>
-                  <span>{rupees(booking.taxPaise)}</span>
-                </div>
-                <div className="flex justify-between border-t border-line px-3 py-2 text-sm font-semibold">
-                  <span>Total</span>
-                  <span>{rupees(booking.totalPaise)}</span>
-                </div>
-              </div>
+              <RoomBookingCharges booking={booking} />
               <RoomBookingPayments api={api} booking={booking} onChanged={onChanged} />
               <dl className="divide-y divide-line">
                 <Row label="Booked">{when(booking.createdAt)}</Row>
@@ -218,6 +256,18 @@ export default function RoomBookingDialog({
           )}
         </div>
       </CommonModal>
+      {pickingRooms && (
+        <RoomNumbersDialog
+          api={api}
+          booking={booking}
+          onClose={() => setPickingRooms(false)}
+          onSaved={(saved) => {
+            onChanged(saved);
+            setPickingRooms(false);
+            setNotice("Rooms saved.");
+          }}
+        />
+      )}
       {editing && (
         <RoomBookingEditDialog
           api={api}

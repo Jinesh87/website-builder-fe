@@ -70,6 +70,14 @@ export const ROOMS_CSS = `
 .wb-rooms-plan-opt:has(input:checked) { border-color: var(--wb-primary); background: color-mix(in srgb, var(--wb-primary) 7%, transparent); }
 .wb-rooms .wb-rooms-plan-opt input { width: auto; min-height: 0; margin: 4px 0 0; accent-color: var(--wb-primary); }
 .wb-rooms-plan-opt small { display: block; opacity: .75; font-size: 13px; }
+.wb-rooms-extras { margin: 0 0 14px; display: grid; gap: 8px; }
+.wb-rooms-extras[hidden] { display: none; }
+.wb-rooms-code { display: flex; gap: 8px; }
+.wb-rooms .wb-rooms-code input { flex: 1; min-width: 0; text-transform: uppercase; }
+.wb-rooms-code-msg { margin: 0; font-size: 14px; color: #b45309; }
+.wb-rooms-code-msg.is-ok { color: #047857; }
+.wb-rooms-code-msg[hidden] { display: none; }
+.wb-rooms-sum li.is-offer { color: #047857; }
 a.wb-rooms-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .wb-rooms-sum li span:first-child { color: var(--wb-muted); }
 .wb-rooms-sum .is-total { padding-top: 10px; border-top: 1px solid var(--wb-rooms-line); font-weight: 700; font-size: 1.1rem; }

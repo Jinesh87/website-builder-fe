@@ -6,7 +6,8 @@ import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
-import { advanceOf, GuestFields, priceOf, RoomLinesPicker, StayFields } from "./RoomDeskParts.tsx";
+import { advanceOf, GuestFields, RoomLinesPicker, StayFields } from "./RoomDeskParts.tsx";
+import { PriceChoiceFields, QuoteSummary, useDeskQuote } from "./RoomDeskPricing.tsx";
 import { useDeskAvailability } from "./useDeskAvailability.ts";
 
 type Mode = DeskPayment["mode"];
@@ -42,10 +43,13 @@ export default function RoomDeskBookingDialog({ api, onCreated, onClose }: { api
   const [method, setMethod] = useState<HotelPaymentMethod>("CASH");
   const [plan, setPlan] = useState<PayPlan>("FULL");
   const [notify, setNotify] = useState(true);
+  const [extraIds, setExtraIds] = useState<string[]>([]);
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { availability, error: availabilityError, loading } = useDeskAvailability(api, stay);
-  const price = priceOf(availability, lines);
+  const { quote, error: quoteError } = useDeskQuote(api, stay, lines, extraIds, code);
+  const price = { totalPaise: quote?.totalPaise ?? 0 };
   const advance = availability ? advanceOf(price.totalPaise, availability.advanceBps) : 0;
 
   function changeStay(next: StayInput) {
@@ -56,6 +60,7 @@ export default function RoomDeskBookingDialog({ api, onCreated, onClose }: { api
   async function save() {
     setError(null);
     if (!availability || lines.length === 0) return setError("Choose at least one room.");
+    if (!quote) return setError("Wait a moment for the price.");
     if (guest.name.trim().length < 2) return setError("Enter the guest's name.");
     if (!/^\+?[0-9][0-9 -]{6,18}$/.test(guest.phone.trim())) return setError("Enter a valid mobile number.");
     let payment: DeskPayment;
@@ -72,7 +77,7 @@ export default function RoomDeskBookingDialog({ api, onCreated, onClose }: { api
     }
     setBusy(true);
     try {
-      onCreated(await api.createBooking({ ...stay, lines, guest: { ...guest, email: guest.email?.trim() || null }, payment, notifyGuest: notify }));
+      onCreated(await api.createBooking({ ...stay, lines, extraIds, code: code.trim() || null, guest: { ...guest, email: guest.email?.trim() || null }, payment, notifyGuest: notify }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -99,14 +104,11 @@ export default function RoomDeskBookingDialog({ api, onCreated, onClose }: { api
         ) : (
           <>
             <RoomLinesPicker availability={availability} lines={lines} onChange={setLines} />
-            {price.totalPaise > 0 && (
-              <div className="flex justify-between rounded-lg bg-surface-muted px-3 py-2 text-sm">
-                <span>
-                  {availability.nights} {availability.nights === 1 ? "night" : "nights"} · rooms {rupees(price.roomsPaise)}
-                  {price.taxPaise > 0 && ` + tax ${rupees(price.taxPaise)}`}
-                </span>
-                <span className="font-semibold">{rupees(price.totalPaise)}</span>
-              </div>
+            {lines.length > 0 && (
+              <>
+                <PriceChoiceFields extras={availability.extras} extraIds={extraIds} onExtras={setExtraIds} code={code} onCode={setCode} codeMessage={code.trim() ? (quote?.codeMessage ?? null) : null} />
+                <QuoteSummary quote={quote} error={quoteError} />
+              </>
             )}
           </>
         )}

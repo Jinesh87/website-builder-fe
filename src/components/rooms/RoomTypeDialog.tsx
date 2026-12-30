@@ -4,6 +4,7 @@ import { ImagePlus, X } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
 import type { RoomType, RoomTypeInput } from "../../api/rooms.ts";
 import MediaPickerDialog from "../media/MediaPickerDialog.tsx";
+import RoomNumbersField, { type RoomNumberItem } from "./RoomNumbersField.tsx";
 import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
@@ -17,7 +18,7 @@ const toPaise = (value: string) => Math.round(Number(value) * 100);
 const wholeNumber = (value: string) => /^\d+$/.test(value.trim());
 const price = (value: string) => /^\d+(\.\d{1,2})?$/.test(value.trim());
 
-type Form = { name: string; kind: "AC" | "NON_AC"; description: string; facilities: string[]; images: string[]; roomCount: string; single: string; double: string; maxChildren: string; active: boolean };
+type Form = { name: string; kind: "AC" | "NON_AC"; description: string; facilities: string[]; images: string[]; rooms: RoomNumberItem[]; single: string; double: string; maxChildren: string; active: boolean };
 
 /** Add or change one room type: name, AC or not, rooms, prices, photos and facilities. */
 export default function RoomTypeDialog({
@@ -39,7 +40,7 @@ export default function RoomTypeDialog({
     description: room?.description ?? "",
     facilities: room?.facilities ?? [],
     images: room?.images ?? [],
-    roomCount: room ? String(room.roomCount) : "",
+    rooms: room?.rooms.map((item) => ({ id: item.id, number: item.number })) ?? [],
     single: toRupees(room?.singlePaise ?? 0),
     double: toRupees(room?.doublePaise ?? 0),
     maxChildren: String(room?.maxChildren ?? 2),
@@ -61,7 +62,7 @@ export default function RoomTypeDialog({
   async function save() {
     const next: typeof errors = {};
     if (!form.name.trim()) next.name = "Enter a name, e.g. Deluxe AC Room.";
-    if (!wholeNumber(form.roomCount) || Number(form.roomCount) < 1) next.roomCount = "Enter how many rooms of this type you have.";
+    if (form.rooms.length < 1) next.rooms = "Add the room numbers, e.g. 101-104.";
     if (!price(form.single)) next.single = "Enter the price per night for one guest.";
     if (!price(form.double)) next.double = "Enter the price per night for two guests.";
     if (!wholeNumber(form.maxChildren)) next.maxChildren = "Enter a number, 0 for none.";
@@ -76,7 +77,7 @@ export default function RoomTypeDialog({
         description: form.description.trim() || null,
         facilities: form.facilities,
         images: form.images,
-        roomCount: Number(form.roomCount),
+        rooms: form.rooms,
         singlePaise: toPaise(form.single),
         doublePaise: toPaise(form.double),
         maxChildren: Number(form.maxChildren),
@@ -112,8 +113,8 @@ export default function RoomTypeDialog({
             ]}
           />
         </div>
-        <div className="grid gap-3 sm:grid-cols-4">
-          <TextInput name="roomCount" label="Rooms of this type" value={form.roomCount} onChange={(roomCount) => set({ roomCount })} error={errors.roomCount} isRequired />
+        <RoomNumbersField value={form.rooms} onChange={(rooms) => set({ rooms })} error={errors.rooms} />
+        <div className="grid gap-3 sm:grid-cols-3">
           <TextInput name="single" label="Single, ₹ / night" description="One guest" value={form.single} onChange={(single) => set({ single })} error={errors.single} isRequired />
           <TextInput name="double" label="Double, ₹ / night" description="Two guests" value={form.double} onChange={(double) => set({ double })} error={errors.double} isRequired />
           <TextInput name="maxChildren" label="Children per room" value={form.maxChildren} onChange={(maxChildren) => set({ maxChildren })} error={errors.maxChildren} />

@@ -84,6 +84,11 @@ export default function RoomTypesList({
                     <h3 className="truncate font-semibold text-ink">{room.name}</h3>
                     <p className="text-sm text-ink-muted">
                       {room.kind === "AC" ? "AC" : "Non-AC"} · {room.roomCount} {room.roomCount === 1 ? "room" : "rooms"}
+                      {room.rooms.length > 0 && (
+                        <span className="block truncate text-xs" title={room.rooms.map((item) => item.number).join(", ")}>
+                          {room.rooms.map((item) => item.number).join(", ")}
+                        </span>
+                      )}
                       {!room.active && " · Hidden"}
                     </p>
                   </div>

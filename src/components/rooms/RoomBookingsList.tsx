@@ -11,12 +11,14 @@ import {
   type RoomBooking,
   type RoomBookingStatus,
   type RoomsApi,
+  type RoomType,
   type TodayCounts,
   type TodayView,
 } from "../../api/rooms.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 import RoomBookingDialog from "./RoomBookingDialog.tsx";
+import RoomBookingFilters from "./RoomBookingFilters.tsx";
 import RoomDeskBookingDialog from "./RoomDeskBookingDialog.tsx";
 
 type StatusFilter = RoomBookingStatus | "ACTIVE" | "BALANCE_DUE" | "REFUND_PENDING";
@@ -46,7 +48,7 @@ const shortDay = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00`).t
 const inputClass = "h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink";
 
 /** Room bookings: search by booking ID, name or phone, filter by status and stay dates, open one to see or cancel it. */
-export default function RoomBookingsList({ api }: { api: RoomsApi }) {
+export default function RoomBookingsList({ api, rooms }: { api: RoomsApi; rooms: RoomType[] }) {
   const [filter, setFilter] = useState<BookingFilter>({ status: "ACTIVE", page: 1 });
   const [search, setSearch] = useState("");
   const [page, setPage] = useState<BookingPage | null>(null);
@@ -121,6 +123,7 @@ export default function RoomBookingsList({ api }: { api: RoomsApi }) {
           <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Booking ID, name, phone or email" className={`${inputClass} w-full pl-9`} />
         </label>
         <SelectInput ariaLabel="Status" value={filter.status ?? "ACTIVE"} onChange={(status) => update({ status })} options={STATUS_OPTIONS} className="min-w-40" />
+        <RoomBookingFilters rooms={rooms} filter={filter} onChange={update} />
         <label className="flex flex-col gap-1 text-xs text-ink-muted">
           Stay from
           <input type="date" value={filter.from ?? ""} onChange={(event) => update({ from: event.target.value || undefined })} className={inputClass} />

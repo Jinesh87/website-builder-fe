@@ -6,16 +6,18 @@ import type { WebsiteDetail } from "../../api/websites.ts";
 import ShopRazorpayPanel from "../shop/ShopRazorpayPanel.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import RoomBookingsList from "./RoomBookingsList.tsx";
-import RoomCalendarView from "./RoomCalendarView.tsx";
+import RoomCalendarTab from "./RoomCalendarTab.tsx";
+import RoomPricesPanel from "./RoomPricesPanel.tsx";
 import RoomSettingsCard from "./RoomSettingsCard.tsx";
 import RoomTypesList from "./RoomTypesList.tsx";
 
-type Tab = "bookings" | "calendar" | "rooms" | "settings" | "payments";
+type Tab = "bookings" | "calendar" | "rooms" | "prices" | "settings" | "payments";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "bookings", label: "Bookings" },
   { id: "calendar", label: "Calendar" },
   { id: "rooms", label: "Room types" },
+  { id: "prices", label: "Prices & offers" },
   { id: "settings", label: "Settings" },
   { id: "payments", label: "Payments" },
 ];
@@ -61,8 +63,9 @@ export default function RoomsPanel({ website }: { website: WebsiteDetail }) {
         ))}
       </div>
 
-      {tab === "bookings" && <RoomBookingsList api={api} />}
-      {tab === "calendar" && <RoomCalendarView api={api} rooms={overview.rooms} />}
+      {tab === "bookings" && <RoomBookingsList api={api} rooms={overview.rooms} />}
+      {tab === "calendar" && <RoomCalendarTab api={api} rooms={overview.rooms} />}
+      {tab === "prices" && <RoomPricesPanel api={api} rooms={overview.rooms} />}
       {tab === "rooms" && (
         <RoomTypesList api={api} rooms={overview.rooms} clientId={website.clientId} websiteId={website.id} onChange={(rooms) => setOverview({ ...overview, rooms })} />
       )}

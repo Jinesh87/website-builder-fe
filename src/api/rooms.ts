@@ -1,4 +1,5 @@
-import { request } from "./http.ts";
+import { request, requestBlob } from "./http.ts";
+import { roomsPricingApi, type AssignedRoom, type ExtraUnit, type NightRate, type RoomNumber } from "./rooms-pricing.ts";
 
 export type RoomKind = "AC" | "NON_AC";
 export type Occupancy = "SINGLE" | "DOUBLE";
@@ -20,6 +21,7 @@ export type RoomType = {
   /** Photo URLs; the first is the cover. */
   images: string[];
   roomCount: number;
+  rooms: RoomNumber[];
   singlePaise: number;
   doublePaise: number;
   maxChildren: number;
@@ -27,7 +29,8 @@ export type RoomType = {
   sortOrder: number;
 };
 
-export type RoomTypeInput = Omit<RoomType, "id" | "sortOrder"> & { sortOrder?: number };
+/** Rooms keep their id when renamed; new numbers have none. */
+export type RoomTypeInput = Omit<RoomType, "id" | "sortOrder" | "roomCount" | "rooms"> & { rooms: { id?: string; number: string }[]; sortOrder?: number };
 
 export type RoomSettings = {
   /** Basis points: 1200 = 12%. */
@@ -66,7 +69,8 @@ export type RoomRefund = {
   processedAt: string | null;
 };
 
-export type RoomBookingLine = { roomTypeId: string; roomName: string; occupancy: Occupancy; rooms: number; ratePaise: number; amountPaise: number };
+export type RoomBookingLine = { roomTypeId: string; roomName: string; occupancy: Occupancy; rooms: number; ratePaise: number; amountPaise: number; nightRates: NightRate[] };
+export type RoomBookingExtra = { extraId: string | null; name: string; per: ExtraUnit; pricePaise: number; units: number; amountPaise: number };
 
 export type RoomBooking = {
   id: string;
@@ -86,7 +90,15 @@ export type RoomBooking = {
   guestAddress: string | null;
   requests: string | null;
   lines: RoomBookingLine[];
+  assignedRooms: AssignedRoom[];
+  /** Booked rooms still without a room number. */
+  roomsToAssign: number;
   roomsPaise: number;
+  extras: RoomBookingExtra[];
+  extrasPaise: number;
+  discountPaise: number;
+  promotionName: string | null;
+  promotionCode: string | null;
   taxBps: number;
   taxPaise: number;
   totalPaise: number;
@@ -103,6 +115,8 @@ export type RoomBooking = {
   checkedOutAt: string | null;
   /** The guest's pay-balance page while money is due. */
   payLink: string | null;
+  /** The guest's receipt PDF link; null until the booking is confirmed. */
+  receiptLink: string | null;
   razorpayPaymentId: string | null;
   paidAt: string | null;
   cancelledAt: string | null;
@@ -114,10 +128,12 @@ export type RoomBooking = {
 
 export type RoomsOverview = { rooms: RoomType[]; settings: RoomSettings; paymentsReady: boolean };
 export type TodayView = "ARRIVALS" | "DEPARTURES" | "IN_HOUSE";
-export type BookingFilter = { today?: TodayView; search?: string; status?: RoomBookingStatus | "ACTIVE" | "BALANCE_DUE" | "REFUND_PENDING"; from?: string; to?: string; page?: number };
+export type BookingFilter = { today?: TodayView; search?: string; roomTypeId?: string; roomId?: string; status?: RoomBookingStatus | "ACTIVE" | "BALANCE_DUE" | "REFUND_PENDING"; from?: string; to?: string; page?: number };
 export type BookingPage = { bookings: RoomBooking[]; total: number; page: number; pageSize: number };
 
 export type TodayCounts = { date: string; arrivals: number; departures: number; inHouse: number };
+/** Optional extras ticked and an offer code typed. */
+export type PriceChoices = { extraIds?: string[]; code?: string | null };
 export type LineInput = { roomTypeId: string; occupancy: Occupancy; rooms: number };
 export type StayInput = { checkIn: string; checkOut: string; adults: number; children: number };
 export type DeskGuest = { name: string; phone: string; email?: string | null; address?: string | null; requests?: string | null };
@@ -135,8 +151,11 @@ export type DeskRoom = {
   maxChildren: number;
   roomCount: number;
   free: number;
+  /** One room for the whole stay, date prices included. */
+  stayPaise: { SINGLE: number; DOUBLE: number } | null;
 };
-export type DeskAvailability = { checkIn: string; checkOut: string; nights: number; taxBps: number; advanceBps: number; rooms: DeskRoom[] };
+export type GuestExtra = { id: string; name: string; description: string | null; pricePaise: number; per: ExtraUnit; optional: boolean };
+export type DeskAvailability = { checkIn: string; checkOut: string; nights: number; taxBps: number; advanceBps: number; rooms: DeskRoom[]; extras: GuestExtra[] };
 
 export type CalendarNight = { booked: number; held: number; blocked: number; free: number };
 export type RoomCalendar = {
@@ -145,8 +164,9 @@ export type RoomCalendar = {
   types: { id: string; name: string; kind: RoomKind; roomCount: number; active: boolean; nights: CalendarNight[] }[];
 };
 /** from and to are the first and last blocked nights. */
-export type RoomBlock = { id: string; roomTypeId: string; roomName: string; from: string; to: string; rooms: number; reason: string | null; createdAt: string };
-export type RoomBlockInput = { roomTypeId: string; from: string; to: string; rooms: number; reason?: string | null };
+export type RoomBlock = { id: string; roomTypeId: string; roomName: string; from: string; to: string; rooms: number; numbers: string[]; reason: string | null; createdAt: string };
+/** roomIds blocks those rooms by number; otherwise `rooms` is a count. */
+export type RoomBlockInput = { roomTypeId: string; from: string; to: string; rooms?: number; roomIds?: string[]; reason?: string | null };
 export type NightDetail = {
   date: string;
   bookings: { id: string; reference: string; status: RoomBookingStatus; guestName: string; checkIn: string; checkOut: string; roomTypeId: string; roomName: string; rooms: number; held: boolean }[];
@@ -167,6 +187,7 @@ export function roomsApi(websiteId: string) {
       for (const [key, value] of Object.entries(filter)) if (value !== undefined && value !== "") query.set(key, String(value));
       return request<BookingPage>(`${base}/bookings?${query.toString()}`);
     },
+    receipt: (bookingId: string) => requestBlob(`${base}/bookings/${bookingId}/receipt`),
     cancel: (bookingId: string, input: { reason: string; notifyGuest: boolean; refundPaise: number }) =>
       request<{ booking: RoomBooking; warning: string | null }>(`${base}/bookings/${bookingId}/cancel`, { method: "POST", body: input }),
     refund: (bookingId: string, input: { amountPaise: number; note?: string | null }) =>
@@ -182,9 +203,9 @@ export function roomsApi(websiteId: string) {
       for (const [key, value] of Object.entries(stay)) if (value !== undefined) query.set(key, String(value));
       return request<{ availability: DeskAvailability }>(`${base}/desk-availability?${query.toString()}`).then((data) => data.availability);
     },
-    createBooking: (input: StayInput & { lines: LineInput[]; guest: DeskGuest; payment: DeskPayment; notifyGuest: boolean }) =>
+    createBooking: (input: StayInput & PriceChoices & { lines: LineInput[]; guest: DeskGuest; payment: DeskPayment; notifyGuest: boolean }) =>
       request<{ booking: RoomBooking }>(`${base}/bookings`, { method: "POST", body: input }).then((data) => data.booking),
-    editBooking: (bookingId: string, input: { guest?: DeskGuest; stay?: StayInput & { lines: LineInput[] }; notifyGuest?: boolean }) =>
+    editBooking: (bookingId: string, input: { guest?: DeskGuest; stay?: StayInput & PriceChoices & { lines: LineInput[] }; notifyGuest?: boolean }) =>
       request<{ booking: RoomBooking }>(`${base}/bookings/${bookingId}`, { method: "PATCH", body: input }).then((data) => data.booking),
     recordPayment: (bookingId: string, input: { amountPaise: number; method: HotelPaymentMethod; note?: string | null }) =>
       request<{ booking: RoomBooking }>(`${base}/bookings/${bookingId}/payments`, { method: "POST", body: input }).then((data) => data.booking),
@@ -194,6 +215,7 @@ export function roomsApi(websiteId: string) {
     blocks: () => request<{ blocks: RoomBlock[] }>(`${base}/blocks`).then((data) => data.blocks),
     block: (input: RoomBlockInput) => request<{ block: RoomBlock }>(`${base}/blocks`, { method: "POST", body: input }).then((data) => data.block),
     unblock: (blockId: string) => request<{ ok: boolean }>(`${base}/blocks/${blockId}`, { method: "DELETE" }),
+    ...roomsPricingApi<RoomBooking>(base),
   };
 }
 
