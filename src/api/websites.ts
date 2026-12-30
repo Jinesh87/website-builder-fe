@@ -486,6 +486,10 @@ export const websitesApi = {
     );
   },
 
+  /** The full address behind a Google Maps "Share" link. */
+  openMapLink: (url: string) =>
+    request<{ url: string }>(`${BASE}/map-link`, { method: "POST", body: JSON.stringify({ url }) }).then((data) => data.url),
+
   generation: (id: string) =>
     request<{ generation: WebsiteGeneration }>(`${BASE}/${id}/generation`).then((data) => data.generation),
 
