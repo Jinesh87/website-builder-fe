@@ -9,6 +9,7 @@ import PosOrderInfo from "./pos/PosOrderInfo.tsx";
 import CancelOrderConfirm, { CancelOrderPoints } from "./CancelOrderConfirm.tsx";
 import ConfirmDialog from "../ui/ConfirmDialog.tsx";
 import OrderRefundBox from "./OrderRefundBox.tsx";
+import StartProjectLink from "../projects/StartProjectLink.tsx";
 import { formatInr, formatWhen } from "./shop-format.ts";
 import { awaitingRefund, statusLabel } from "./shop-order-format.ts";
 
@@ -177,6 +178,7 @@ export default function ShopOrderDetail({
           <Spinner aria-label="Loading order" />
         </div>
       )}
+      {order && <StartProjectLink websiteId={websiteId} from={{ kind: "order", id: order.id }} confirmed={["paid", "processing", "shipped", "delivered"].includes(order.status)} text="Does this order need work done? Run it as a project, stage by stage." />}
       {order && (
         <div className="space-y-6 px-5 py-5">
           {isPos ? (
