@@ -2,7 +2,9 @@ import { request } from "./http.ts";
 
 export type RoomKind = "AC" | "NON_AC";
 export type Occupancy = "SINGLE" | "DOUBLE";
-export type RoomBookingStatus = "PAYMENT_PENDING" | "CONFIRMED" | "CANCELLED" | "EXPIRED";
+export type RoomBookingStatus = "PAYMENT_PENDING" | "CONFIRMED" | "CHECKED_IN" | "CHECKED_OUT" | "CANCELLED" | "EXPIRED";
+/** Bookings that hold their rooms and money: confirmed, guest in, guest gone. */
+export const isStaying = (status: RoomBookingStatus) => status === "CONFIRMED" || status === "CHECKED_IN" || status === "CHECKED_OUT";
 /** What guests pay when they book: everything, an advance only, or their pick. */
 export type PaymentMode = "FULL" | "ADVANCE" | "CHOICE";
 export type PayPlan = "FULL" | "ADVANCE";
@@ -52,14 +54,29 @@ export type RoomPayment = {
   paidAt: string;
 };
 
+export type RoomRefund = {
+  id: string;
+  method: "ONLINE" | "HOTEL";
+  amountPaise: number;
+  status: "PENDING" | "PROCESSED" | "FAILED";
+  razorpayRefundId: string | null;
+  note: string | null;
+  recordedBy: string | null;
+  createdAt: string;
+  processedAt: string | null;
+};
+
 export type RoomBookingLine = { roomTypeId: string; roomName: string; occupancy: Occupancy; rooms: number; ratePaise: number; amountPaise: number };
 
 export type RoomBooking = {
   id: string;
   reference: string;
   status: RoomBookingStatus;
+  source: "WEBSITE" | "DESK";
   checkIn: string;
   checkOut: string;
+  /** The booked check-out when the guest left early. */
+  originalCheckOut: string | null;
   nights: number;
   adults: number;
   children: number;
@@ -78,6 +95,12 @@ export type RoomBooking = {
   paidPaise: number;
   balancePaise: number;
   payments: RoomPayment[];
+  refunds: RoomRefund[];
+  netPaidPaise: number;
+  extraPaidPaise: number;
+  refundState: "PENDING" | "DONE" | "FAILED" | null;
+  checkedInAt: string | null;
+  checkedOutAt: string | null;
   /** The guest's pay-balance page while money is due. */
   payLink: string | null;
   razorpayPaymentId: string | null;
@@ -90,8 +113,30 @@ export type RoomBooking = {
 };
 
 export type RoomsOverview = { rooms: RoomType[]; settings: RoomSettings; paymentsReady: boolean };
-export type BookingFilter = { search?: string; status?: RoomBookingStatus | "ACTIVE" | "BALANCE_DUE"; from?: string; to?: string; page?: number };
+export type TodayView = "ARRIVALS" | "DEPARTURES" | "IN_HOUSE";
+export type BookingFilter = { today?: TodayView; search?: string; status?: RoomBookingStatus | "ACTIVE" | "BALANCE_DUE" | "REFUND_PENDING"; from?: string; to?: string; page?: number };
 export type BookingPage = { bookings: RoomBooking[]; total: number; page: number; pageSize: number };
+
+export type TodayCounts = { date: string; arrivals: number; departures: number; inHouse: number };
+export type LineInput = { roomTypeId: string; occupancy: Occupancy; rooms: number };
+export type StayInput = { checkIn: string; checkOut: string; adults: number; children: number };
+export type DeskGuest = { name: string; phone: string; email?: string | null; address?: string | null; requests?: string | null };
+export type DeskPayment =
+  | { mode: "DESK"; amountPaise: number; method: HotelPaymentMethod; note?: string | null }
+  | { mode: "LINK"; plan: PayPlan }
+  | { mode: "LATER" };
+export type DeskRoom = {
+  id: string;
+  name: string;
+  kind: RoomKind;
+  images: string[];
+  singlePaise: number;
+  doublePaise: number;
+  maxChildren: number;
+  roomCount: number;
+  free: number;
+};
+export type DeskAvailability = { checkIn: string; checkOut: string; nights: number; taxBps: number; advanceBps: number; rooms: DeskRoom[] };
 
 export type CalendarNight = { booked: number; held: number; blocked: number; free: number };
 export type RoomCalendar = {
@@ -122,8 +167,25 @@ export function roomsApi(websiteId: string) {
       for (const [key, value] of Object.entries(filter)) if (value !== undefined && value !== "") query.set(key, String(value));
       return request<BookingPage>(`${base}/bookings?${query.toString()}`);
     },
-    cancel: (bookingId: string, reason: string, notifyGuest: boolean) =>
-      request<{ booking: RoomBooking }>(`${base}/bookings/${bookingId}/cancel`, { method: "POST", body: { reason, notifyGuest } }).then((data) => data.booking),
+    cancel: (bookingId: string, input: { reason: string; notifyGuest: boolean; refundPaise: number }) =>
+      request<{ booking: RoomBooking; warning: string | null }>(`${base}/bookings/${bookingId}/cancel`, { method: "POST", body: input }),
+    refund: (bookingId: string, input: { amountPaise: number; note?: string | null }) =>
+      request<{ booking: RoomBooking; warning: string | null }>(`${base}/bookings/${bookingId}/refunds`, { method: "POST", body: input }),
+    refundDone: (bookingId: string, refundId: string) =>
+      request<{ booking: RoomBooking }>(`${base}/bookings/${bookingId}/refunds/${refundId}/done`, { method: "POST" }).then((data) => data.booking),
+    checkIn: (bookingId: string) => request<{ booking: RoomBooking }>(`${base}/bookings/${bookingId}/check-in`, { method: "POST" }).then((data) => data.booking),
+    undoCheckIn: (bookingId: string) => request<{ booking: RoomBooking }>(`${base}/bookings/${bookingId}/undo-check-in`, { method: "POST" }).then((data) => data.booking),
+    checkOut: (bookingId: string) => request<{ booking: RoomBooking }>(`${base}/bookings/${bookingId}/check-out`, { method: "POST" }).then((data) => data.booking),
+    today: () => request<{ today: TodayCounts }>(`${base}/today`).then((data) => data.today),
+    deskAvailability: (stay: StayInput & { exceptBookingId?: string }) => {
+      const query = new URLSearchParams();
+      for (const [key, value] of Object.entries(stay)) if (value !== undefined) query.set(key, String(value));
+      return request<{ availability: DeskAvailability }>(`${base}/desk-availability?${query.toString()}`).then((data) => data.availability);
+    },
+    createBooking: (input: StayInput & { lines: LineInput[]; guest: DeskGuest; payment: DeskPayment; notifyGuest: boolean }) =>
+      request<{ booking: RoomBooking }>(`${base}/bookings`, { method: "POST", body: input }).then((data) => data.booking),
+    editBooking: (bookingId: string, input: { guest?: DeskGuest; stay?: StayInput & { lines: LineInput[] }; notifyGuest?: boolean }) =>
+      request<{ booking: RoomBooking }>(`${base}/bookings/${bookingId}`, { method: "PATCH", body: input }).then((data) => data.booking),
     recordPayment: (bookingId: string, input: { amountPaise: number; method: HotelPaymentMethod; note?: string | null }) =>
       request<{ booking: RoomBooking }>(`${base}/bookings/${bookingId}/payments`, { method: "POST", body: input }).then((data) => data.booking),
     emailPayLink: (bookingId: string) => request<{ sent: boolean }>(`${base}/bookings/${bookingId}/pay-link-email`, { method: "POST" }),
@@ -148,6 +210,8 @@ export const METHOD_LABEL: Record<RoomPaymentMethod, string> = { ONLINE: "Online
 export const STATUS_LABEL: Record<RoomBookingStatus, string> = {
   PAYMENT_PENDING: "Paying now",
   CONFIRMED: "Confirmed",
+  CHECKED_IN: "Checked in",
+  CHECKED_OUT: "Checked out",
   CANCELLED: "Cancelled",
   EXPIRED: "Not paid",
 };

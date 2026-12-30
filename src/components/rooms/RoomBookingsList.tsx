@@ -1,18 +1,33 @@
 import { useCallback, useEffect, useState } from "react";
-import { Spinner } from "@heroui/react";
+import { Button, Spinner } from "@heroui/react";
 import { Search } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
-import { rupees, STATUS_LABEL, type BookingFilter, type BookingPage, type RoomBooking, type RoomBookingStatus, type RoomsApi } from "../../api/rooms.ts";
+import {
+  isStaying,
+  rupees,
+  STATUS_LABEL,
+  type BookingFilter,
+  type BookingPage,
+  type RoomBooking,
+  type RoomBookingStatus,
+  type RoomsApi,
+  type TodayCounts,
+  type TodayView,
+} from "../../api/rooms.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 import RoomBookingDialog from "./RoomBookingDialog.tsx";
+import RoomDeskBookingDialog from "./RoomDeskBookingDialog.tsx";
 
-type StatusFilter = RoomBookingStatus | "ACTIVE" | "BALANCE_DUE";
+type StatusFilter = RoomBookingStatus | "ACTIVE" | "BALANCE_DUE" | "REFUND_PENDING";
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "ACTIVE", label: "All bookings" },
   { value: "CONFIRMED", label: "Confirmed" },
+  { value: "CHECKED_IN", label: "Checked in" },
+  { value: "CHECKED_OUT", label: "Checked out" },
   { value: "BALANCE_DUE", label: "Balance due" },
+  { value: "REFUND_PENDING", label: "Refund pending" },
   { value: "PAYMENT_PENDING", label: "Paying now" },
   { value: "CANCELLED", label: "Cancelled" },
   { value: "EXPIRED", label: "Not paid" },
@@ -20,6 +35,8 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
 
 const STATUS_TONE: Record<RoomBookingStatus, string> = {
   CONFIRMED: "bg-emerald-100 text-emerald-800",
+  CHECKED_IN: "bg-sky-100 text-sky-800",
+  CHECKED_OUT: "bg-zinc-100 text-zinc-700",
   PAYMENT_PENDING: "bg-amber-100 text-amber-800",
   CANCELLED: "bg-rose-100 text-rose-800",
   EXPIRED: "bg-zinc-100 text-zinc-600",
@@ -34,6 +51,16 @@ export default function RoomBookingsList({ api }: { api: RoomsApi }) {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState<BookingPage | null>(null);
   const [open, setOpen] = useState<RoomBooking | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [today, setToday] = useState<TodayCounts | null>(null);
+
+  const loadToday = useCallback(() => {
+    api
+      .today()
+      .then(setToday)
+      .catch(() => setToday(null));
+  }, [api]);
+  useEffect(loadToday, [loadToday]);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -56,12 +83,38 @@ export default function RoomBookingsList({ api }: { api: RoomsApi }) {
 
   function changed(booking: RoomBooking) {
     setOpen(booking);
+    loadToday();
     setPage((current) => current && { ...current, bookings: current.bookings.map((item) => (item.id === booking.id ? booking : item)) });
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Today">
+          {(
+            [
+              ["ARRIVALS", "Arriving today", today?.arrivals],
+              ["DEPARTURES", "Leaving today", today?.departures],
+              ["IN_HOUSE", "Staying now", today?.inHouse],
+            ] as [TodayView, string, number | undefined][]
+          ).map(([view, label, count]) => (
+            <button
+              key={view}
+              type="button"
+              aria-pressed={filter.today === view}
+              onClick={() => setFilter((current) => ({ ...current, today: current.today === view ? undefined : view, page: 1 }))}
+              className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${filter.today === view ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink hover:border-ink/40"}`}
+            >
+              {label} <span className="ml-1 font-semibold">{count ?? "–"}</span>
+            </button>
+          ))}
+        </div>
+        <Button size="sm" onPress={() => setCreating(true)}>
+          New booking
+        </Button>
+      </div>
+      {filter.today && <p className="text-sm text-ink-muted">Showing today's list. Click the button again to see all bookings.</p>}
+      <div className={`flex flex-wrap items-end gap-3 ${filter.today ? "hidden" : ""}`}>
         <label className="relative min-w-56 flex-1">
           <span className="sr-only">Search bookings</span>
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden />
@@ -115,10 +168,12 @@ export default function RoomBookingsList({ api }: { api: RoomsApi }) {
                   <td className="px-3 py-2 text-ink-body">{booking.lines.map((line) => `${line.rooms} × ${line.roomName}`).join(", ")}</td>
                   <td className="px-3 py-2 text-right">
                     <div className="font-medium">{rupees(booking.totalPaise)}</div>
-                    {booking.status === "CONFIRMED" && booking.balancePaise > 0 && <div className="text-xs font-medium text-amber-700">{rupees(booking.balancePaise)} due</div>}
+                    {isStaying(booking.status) && booking.balancePaise > 0 && <div className="text-xs font-medium text-amber-700">{rupees(booking.balancePaise)} due</div>}
                   </td>
                   <td className="px-3 py-2">
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_TONE[booking.status]}`}>{STATUS_LABEL[booking.status]}</span>
+                    {booking.refundState === "PENDING" && <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Refund pending</span>}
+                    {booking.source === "DESK" && <div className="mt-0.5 text-xs text-ink-muted">Desk</div>}
                   </td>
                 </tr>
               ))}
@@ -142,6 +197,18 @@ export default function RoomBookingsList({ api }: { api: RoomsApi }) {
       )}
 
       {open && <RoomBookingDialog api={api} booking={open} onChanged={changed} onClose={() => setOpen(null)} />}
+      {creating && (
+        <RoomDeskBookingDialog
+          api={api}
+          onClose={() => setCreating(false)}
+          onCreated={(booking) => {
+            setCreating(false);
+            setOpen(booking);
+            loadToday();
+            load();
+          }}
+        />
+      )}
     </div>
   );
 }
