@@ -50,12 +50,6 @@ const APPOINTMENT_LINKS: ShellNavChild[] = [
   { label: "WhatsApp", to: "/appointments?section=whatsapp" },
 ];
 
-/** Shown while Support tickets is installed. */
-const SUPPORT_LINKS: ShellNavChild[] = [
-  { label: "Tickets", to: "/tickets" },
-  { label: "Team", to: "/team" },
-];
-
 /** Shown while Projects is installed. */
 const PROJECT_LINKS: ShellNavChild[] = [
   { label: "Projects", to: "/projects?section=projects", isDefault: true },
@@ -90,10 +84,10 @@ function clientNav({ schoolOn, shopOn, posOn, appointmentsOn, supportOn, chatbot
     ...(activeModules.includes("rooms") ? [{ label: "Rooms", icon: BedDouble, to: "/rooms" }] : []),
     ...(activeModules.includes("production") ? [{ label: "SketchUp QR", icon: ScanLine, to: "/production" }] : []),
     ...(supportOn
-      ? [{ label: "Support", icon: LifeBuoy, to: "/tickets", activePrefixes: ["/tickets", "/team"], badge: unreadTickets, children: SUPPORT_LINKS, collapsible: true }]
+      ? [{ label: "Support", icon: LifeBuoy, to: "/tickets", activePrefixes: ["/tickets"], badge: unreadTickets }]
       : []),
-    // Staff are added on the Team page, which sits under Support when that is installed.
-    ...(!supportOn && activeModules.includes("crm") ? [{ label: "Team", icon: Users, to: "/team" }] : []),
+    // Staff logins (for support tickets and leads) are added on the Team page.
+    ...(supportOn || activeModules.includes("crm") ? [{ label: "Team", icon: Users, to: "/team" }] : []),
     { label: "Apps", icon: Blocks, to: "/apps" },
     { label: "Connects", icon: Coins, to: "/connects" },
     { label: "Account settings", icon: UserCog, to: "/account" },

@@ -226,7 +226,8 @@ export default function AppShell({ tone, nav, roleLabel, caption }: AppShellProp
               <p className={`truncate text-sm font-medium ${dark ? "text-white" : "text-ink"}`}>{user.fullName}</p>
               <p className={`truncate text-xs ${dark ? "text-white/50" : "text-ink-muted"}`}>{roleLabel}</p>
             </div>
-            {user?.role !== "STAFF" && <NotificationBell dark={dark} />}
+            {/* Staff see only alerts meant for them (leads and follow-ups given to them). */}
+            <NotificationBell dark={dark} />
             <Button
               isIconOnly
               size="sm"

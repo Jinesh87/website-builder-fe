@@ -26,6 +26,7 @@ export default function LeadFormDialog({ meta, lead, onClose, onSaved }: { meta:
   const [tags, setTags] = useState<string[]>(lead?.tags ?? []);
   // Staff always own the leads they add.
   const [ownerId, setOwnerId] = useState(meta.role === "STAFF" ? meta.me.id : NOBODY);
+  const [teamId, setTeamId] = useState(NOBODY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,7 +41,7 @@ export default function LeadFormDialog({ meta, lead, onClose, onSaved }: { meta:
       onSaved(
         lead
           ? await crmApi.update(lead.id, { ...details, ...(subject.trim() ? { subject: subject.trim() } : {}) })
-          : await crmApi.create({ ...details, websiteId, subject: subject.trim() || null, message: message.trim() || null, ownerId: ownerId === NOBODY ? null : ownerId }),
+          : await crmApi.create({ ...details, websiteId, subject: subject.trim() || null, message: message.trim() || null, ownerId: ownerId === NOBODY ? null : ownerId, teamId: teamId === NOBODY ? null : teamId }),
       );
     } catch (err) {
       setError(errorMessage(err));
@@ -83,6 +84,9 @@ export default function LeadFormDialog({ meta, lead, onClose, onSaved }: { meta:
                 onChange={setOwnerId}
                 options={[{ value: NOBODY, label: "Not assigned" }, ...meta.people.map((person) => ({ value: person.id, label: person.id === meta.me.id ? `${person.fullName} (me)` : person.fullName }))]}
               />
+            )}
+            {meta.role !== "STAFF" && meta.teams.length > 0 && (
+              <SelectInput label="Sales team" value={teamId} onChange={setTeamId} options={[{ value: NOBODY, label: "No team" }, ...meta.teams.map((team) => ({ value: team.id, label: team.name }))]} />
             )}
           </div>
         )}

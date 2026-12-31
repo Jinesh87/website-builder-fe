@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Spinner } from "@heroui/react";
+import { Link } from "react-router-dom";
 import { Mail, MessageCircle, Pencil, Phone, Trash2 } from "lucide-react";
 import { crmApi, type CrmMeta, type Lead, type LeadDetail, type LeadPriority, type LeadStage } from "../../api/crm.ts";
 import { errorMessage } from "../../api/http.ts";
@@ -11,6 +12,7 @@ import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 import { LEAD_PRIORITIES, LEAD_STAGES, ORIGIN_LABEL, PRIORITY_META, SOURCE_LABEL, STAGE_META } from "./lead-labels.ts";
 import LeadActivityForm from "./LeadActivityForm.tsx";
+import LeadFollowUps from "./LeadFollowUps.tsx";
 import LeadFormDialog from "./LeadFormDialog.tsx";
 import LeadReplyModal from "./LeadReplyModal.tsx";
 import LeadTimeline from "./LeadTimeline.tsx";
@@ -79,6 +81,8 @@ export default function LeadDialog({ leadId, meta, onClose, onChanged, onDeleted
   }
 
   const lead = detail?.lead;
+  // Staff in the lead's team pick up a lead nobody has taken.
+  const canTake = Boolean(lead && !manager && !lead.owner && lead.team && meta.teams.some((team) => team.id === lead.team!.id && team.memberIds.includes(meta.me.id)));
 
   function changeStage(stage: LeadStage) {
     if (!lead || stage === lead.stage) return;
@@ -108,7 +112,7 @@ export default function LeadDialog({ leadId, meta, onClose, onChanged, onDeleted
             {error && <FormAlert status="danger">{error}</FormAlert>}
             {notice && <FormAlert status="success">{notice}</FormAlert>}
 
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className={`grid gap-3 ${manager && meta.teams.length ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
               <SelectInput label="Stage" value={losing ? "LOST" : lead.stage} onChange={changeStage} options={LEAD_STAGES.map((value) => ({ value, label: STAGE_META[value].label }))} isDisabled={busy !== null} />
               <SelectInput
                 label="Priority"
@@ -128,10 +132,37 @@ export default function LeadDialog({ leadId, meta, onClose, onChanged, onDeleted
               ) : (
                 <div className="flex flex-col gap-1.5 text-sm">
                   <span className="font-medium text-ink">Owner</span>
-                  <span className="text-ink-body">{lead.owner?.fullName ?? "Not assigned"}</span>
+                  <span className="text-ink-body">
+                    {lead.owner?.fullName ?? "Not assigned"}
+                    {lead.team && <span className="text-ink-muted"> · {lead.team.name}</span>}
+                  </span>
                 </div>
               )}
+              {manager && meta.teams.length > 0 && (
+                <SelectInput
+                  label="Sales team"
+                  value={lead.team?.id ?? NOBODY}
+                  onChange={(value: string) => run("team", () => crmApi.setTeam(lead.id, value === NOBODY ? null : value), value === NOBODY ? "Taken off the team." : "Given to the team.")}
+                  options={[{ value: NOBODY, label: "No team" }, ...meta.teams.map((team) => ({ value: team.id, label: team.name }))]}
+                  isDisabled={busy !== null}
+                />
+              )}
             </div>
+            {manager && meta.people.length <= 1 && (
+              <p className="-mt-2 text-xs text-ink-muted">
+                To give leads to staff, open <Link to="/team" className="text-brand hover:underline">Team</Link> and set "Which leads can they see?" for them.
+              </p>
+            )}
+            {canTake && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand/25 bg-brand-soft/40 px-4 py-3 text-sm">
+                <span className="text-ink">
+                  This lead was given to <strong>{lead.team?.name}</strong>. Nobody has taken it yet.
+                </span>
+                <Button size="sm" isPending={busy === "take"} onPress={() => run("take", () => crmApi.take(lead.id), "It's yours now.")}>
+                  Take it
+                </Button>
+              </div>
+            )}
 
             {losing && (
               <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-3">
@@ -224,6 +255,8 @@ export default function LeadDialog({ leadId, meta, onClose, onChanged, onDeleted
               </section>
             )}
             <EnquiryFiles files={detail.files} load={(fileId) => crmApi.file(lead.id, fileId)} onError={setError} />
+
+            <LeadFollowUps lead={lead} followUps={detail.followUps} meta={meta} onChanged={load} />
 
             <section className="space-y-3">
               <h3 className="text-xs font-medium uppercase tracking-wide text-ink-muted">Log what happened</h3>

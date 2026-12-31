@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, CircleDot, Mail, MessageCircle, Pencil, Phone, Plus, StickyNote, UserRound } from "lucide-react";
+import { AlarmClock, ArrowRight, CalendarDays, CircleCheck, CircleDot, CircleX, Mail, MessageCircle, Pencil, Phone, Plus, StickyNote, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { LeadActivity, LeadStage } from "../../api/crm.ts";
 import { formatWhen } from "../enquiries/enquiry-labels.ts";
@@ -15,6 +15,9 @@ const ICON: Record<string, LucideIcon> = {
   REPLY_SENT: Mail,
   WHATSAPP_LOGGED: MessageCircle,
   NOTE: StickyNote,
+  FOLLOW_UP_SET: AlarmClock,
+  FOLLOW_UP_DONE: CircleCheck,
+  FOLLOW_UP_REMOVED: CircleX,
 };
 
 const stageName = (value: unknown) => (typeof value === "string" && value in STAGE_META ? STAGE_META[value as LeadStage].label : String(value ?? ""));

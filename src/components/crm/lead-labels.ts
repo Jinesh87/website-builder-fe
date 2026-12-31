@@ -29,6 +29,7 @@ export const ORIGIN_LABEL: Record<LeadOrigin, string> = {
   QUOTE_REQUEST: "Quote request",
   PRICE_REQUEST: "Price request",
   MANUAL: "Added by hand",
+  WHATSAPP: "WhatsApp message",
 };
 
 export const PRIORITY_META: Record<LeadPriority, { label: string; pill: string }> = {
@@ -69,6 +70,28 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   STATUS_CHANGED: "Status changed",
   EMAIL_SENT: "Enquiry emailed to the business",
   EMAIL_NOT_SENT: "Enquiry email not sent",
+  FOLLOW_UP_SET: "Follow-up planned",
+  FOLLOW_UP_DONE: "Follow-up done",
+  FOLLOW_UP_REMOVED: "Follow-up removed",
 };
+
+export const FOLLOW_UP_FILTERS: { value: "OVERDUE" | "TODAY" | "NONE"; label: string }[] = [
+  { value: "OVERDUE", label: "Overdue follow-up" },
+  { value: "TODAY", label: "Follow-up due today" },
+  { value: "NONE", label: "Open, nothing planned" },
+];
+
+/** "Today, 4:30 pm", "Tomorrow, 10:00 am", "Mon 5 Jan, 9:00 am". */
+export function followUpWhen(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((day(date) - day(now)) / 86_400_000);
+  if (diff === 0) return `Today, ${time}`;
+  if (diff === 1) return `Tomorrow, ${time}`;
+  if (diff === -1) return `Yesterday, ${time}`;
+  const sameYear = date.getFullYear() === now.getFullYear();
+  return `${date.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) })}, ${time}`;
+}
 
 export const ROLE_LABEL = { ADMIN: "Owner", MANAGER: "Manager", STAFF: "Staff" } as const;

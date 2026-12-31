@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Button, Spinner } from "@heroui/react";
-import { Inbox, Plus } from "lucide-react";
-import { crmApi, type CrmMeta, type Lead, type LeadFilter, type LeadPage } from "../../api/crm.ts";
+import { Inbox, Plus, UsersRound } from "lucide-react";
+import { crmApi, type CrmMeta, type Lead, type LeadBoard as Board, type LeadFilter, type LeadPage, type LeadStage } from "../../api/crm.ts";
 import { errorMessage } from "../../api/http.ts";
 import PageHeader from "../../components/app/PageHeader.tsx";
+import FollowUpAlert from "../../components/crm/FollowUpAlert.tsx";
+import FollowUpCalendar from "../../components/crm/FollowUpCalendar.tsx";
+import LeadBoard from "../../components/crm/LeadBoard.tsx";
 import LeadDialog from "../../components/crm/LeadDialog.tsx";
 import LeadFilters from "../../components/crm/LeadFilters.tsx";
 import LeadFormDialog from "../../components/crm/LeadFormDialog.tsx";
 import LeadsList from "../../components/crm/LeadsList.tsx";
 import LeadStageTabs from "../../components/crm/LeadStageTabs.tsx";
+import LeadViewTabs, { type LeadViewMode } from "../../components/crm/LeadViewTabs.tsx";
+import { STAGE_META } from "../../components/crm/lead-labels.ts";
+import LostReasonModal from "../../components/crm/LostReasonModal.tsx";
+import TeamsDialog from "../../components/crm/TeamsDialog.tsx";
 import FormAlert from "../../components/ui/FormAlert.tsx";
 import TablePagination from "../../components/ui/TablePagination.tsx";
 import { useDebouncedValue } from "../../hooks/use-debounced-value.ts";
@@ -24,6 +32,26 @@ export default function LeadsPage() {
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [view, setView] = useState<LeadViewMode>(() => (localStorage.getItem("crm-leads-view") as LeadViewMode | null) ?? "list");
+  const [board, setBoard] = useState<Board | null>(null);
+  const [losing, setLosing] = useState<Lead | null>(null);
+  const [moving, setMoving] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [calendarKey, setCalendarKey] = useState(0);
+  const [teamsOpen, setTeamsOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+
+  // A bell alert links to /leads?lead=<id>: open that lead, then tidy the address.
+  useEffect(() => {
+    const linked = params.get("lead");
+    if (!linked) return;
+    setOpenId(linked);
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      next.delete("lead");
+      return next;
+    }, { replace: true });
+  }, [params, setParams]);
 
   const loadMeta = useCallback(() => {
     crmApi
@@ -34,14 +62,23 @@ export default function LeadsPage() {
   useEffect(loadMeta, [loadMeta]);
 
   const load = useCallback(() => {
+    const current = { ...filter, search: debounced };
+    // The list also brings the follow-up counts shown above every view.
     crmApi
-      .list({ ...filter, search: debounced })
+      .list(current)
       .then((data) => {
         setPage(data);
         setError(null);
       })
       .catch((err: unknown) => setError(errorMessage(err)));
-  }, [filter, debounced]);
+    if (view === "board") {
+      crmApi
+        .board(current)
+        .then(setBoard)
+        .catch((err: unknown) => setError(errorMessage(err)));
+    }
+    if (view === "calendar") setCalendarKey((key) => key + 1);
+  }, [filter, debounced, view]);
   useEffect(() => {
     if (meta) load();
   }, [meta, load]);
@@ -51,6 +88,38 @@ export default function LeadsPage() {
     setPage((current) => (current ? { ...current, items: current.items.map((item) => (item.id === lead.id ? lead : item)) } : current));
     announceWebsiteEnquiriesChanged();
   };
+  const pickView = (next: LeadViewMode) => {
+    localStorage.setItem("crm-leads-view", next);
+    setView(next);
+  };
+
+  /** Board: a card dropped on another column. Lost asks why first. */
+  async function move(lead: Lead, stage: LeadStage, lostReason?: string) {
+    if (stage === "LOST" && lostReason === undefined) return setLosing(lead);
+    setMoving(true);
+    setNotice(null);
+    // Show it in the new column straight away; the reload puts it in its proper place.
+    setBoard((current) =>
+      current && {
+        columns: current.columns.map((column) => {
+          const without = column.items.filter((item) => item.id !== lead.id);
+          if (column.stage === stage) return { ...column, total: column.total + 1, items: [{ ...lead, stage }, ...without] };
+          return without.length !== column.items.length ? { ...column, total: column.total - 1, items: without } : column;
+        }),
+      },
+    );
+    try {
+      await crmApi.update(lead.id, { stage, ...(lostReason ? { lostReason } : {}) });
+      setNotice(`${lead.name} moved to ${STAGE_META[stage].label}.`);
+      announceWebsiteEnquiriesChanged();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setMoving(false);
+      setLosing(null);
+      load();
+    }
+  }
 
   if (!meta) {
     return <div className="px-6 py-8 sm:px-8">{error ? <FormAlert status="danger">{error}</FormAlert> : <Spinner />}</div>;
@@ -62,16 +131,38 @@ export default function LeadsPage() {
         title="Leads"
         description={meta.role === "STAFF" ? "The leads you look after." : "Every enquiry from your website, plus the leads your team adds by hand."}
         actions={
-          <Button onPress={() => setCreating(true)}>
-            <Plus className="size-4" aria-hidden /> New lead
-          </Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <LeadViewTabs value={view} onChange={pickView} />
+            {meta.role !== "STAFF" && (
+              <Button variant="secondary" onPress={() => setTeamsOpen(true)}>
+                <UsersRound className="size-4" aria-hidden /> Teams
+              </Button>
+            )}
+            <Button onPress={() => setCreating(true)}>
+              <Plus className="size-4" aria-hidden /> New lead
+            </Button>
+          </div>
         }
       />
-      <LeadStageTabs value={(filter.stage === "OPEN" ? "ALL" : filter.stage) ?? "ALL"} counts={page?.counts ?? null} onChange={(stage) => update({ stage })} />
-      <LeadFilters meta={meta} filter={filter} search={search} onSearch={(value) => { setSearch(value); setFilter((current) => ({ ...current, page: 1 })); }} onChange={update} />
+      {page && <FollowUpAlert overdue={page.followUps.overdue} today={page.followUps.today} active={filter.followUp} onPick={(followUp) => { if (view === "calendar") pickView("list"); update({ followUp }); }} />}
+      {view === "list" && <LeadStageTabs value={(filter.stage === "OPEN" ? "ALL" : filter.stage) ?? "ALL"} counts={page?.counts ?? null} onChange={(stage) => update({ stage })} />}
+      {view !== "calendar" && (
+        <LeadFilters meta={meta} filter={filter} search={search} onSearch={(value) => { setSearch(value); setFilter((current) => ({ ...current, page: 1 })); }} onChange={update} />
+      )}
       {error && <FormAlert status="danger">{error}</FormAlert>}
+      {notice && view === "board" && <FormAlert status="success">{notice}</FormAlert>}
 
-      {!page ? (
+      {view === "calendar" ? (
+        <FollowUpCalendar meta={meta} onOpen={setOpenId} refreshKey={calendarKey} />
+      ) : view === "board" ? (
+        !board ? (
+          <div className="grid place-items-center py-16">
+            <Spinner />
+          </div>
+        ) : (
+          <LeadBoard board={board} onOpen={(lead) => setOpenId(lead.id)} onMove={(lead, stage) => void move(lead, stage)} />
+        )
+      ) : !page ? (
         <div className="grid place-items-center py-16">
           <Spinner />
         </div>
@@ -116,6 +207,8 @@ export default function LeadsPage() {
           }}
         />
       )}
+      {losing && <LostReasonModal leadName={losing.name} isPending={moving} onCancel={() => setLosing(null)} onConfirm={(reason) => void move(losing, "LOST", reason)} />}
+      {teamsOpen && <TeamsDialog meta={meta} onClose={() => { setTeamsOpen(false); load(); }} onChanged={loadMeta} />}
       {creating && (
         <LeadFormDialog
           meta={meta}

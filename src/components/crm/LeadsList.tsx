@@ -1,10 +1,22 @@
 import type { Lead } from "../../api/crm.ts";
 import { timeAgo } from "../enquiries/enquiry-labels.ts";
-import { ORIGIN_LABEL, SOURCE_LABEL } from "./lead-labels.ts";
+import { followUpWhen, ORIGIN_LABEL, SOURCE_LABEL } from "./lead-labels.ts";
 import { PriorityPill, StagePill, TagChips } from "./LeadBadges.tsx";
 
 const TH = "px-4 py-2.5 text-left text-xs font-medium uppercase tracking-wide text-ink-muted";
 const TD = "px-4 py-3 align-top";
+
+/** The next planned step, red when overdue. */
+function NextStep({ lead }: { lead: Lead }) {
+  const next = lead.nextFollowUp;
+  if (!next) return <span className="text-ink-muted">—</span>;
+  return (
+    <div className={next.overdue ? "text-rose-700" : "text-ink-body"} title={next.note}>
+      <div className="whitespace-nowrap font-medium">{followUpWhen(next.dueAt)}</div>
+      <div className="max-w-[14rem] truncate text-xs text-ink-muted">{next.note}</div>
+    </div>
+  );
+}
 
 function sourceText(lead: Lead) {
   return lead.source === "WEBSITE" ? ORIGIN_LABEL[lead.origin] : SOURCE_LABEL[lead.source];
@@ -23,6 +35,7 @@ export default function LeadsList({ leads, onOpen, showWebsite }: { leads: Lead[
               <th className={TH}>Stage</th>
               <th className={TH}>Priority</th>
               <th className={TH}>Owner</th>
+              <th className={TH}>Next follow-up</th>
               <th className={`${TH} text-right`}>Received</th>
             </tr>
           </thead>
@@ -52,7 +65,13 @@ export default function LeadsList({ leads, onOpen, showWebsite }: { leads: Lead[
                 <td className={TD}>
                   <PriorityPill priority={lead.priority} />
                 </td>
-                <td className={`${TD} text-ink-body`}>{lead.owner?.fullName ?? <span className="text-ink-muted">Not assigned</span>}</td>
+                <td className={`${TD} text-ink-body`}>
+                  {lead.owner?.fullName ?? <span className="text-ink-muted">Not assigned</span>}
+                  {lead.team && <div className="text-xs text-ink-muted">{lead.team.name}</div>}
+                </td>
+                <td className={TD}>
+                  <NextStep lead={lead} />
+                </td>
                 <td className={`${TD} whitespace-nowrap text-right text-ink-muted`}>{timeAgo(lead.createdAt)}</td>
               </tr>
             ))}

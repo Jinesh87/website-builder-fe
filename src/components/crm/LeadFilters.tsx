@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Search, SlidersHorizontal } from "lucide-react";
-import type { CrmMeta, LeadFilter, LeadOrigin, LeadPriority, LeadSort, LeadSource } from "../../api/crm.ts";
+import type { CrmMeta, FollowUpFilter, LeadFilter, LeadOrigin, LeadPriority, LeadSort, LeadSource } from "../../api/crm.ts";
 import SelectInput from "../ui/SelectInput.tsx";
-import { LEAD_PRIORITIES, LEAD_SOURCES, ORIGIN_LABEL, PRIORITY_META, SORT_OPTIONS, SOURCE_LABEL } from "./lead-labels.ts";
+import { FOLLOW_UP_FILTERS, LEAD_PRIORITIES, LEAD_SOURCES, ORIGIN_LABEL, PRIORITY_META, SORT_OPTIONS, SOURCE_LABEL } from "./lead-labels.ts";
 
 const ANY = "ANY";
 const inputClass = "h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink";
@@ -18,7 +18,7 @@ type Props = {
 /** Search always shows; the other filters fold away on a phone. */
 export default function LeadFilters({ meta, filter, search, onSearch, onChange }: Props) {
   const [open, setOpen] = useState(false);
-  const active = [filter.source, filter.origin, filter.priority, filter.tag, filter.owner, filter.websiteId, filter.from, filter.to].filter(Boolean).length;
+  const active = [filter.source, filter.origin, filter.priority, filter.followUp, filter.tag, filter.owner, filter.team, filter.websiteId, filter.from, filter.to].filter(Boolean).length;
   const pick = <T extends string>(value: T) => (value === ANY ? undefined : value);
   const manager = meta.role !== "STAFF";
 
@@ -62,6 +62,13 @@ export default function LeadFilters({ meta, filter, search, onSearch, onChange }
           options={[{ value: ANY, label: "Any priority" }, ...LEAD_PRIORITIES.map((value) => ({ value, label: PRIORITY_META[value].label }))]}
           className="min-w-36"
         />
+        <SelectInput
+          ariaLabel="Follow-up"
+          value={filter.followUp ?? ANY}
+          onChange={(value: string) => onChange({ followUp: pick(value) as FollowUpFilter | undefined })}
+          options={[{ value: ANY, label: "Any follow-up" }, ...FOLLOW_UP_FILTERS]}
+          className="min-w-44"
+        />
         {meta.tags.length > 0 && (
           <SelectInput
             ariaLabel="Tag"
@@ -82,6 +89,15 @@ export default function LeadFilters({ meta, filter, search, onSearch, onChange }
               { value: "none", label: "Not assigned" },
               ...meta.people.filter((person) => person.id !== meta.me.id).map((person) => ({ value: person.id, label: person.fullName })),
             ]}
+            className="min-w-36"
+          />
+        )}
+        {meta.teams.length > 0 && (
+          <SelectInput
+            ariaLabel="Team"
+            value={filter.team ?? ANY}
+            onChange={(value: string) => onChange({ team: pick(value) })}
+            options={[{ value: ANY, label: "Any team" }, { value: "none", label: "No team" }, ...meta.teams.map((team) => ({ value: team.id, label: team.name }))]}
             className="min-w-36"
           />
         )}
@@ -106,7 +122,7 @@ export default function LeadFilters({ meta, filter, search, onSearch, onChange }
           <button
             type="button"
             className="h-9 px-2 text-sm font-medium text-brand hover:underline"
-            onClick={() => onChange({ source: undefined, origin: undefined, priority: undefined, tag: undefined, owner: undefined, websiteId: undefined, from: undefined, to: undefined })}
+            onClick={() => onChange({ source: undefined, origin: undefined, priority: undefined, followUp: undefined, tag: undefined, owner: undefined, team: undefined, websiteId: undefined, from: undefined, to: undefined })}
           >
             Clear filters
           </button>
