@@ -4,6 +4,7 @@ import { Label, Switch } from "@heroui/react";
 import { appointmentSlotsApi, type AppointmentSlot } from "../../api/appointments.ts";
 import { errorMessage } from "../../api/http.ts";
 import { websitesApi, type WebsiteDetail } from "../../api/websites.ts";
+import { useMay } from "../../auth/use-may.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import AppointmentSlotList from "./AppointmentSlotList.tsx";
 import AppointmentSlotPlanner from "./AppointmentSlotPlanner.tsx";
@@ -28,6 +29,9 @@ export default function AppointmentsPanel({
   website: WebsiteDetail;
   onChange: (website: WebsiteDetail) => void;
 }) {
+  // Switching it on, booking rules and WhatsApp are the owner's.
+  const { isStaff } = useMay();
+  const views = isStaff ? VIEWS.filter((item) => item.id === "bookings" || item.id === "slots") : VIEWS;
   const [turning, setTurning] = useState(false);
   const [turnError, setTurnError] = useState<string | null>(null);
   const [slots, setSlots] = useState<AppointmentSlot[]>([]);
@@ -36,7 +40,7 @@ export default function AppointmentsPanel({
   // The sub-tab lives in ?section= so the sidebar links (Bookings, Time slots, …) open it directly.
   const [searchParams, setSearchParams] = useSearchParams();
   const section = searchParams.get("section");
-  const chosen: View = VIEWS.some((item) => item.id === section) ? (section as View) : "bookings";
+  const chosen: View = views.some((item) => item.id === section) ? (section as View) : "bookings";
   const setView = (next: View) =>
     setSearchParams(
       (current) => {
@@ -79,8 +83,10 @@ export default function AppointmentsPanel({
   }
 
   const on = website.appointmentsEnabled;
+  if (isStaff && !on) return <FormAlert status="warning">Appointments are off on this website. The business owner can turn them on.</FormAlert>;
   return (
     <div className="space-y-4">
+      {!isStaff && (
       <section className="rounded-xl border border-line bg-surface p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
@@ -108,10 +114,11 @@ export default function AppointmentsPanel({
           </div>
         )}
       </section>
+      )}
 
       {on && APPOINTMENT_BOOKINGS_ENABLED && (
         <div role="tablist" aria-label="Appointments" className="flex gap-1 rounded-lg border border-line bg-surface p-1">
-          {VIEWS.map((item) => (
+          {views.map((item) => (
             <button key={item.id} type="button" role="tab" aria-selected={view === item.id} onClick={() => setView(item.id)}
               className={`flex-1 rounded-md px-3 py-2 text-sm ${view === item.id ? "bg-brand/10 font-medium text-brand" : "text-ink-body hover:bg-canvas"}`}>
               {item.label}

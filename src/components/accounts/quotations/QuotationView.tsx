@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { AccountsApi, AccountsSettings, InvoiceDetail } from "../../../api/accounts.ts";
 import { QUOTATION_STATUS_LABEL, type QuotationAction, type QuotationDetail } from "../../../api/accounts-books.ts";
+import Allowed from "../../../auth/Allowed.tsx";
 import { errorMessage } from "../../../api/http.ts";
 import { formatInr, formatWhen } from "../../shop/shop-format.ts";
 import CommonModal from "../../ui/AppModal.tsx";
@@ -148,13 +149,15 @@ export default function QuotationView({
           confirmed={quotation.status === "accepted" || quotation.status === "invoiced"}
           text="The customer said yes. Run the work as a project, stage by stage."
         />
-        <QuotationActions
+        <Allowed to="accounts.edit">
+<QuotationActions
           quotation={quotation}
           busy={busy}
           onAction={(action, reason) => void changeStatus(action, reason)}
           onEdit={() => setMode("edit")}
           onInvoice={() => setMode("invoice")}
         />
+</Allowed>
       </Card>
       <EarlierVersions
         text="Kept as the customer got them, each time the quotation was changed after it was sent."

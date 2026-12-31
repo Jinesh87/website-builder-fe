@@ -4,6 +4,7 @@ import { Button, Spinner } from "@heroui/react";
 import { Search } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
 import { shopApi, type ShopOrder, type ShopReturnFilter, type ShopReturnPage } from "../../api/shop.ts";
+import { useMay } from "../../auth/use-may.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import { GuestBadge, RefundBadge } from "./ShopOrderBadges.tsx";
 import ShopOrderDetail from "./ShopOrderDetail.tsx";
@@ -42,6 +43,7 @@ export default function ShopReturnsPanel({ websiteId }: { websiteId: string }) {
   const [data, setData] = useState<ShopReturnPage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const { may } = useMay();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [refundingId, setRefundingId] = useState<string | null>(null);
@@ -231,7 +233,7 @@ export default function ShopReturnsPanel({ websiteId }: { websiteId: string }) {
                       <RefundState order={order} />
                     </td>
                     <td className="px-5 py-3 text-right" onClick={(event) => event.stopPropagation()}>
-                      {canRefund ? (
+                      {canRefund && may("sales.refunds") ? (
                         confirmId === order.id ? (
                           <div className="inline-flex flex-wrap items-center justify-end gap-2">
                             <span className="text-xs text-ink">Refund {formatInr(order.totalPaise)}?</span>

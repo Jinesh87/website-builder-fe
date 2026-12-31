@@ -118,6 +118,12 @@ export function projectRunsApi(websiteId: string) {
     removeTask: (id: string, stageId: string, taskId: string) =>
       request<{ project: Project }>(`${stage(id, stageId)}/tasks/${taskId}`, { method: "DELETE" }).then(one),
     attach: (id: string, stageId: string, mediaId: string) => post(`${stage(id, stageId)}/files`, { mediaId }),
+    /** Straight to the stage, for staff (they have no media library). */
+    upload: (id: string, stageId: string, file: File) => {
+      const form = new FormData();
+      form.set("file", file);
+      return request<{ project: Project }>(`${stage(id, stageId)}/upload`, { method: "POST", body: form }).then(one);
+    },
     detach: (id: string, stageId: string, mediaId: string) =>
       request<{ project: Project }>(`${stage(id, stageId)}/files/${mediaId}`, { method: "DELETE" }).then(one),
     complete: (id: string, stageId: string) => post(`${stage(id, stageId)}/complete`),

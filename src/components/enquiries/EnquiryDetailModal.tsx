@@ -1,3 +1,4 @@
+import { useMay } from "../../auth/use-may.ts";
 import { useEffect, useState, type ReactNode } from "react";
 import { Button, Spinner } from "@heroui/react";
 import { ArrowRightLeft, Check, Copy, Inbox, MailCheck, MailWarning, Reply, Send, StickyNote, Trash2 } from "lucide-react";
@@ -32,6 +33,7 @@ export default function EnquiryDetailModal({
   onReply,
   onDelete,
 }: EnquiryDetailModalProps) {
+  const { isStaff } = useMay();
   const [enquiry, setEnquiry] = useState(initial);
   const [activity, setActivity] = useState<EnquiryActivity[] | null>(null);
   const [files, setFiles] = useState<EnquiryAttachment[]>([]);
@@ -130,9 +132,11 @@ export default function EnquiryDetailModal({
       subtitle={`Received ${formatWhen(enquiry.createdAt)}`}
       modalFooter={
         <div className="flex w-full items-center justify-between gap-3">
+          {!isStaff && (
           <Button size="sm" variant="ghost" className="text-ed-danger" onPress={() => onDelete(enquiry)}>
             <Trash2 className="size-4" aria-hidden /> Delete
           </Button>
+          )}
           <div className="flex items-center gap-2">
             <Button size="sm" variant="outline" onPress={onClose}>
               Close

@@ -12,6 +12,8 @@ import PosCustomerDialog, { WALK_IN, type PosCustomer } from "../../components/s
 import PosPaymentDialog from "../../components/shop/pos/PosPaymentDialog.tsx";
 import PosSaleCompleteDialog from "../../components/shop/pos/PosSaleCompleteDialog.tsx";
 import { addToCart, cartTotals, setQuantity, type PosCartLine, type PosDiscount } from "../../components/shop/pos/pos-cart.ts";
+import Allowed from "../../auth/Allowed.tsx";
+import { useMay } from "../../auth/use-may.ts";
 import FormAlert from "../../components/ui/FormAlert.tsx";
 import SelectInput from "../../components/ui/SelectInput.tsx";
 import { useDebouncedValue } from "../../hooks/use-debounced-value.ts";
@@ -24,6 +26,7 @@ type Dialog = "customer" | "payment" | null;
 
 /** In-store till: sell the shop's products at the counter, sharing stock and orders with the online shop. */
 export default function ShopPosPage() {
+  const { isStaff } = useMay();
   const { websites, error: listError, selectedId, selectWebsite } = useShopWebsites({ posOnly: true });
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -142,9 +145,11 @@ export default function ShopPosPage() {
             <Button size="sm" variant="outline" onPress={() => void refreshStock(selectedId)} aria-label="Refresh stock">
               <RefreshCw className="size-4" aria-hidden />
             </Button>
+            <Allowed to="sales.view">
             <Link to={`/shop/pos/sales?website=${selectedId}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
               <BarChart3 className="size-4" aria-hidden /> Today's sales
             </Link>
+            </Allowed>
           </>
         )}
       </header>
@@ -153,7 +158,7 @@ export default function ShopPosPage() {
         <div className="mt-4 max-w-2xl">
           <FormAlert status="danger">
             {listError ?? catalogError}
-            {catalogError && (
+            {catalogError && !isStaff && (
               <>
                 {" "}
                 <Link to={`/shop?website=${selectedId}&section=settings`} className="font-medium underline">

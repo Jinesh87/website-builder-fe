@@ -11,6 +11,7 @@ const DownloadCodeDialog = lazyWithRetry(
   () => import("../../../components/websites/DownloadCodeDialog.tsx"),
   { reloadKey: "topbar_download_code" },
 );
+import { useMay } from "../../../auth/use-may.ts";
 import { useEditor } from "../editor-context.ts";
 import { useBuilderPuck } from "../puck/puck-api.ts";
 import AutosaveIndicator from "./AutosaveIndicator.tsx";
@@ -48,6 +49,8 @@ type TopBarProps = {
 
 export default function TopBar({ back, onPublish }: TopBarProps) {
   const { website, draft, page, selectPage, role, device, setDevice, autosave, aiLock, leftPanel, setLeftPanel } = useEditor();
+  const { isStaff, may } = useMay();
+  const who = role === "SUPER_ADMIN" ? "Admin" : isStaff ? "Staff" : "Owner";
   const { startTour } = useTour();
   const history = useBuilderPuck((state) => state.history);
   const [downloadOpen, setDownloadOpen] = useState(false);
@@ -206,12 +209,12 @@ export default function TopBar({ back, onPublish }: TopBarProps) {
       </div>
 
       <AppTooltip
-        content={role === "SUPER_ADMIN" ? "Platform admin: can edit and publish any website" : "Owner: can edit and publish this website"}
+        content={role === "SUPER_ADMIN" ? "Platform admin: can edit and publish any website" : may("website.publish") ? `${who}: can edit and publish this website` : "Staff: can edit this website. The owner publishes it"}
         placement="bottom"
       >
         <span className="hidden items-center gap-1 text-ed-xs text-ed-muted xl:inline-flex cursor-default">
           {role === "SUPER_ADMIN" ? <ShieldCheck className="size-3.5" aria-hidden /> : <UserRound className="size-3.5" aria-hidden />}
-          {role === "SUPER_ADMIN" ? "Admin" : "Owner"}
+          {who}
         </span>
       </AppTooltip>
       <AppTooltip content="Help / Take a tour" placement="bottom">
@@ -258,7 +261,7 @@ export default function TopBar({ back, onPublish }: TopBarProps) {
         >
           <BookUp className="size-3.5" aria-hidden /> Save template
         </button>
-      ) : (
+      ) : may("website.publish") && (
         <button
           type="button"
           onClick={onPublish}

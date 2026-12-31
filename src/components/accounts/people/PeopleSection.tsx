@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Allowed from "../../../auth/Allowed.tsx";
 import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import type { AccountsApi } from "../../../api/accounts.ts";
@@ -55,9 +56,11 @@ function PeopleList({ api, kind, onOpen }: { api: AccountsApi; kind: PartyKind; 
       actions={
         <>
           <ShopSearchField value={search} onChange={setSearch} label="Name, phone, email or GSTIN" />
-          <Button size="sm" onPress={() => setAdding(true)}>
+          <Allowed to="accounts.edit">
+<Button size="sm" onPress={() => setAdding(true)}>
             <Plus className="size-4" aria-hidden /> Add {kind}
           </Button>
+</Allowed>
         </>
       }
     >

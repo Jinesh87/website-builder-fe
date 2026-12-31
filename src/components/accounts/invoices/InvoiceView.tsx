@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Allowed from "../../../auth/Allowed.tsx";
 import { Button } from "@heroui/react";
 import { Pencil } from "lucide-react";
 import type { AccountsApi, AccountsSettings } from "../../../api/accounts.ts";
@@ -121,12 +122,16 @@ export default function InvoiceView({
         {invoice.terms && <TermsBlock terms={invoice.terms} />}
         {invoice.status !== "cancelled" && (
           <div className="flex justify-end gap-2 border-t border-line px-5 py-3">
-            <Button size="sm" variant="outline" onPress={() => setCancelling(true)}>
+            <Allowed to="accounts.delete">
+<Button size="sm" variant="outline" onPress={() => setCancelling(true)}>
               Cancel invoice
             </Button>
-            <Button size="sm" variant="outline" onPress={() => setEditing(true)}>
+</Allowed>
+            <Allowed to="accounts.edit">
+<Button size="sm" variant="outline" onPress={() => setEditing(true)}>
               <Pencil className="size-4" aria-hidden /> Edit
             </Button>
+</Allowed>
           </div>
         )}
       </Card>

@@ -1,6 +1,7 @@
+import type { StaffCrmAccess, StaffPermission } from "./team.ts";
 import { request } from "./http.ts";
 
-/** STAFF: a client's team member, limited to support tickets. */
+/** STAFF: a client's team member, limited to what the owner allows on the Team page. */
 export type UserRole = "SUPER_ADMIN" | "CLIENT" | "PARTNER" | "STAFF";
 export type UserStatus = "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED";
 
@@ -15,6 +16,12 @@ export type AuthUser = {
   role: UserRole;
   status: UserStatus;
   emailVerified: boolean;
+  /** Staff only: what they may do. */
+  permissions?: StaffPermission[];
+  /** Staff only: which leads (CRM app) they see. */
+  crmAccess?: StaffCrmAccess;
+  /** Staff only: their team or department. */
+  team?: string | null;
   /**
    * posEnabled: one of the client's shops has the POS till on (shows POS under Shop).
    * supportTicketsFeatureEnabled: Apps page for support tickets and the Team page.

@@ -46,6 +46,8 @@ import PortfolioPanel from "../jewellery/PortfolioPanel.tsx";
 import SchoolSections from "../school/SchoolSections.tsx";
 import InstituteSetupCard from "../institute/InstituteSetupCard.tsx";
 import ShopTabs from "./ShopTabs.tsx";
+import Allowed from "../../auth/Allowed.tsx";
+import { useMay } from "../../auth/use-may.ts";
 import { parseShopSection, type ShopSection } from "./shop-sections.ts";
 import TempleProgrammesPanel from "../temple/TempleProgrammesPanel.tsx";
 import { TEMPLE_GROUPS } from "../../api/temple-content.ts";
@@ -80,7 +82,9 @@ export default function ShopPanel({
   settingsInSidebar?: boolean;
 }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const section = parseShopSection(searchParams.get("section"), website.shopEnabled, website);
+  const { isStaff, may } = useMay();
+  const site = isStaff ? { ...website, staffMay: may } : website;
+  const section = parseShopSection(searchParams.get("section"), website.shopEnabled, site);
 
   function setSection(next: ShopSection) {
     setSearchParams(
@@ -226,8 +230,8 @@ export default function ShopPanel({
 
   return (
     <div className="space-y-4">
-      {website.canSetUpInstitute && <InstituteSetupCard website={website} onChange={onChange} />}
-      <ShopTabs site={website} section={section} onSelect={setSection} awaitingReturns={awaitingReturns} settingsInSidebar={settingsInSidebar} />
+      {website.canSetUpInstitute && !isStaff && <InstituteSetupCard website={website} onChange={onChange} />}
+      <ShopTabs site={site} section={section} onSelect={setSection} awaitingReturns={awaitingReturns} settingsInSidebar={settingsInSidebar} />
 
       {section === "settings" && (
         <div className="space-y-4">
@@ -613,6 +617,7 @@ function ShopCatalog({
   /** Material Depot: the product form has Technical specifications and Applications. */
   productSpecs: boolean;
 }) {
+  const { may } = useMay();
   const [categories, setCategories] = useState<ShopCategory[] | null>(null);
   const [products, setProducts] = useState<ShopProduct[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -752,6 +757,7 @@ function ShopCatalog({
           Optional — products can also be created without a category. Edit a category to set its group, photo and order;
           templates like ARA Shops build their category tiles and menu from these.
         </p>
+        <Allowed to="sales.products">
         <div className="mt-4 flex max-w-xl gap-2">
           <input
             value={categoryName}
@@ -785,6 +791,7 @@ function ShopCatalog({
             <Plus className="size-4" aria-hidden />
           </Button>
         </div>
+        </Allowed>
         {categoryError && <p className="mt-2 text-xs text-ed-danger">{categoryError}</p>}
         {fixedGroups && (
           <div className="mt-4 rounded-lg border border-line bg-canvas p-3 text-xs text-ink">
@@ -802,7 +809,7 @@ function ShopCatalog({
             </p>
           </div>
         )}
-        {showGroups && <CategoryGroupsBar websiteId={websiteId} categories={categories} onChange={setCategories} />}
+        {showGroups && may("sales.products") && <CategoryGroupsBar websiteId={websiteId} categories={categories} onChange={setCategories} />}
         <ul className="mt-4 space-y-1">
           {categories.length === 0 && <li className="text-sm text-ink-muted">No categories yet.</li>}
           {categories.map((category) => (
@@ -833,6 +840,7 @@ function ShopCatalog({
             <h3 className="text-sm font-semibold text-ink">Products</h3>
             <p className="mt-0.5 text-xs text-ink-muted">Search by name, description, or variant.</p>
           </div>
+          <Allowed to="sales.products">
           <div className="flex gap-2">
             {templeGroups && categories.some((item) => item.productCount > 0) && (
               <Button size="sm" variant="outline" onPress={() => setArranging(true)}>
@@ -846,6 +854,7 @@ function ShopCatalog({
               <Plus className="size-4" aria-hidden /> Add product
             </Button>
           </div>
+          </Allowed>
         </div>
 
         {viewing ? (
@@ -927,6 +936,7 @@ function ShopCatalog({
                 </span>
                 <span className="shrink-0 text-sm text-ink">{priceLabel(product)}</span>
               </button>
+              <Allowed to="sales.products">
               <button
                 type="button"
                 onClick={() => openProduct(product)}
@@ -935,6 +945,7 @@ function ShopCatalog({
               >
                 <Pencil className="size-3.5" aria-hidden />
               </button>
+              </Allowed>
             </div>
             );
           })}
@@ -1062,9 +1073,11 @@ function ProductVariants({
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink">
           <ChevronLeft className="size-4" aria-hidden /> Products
         </button>
+        <Allowed to="sales.products">
         <Button size="sm" variant="outline" onPress={onEdit}>
           <Pencil className="size-3.5" aria-hidden /> Edit
         </Button>
+        </Allowed>
       </div>
       <div className="px-5 py-4">
         <h3 className="text-base font-semibold text-ink">{product.name}</h3>

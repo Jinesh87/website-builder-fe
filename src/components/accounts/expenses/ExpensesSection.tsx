@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Allowed from "../../../auth/Allowed.tsx";
 import { Button } from "@heroui/react";
 import { Plus, Trash2 } from "lucide-react";
 import { PAYMENT_METHODS, type AccountsApi } from "../../../api/accounts.ts";
@@ -61,9 +62,11 @@ export default function ExpensesSection({ api }: { api: AccountsApi }) {
           <>
             <ShopSearchField value={search} onChange={setSearch} label="Paid to, note or reference" />
             <SelectInput ariaLabel="Type of expense" className="w-48" value={category} onChange={setCategory} options={CATEGORY_OPTIONS} />
-            <Button size="sm" onPress={() => setEditing("new")}>
+            <Allowed to="accounts.edit">
+<Button size="sm" onPress={() => setEditing("new")}>
               <Plus className="size-4" aria-hidden /> Add expense
             </Button>
+</Allowed>
           </>
         }
       >
@@ -98,9 +101,11 @@ export default function ExpensesSection({ api }: { api: AccountsApi }) {
                       {expense.gstPaise > 0 && <p className="text-xs text-ink-muted">{formatInr(expense.gstPaise)} GST</p>}
                     </td>
                     <td className="px-5 py-3 text-right" onClick={(event) => event.stopPropagation()}>
-                      <Button size="sm" variant="ghost" isIconOnly aria-label="Delete this expense" onPress={() => setRemoving(expense)}>
+                      <Allowed to="accounts.delete">
+<Button size="sm" variant="ghost" isIconOnly aria-label="Delete this expense" onPress={() => setRemoving(expense)}>
                         <Trash2 className="size-4" aria-hidden />
                       </Button>
+</Allowed>
                     </td>
                   </tr>
                 ))}

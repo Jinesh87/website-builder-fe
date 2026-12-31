@@ -1,3 +1,4 @@
+import { useMay } from "../../../../auth/use-may.ts";
 import { useState } from "react";
 import { Bookmark, BookmarkPlus, BookUp, LayoutTemplate, Plus, Trash2 } from "lucide-react";
 import { ApiError, errorMessage, type FieldIssue } from "../../../../api/http.ts";
@@ -24,6 +25,7 @@ function sectionSaveError(err: unknown): Error {
 }
 
 export default function TemplatesPanel() {
+  const { isStaff } = useMay();
   const { website, savedSections, setSavedSections, autosave, notify, setLeftPanel } = useEditor();
   const dispatch = useBuilderPuck((state) => state.dispatch);
   const selectedIndex = useBuilderPuck((state) => state.appState.ui.itemSelector?.index ?? null);
@@ -94,6 +96,7 @@ export default function TemplatesPanel() {
             <BookmarkPlus className="size-3.5 text-ed-muted" aria-hidden />
             {selectedItem ? "Save selected section" : "Select a section to save it"}
           </button>
+          {!isStaff && (
           <button
             type="button"
             onClick={() => {
@@ -117,6 +120,7 @@ export default function TemplatesPanel() {
               </>
             )}
           </button>
+          )}
         </div>
 
         <SectionLabel>Saved sections</SectionLabel>

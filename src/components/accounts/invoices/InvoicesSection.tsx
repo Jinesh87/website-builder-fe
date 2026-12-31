@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Allowed from "../../../auth/Allowed.tsx";
 import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import type { AccountsApi, AccountsSettings, InvoiceFilter } from "../../../api/accounts.ts";
@@ -79,9 +80,11 @@ function InvoiceList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => vo
               { value: "cancelled", label: "Cancelled" },
             ]}
           />
-          <Button size="sm" onPress={onNew}>
+          <Allowed to="accounts.edit">
+<Button size="sm" onPress={onNew}>
             <Plus className="size-4" aria-hidden /> New invoice
           </Button>
+</Allowed>
         </>
       }
     >

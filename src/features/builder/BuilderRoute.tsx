@@ -21,7 +21,8 @@ export default function BuilderRoute() {
   const location = useLocation();
   const { user } = useAuth();
   const role = user?.role === "SUPER_ADMIN" ? "SUPER_ADMIN" : "CLIENT";
-  const backTo = role === "SUPER_ADMIN" ? "/admin/websites" : "/websites";
+  const isStaff = user?.role === "STAFF";
+  const backTo = role === "SUPER_ADMIN" ? "/admin/websites" : isStaff ? "/edit-website" : "/websites";
   const justCreated = (location.state as CreatedState | null)?.created === true;
   const handedBack = useHandedBackLink();
   const [attempt, setAttempt] = useState(0);
@@ -114,7 +115,7 @@ export default function BuilderRoute() {
             handedBack ??
             (state.data.website.isTemplateStudio
               ? { to: "/admin/templates", label: "Templates" }
-              : { to: backTo, label: role === "SUPER_ADMIN" ? "All websites" : "My websites" })
+              : { to: backTo, label: role === "SUPER_ADMIN" ? "All websites" : isStaff ? "Websites" : "My websites" })
           }
           justCreated={justCreated}
         />

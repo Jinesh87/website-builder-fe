@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import Allowed from "../../../auth/Allowed.tsx";
 import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import type { AccountsApi, AccountsItem, AccountsItemPage, AccountsSettings, ItemType } from "../../../api/accounts.ts";
@@ -84,9 +85,11 @@ export default function ItemsSection({ api, settings }: { api: AccountsApi; sett
               { value: "service", label: "Services" },
             ]}
           />
-          <Button size="sm" onPress={() => setEditing({ item: null })}>
+          <Allowed to="accounts.edit">
+<Button size="sm" onPress={() => setEditing({ item: null })}>
             <Plus className="size-4" aria-hidden /> Add item
           </Button>
+</Allowed>
         </>
       }
     >
@@ -125,10 +128,13 @@ export default function ItemsSection({ api, settings }: { api: AccountsApi; sett
                   </td>
                   {settings.shopOn && <td className="px-3 py-3 text-ink-body">{item.type === "service" ? "—" : item.listed ? "Shown" : "Hidden"}</td>}
                   <td className="whitespace-nowrap px-5 py-3 text-right">
-                    <Button size="sm" variant="outline" onPress={() => setEditing({ item })}>
+                    <Allowed to="accounts.edit">
+<Button size="sm" variant="outline" onPress={() => setEditing({ item })}>
                       Edit
-                    </Button>{" "}
-                    <Button
+                    </Button>
+</Allowed>{" "}
+                    <Allowed to="accounts.delete">
+<Button
                       size="sm"
                       variant="ghost"
                       onPress={() => {
@@ -138,6 +144,7 @@ export default function ItemsSection({ api, settings }: { api: AccountsApi; sett
                     >
                       Delete
                     </Button>
+</Allowed>
                   </td>
                 </tr>
               ))}

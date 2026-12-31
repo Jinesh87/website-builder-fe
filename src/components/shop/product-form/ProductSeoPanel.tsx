@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMay } from "../../../auth/use-may.ts";
 import { Button } from "@heroui/react";
 import { ChevronDown, Sparkles } from "lucide-react";
 import { errorMessage } from "../../../api/http.ts";
@@ -38,6 +39,7 @@ function lengthNote(length: number, limit: number): string {
 
 /** Search engine title, description and keywords for the product page, with an AI suggestion to review. */
 export default function ProductSeoPanel({ websiteId, draft, categoryName, shopPriceRequest = false, onChange }: Props) {
+  const { isStaff } = useMay();
   const [open, setOpen] = useState(false);
   const [keywordText, setKeywordText] = useState(draft.seoKeywords.join(", "));
   const [writing, setWriting] = useState(false);
@@ -97,10 +99,12 @@ export default function ProductSeoPanel({ websiteId, draft, categoryName, shopPr
         <div className="space-y-4 border-t border-line px-4 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-ink-muted">How this product appears in Google search results.</p>
+            {!isStaff && (
             <Button size="sm" variant="secondary" onPress={() => void writeWithAi()} isPending={writing}>
               <Sparkles className="size-4" aria-hidden />
               Write with AI
             </Button>
+            )}
           </div>
           {note && (
             <p className={`text-xs ${note.tone === "error" ? "text-red-600" : "text-emerald-700"}`} role="status">

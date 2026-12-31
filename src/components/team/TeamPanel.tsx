@@ -8,7 +8,7 @@ import ConfirmDialog from "../ui/ConfirmDialog.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import RowActionsMenu, { type RowActionItem } from "../ui/RowActionsMenu.tsx";
 import StaffFormModal from "./StaffFormModal.tsx";
-import { ACCESS_SHORT, CRM_ACCESS_SHORT, STATUS_META } from "./team-labels.ts";
+import { accessSummary, STATUS_META } from "./team-labels.ts";
 
 type RowAction = "edit" | "invite" | "disable" | "enable" | "remove";
 
@@ -25,8 +25,9 @@ function rowActions(member: StaffMember): RowActionItem<RowAction>[] {
 }
 
 /** The company's staff logins: add, edit, disable or remove them. */
-export default function TeamPanel() {
+export default function TeamPanel({ modules }: { modules: string[] }) {
   const [members, setMembers] = useState<StaffMember[] | null>(null);
+  const [teams, setTeams] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<StaffMember | "new" | null>(null);
   const [removing, setRemoving] = useState<StaffMember | null>(null);
@@ -35,7 +36,10 @@ export default function TeamPanel() {
   useEffect(() => {
     teamApi
       .list()
-      .then(setMembers)
+      .then((data) => {
+        setMembers(data.members);
+        setTeams(data.teams);
+      })
       .catch((err: unknown) => setError(errorMessage(err)));
   }, []);
 
@@ -87,7 +91,7 @@ export default function TeamPanel() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-ink-body">
-          Staff sign in with their own email and password. They only see support tickets and the leads you allow: never your websites, billing or settings.
+          Each person signs in with their own email and password, and sees only what you allow. They never see your plan, payments or settings.
         </p>
         <Button onPress={() => setEditing("new")}>
           <UserPlus className="size-4" aria-hidden />
@@ -108,7 +112,7 @@ export default function TeamPanel() {
           <div className="px-6 py-14 text-center">
             <Users className="mx-auto size-8 text-ink-muted" aria-hidden />
             <p className="mt-3 font-medium text-ink">No staff yet</p>
-            <p className="mt-1 text-sm text-ink-muted">Add the people who answer your customers' tickets.</p>
+            <p className="mt-1 text-sm text-ink-muted">Add the people who work with you, and choose what each one can do.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -116,7 +120,7 @@ export default function TeamPanel() {
               <thead className="border-b border-line bg-canvas/60 text-xs text-ink-muted">
                 <tr>
                   <th className={TH}>Name</th>
-                  <th className={TH}>Sees</th>
+                  <th className={TH}>Can use</th>
                   <th className={TH}>Status</th>
                   <th className={TH}>Last signed in</th>
                   <th className={TH}>
@@ -136,8 +140,12 @@ export default function TeamPanel() {
                           {member.phone ? ` · ${member.phone}` : ""}
                         </p>
                       </td>
-                      <td className={`${TD} whitespace-nowrap text-ink-body`}>{ACCESS_SHORT[member.ticketAccess]}
-                        <span className="block text-xs text-ink-muted">{CRM_ACCESS_SHORT[member.crmAccess ?? "NONE"]}</span>
+                      <td className={`${TD} text-ink-body`}>
+                        {member.team && <p className="font-medium text-ink">{member.team} team</p>}
+                        {accessSummary(member).map((line) => (
+                          <p key={line}>{line}</p>
+                        ))}
+                        {accessSummary(member).length === 0 && <p className="text-ink-muted">Nothing yet</p>}
                       </td>
                       <td className={TD}>
                         <span title={status.hint} className={`rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>
@@ -166,10 +174,15 @@ export default function TeamPanel() {
 
       {editing && (
         <StaffFormModal
+          modules={modules}
+          teams={teams}
           member={editing === "new" ? undefined : editing}
           onClose={() => setEditing(null)}
           onSaved={(member, inviteSent) => {
             replace(member);
+            // A new team shows in the list for the next person.
+            const team = member.team?.trim();
+            if (team) setTeams((list) => (list.some((name) => name.toLowerCase() === team.toLowerCase()) ? list : [...list, team].sort()));
             setEditing(null);
             if (inviteSent === false) setError(`${member.fullName} was added, but the invite email couldn't be sent. Use "Send the invite again".`);
             else toast.success(inviteSent ? `Invite sent to ${member.email}` : "Saved");
@@ -186,7 +199,7 @@ export default function TeamPanel() {
         onConfirm={confirmRemove}
         onCancel={() => setRemoving(null)}
       >
-        {removing?.fullName} will lose their login. Tickets assigned to them become unassigned. To keep their login for later, disable it instead.
+        {removing?.fullName} will lose their login. Tickets and project stages given to them are left without a person. To keep their login for later, disable it instead.
       </ConfirmDialog>
     </div>
   );

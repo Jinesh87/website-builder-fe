@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Allowed from "../../../auth/Allowed.tsx";
 import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import type { AccountsApi, AccountsSettings } from "../../../api/accounts.ts";
@@ -47,9 +48,11 @@ function QuotationList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => 
         <>
           <ShopSearchField value={search} onChange={setSearch} label="Number, customer or phone" />
           <SelectInput ariaLabel="Status" className="w-40" value={status} onChange={setStatus} options={STATUSES} />
-          <Button size="sm" onPress={onNew}>
+          <Allowed to="accounts.edit">
+<Button size="sm" onPress={onNew}>
             <Plus className="size-4" aria-hidden /> New quotation
           </Button>
+</Allowed>
         </>
       }
     >

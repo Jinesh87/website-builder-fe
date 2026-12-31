@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Allowed from "../../../auth/Allowed.tsx";
 import { Button } from "@heroui/react";
 import { Plus, Trash2 } from "lucide-react";
 import { PAYMENT_METHODS, type InvoicePaymentMethod } from "../../../api/accounts.ts";
@@ -62,9 +63,11 @@ export default function PaymentsCard({
       text={refund ? `${formatInr(-duePaise)} ${refundText}` : duePaise > 0 ? `${formatInr(duePaise)} still due` : recordablePaise ? "Not recorded for this purchase" : "Nothing due"}
       actions={
         open > 0 && (
-          <Button size="sm" variant={refund ? "outline" : "primary"} onPress={() => setRecording(true)}>
+          <Allowed to="accounts.edit">
+<Button size="sm" variant={refund ? "outline" : "primary"} onPress={() => setRecording(true)}>
             {!refund && <Plus className="size-4" aria-hidden />} {refund ? refundButton : "Record payment"}
           </Button>
+</Allowed>
         )
       }
     >
@@ -87,9 +90,11 @@ export default function PaymentsCard({
                 {payment.createdBy && <span className="text-ink-muted"> · {payment.createdBy}</span>}
               </span>
               <span className="font-medium tabular-nums text-ink">{payment.amountPaise < 0 ? `−${formatInr(-payment.amountPaise)}` : formatInr(payment.amountPaise)}</span>
-              <Button size="sm" variant="ghost" isIconOnly aria-label="Remove this payment" onPress={() => setRemoving(payment)}>
+              <Allowed to="accounts.delete">
+<Button size="sm" variant="ghost" isIconOnly aria-label="Remove this payment" onPress={() => setRemoving(payment)}>
                 <Trash2 className="size-4" aria-hidden />
               </Button>
+</Allowed>
             </li>
           ))}
         </ul>

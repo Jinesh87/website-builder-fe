@@ -1,3 +1,5 @@
+import type { StaffPermission } from "../../api/team.ts";
+
 /** The views of the Shop page (`?section=`), in tab order. */
 export type ShopSection =
   | "category"
@@ -128,7 +130,20 @@ export const SETTINGS_SECTION_IDS: string[] = SETTINGS_SECTIONS.map(
 export const isSettingsSection = (id: string) =>
   SETTINGS_SECTION_IDS.includes(id);
 
-export type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean; hasSchool?: boolean; hasJewellery?: boolean; loyaltyFeatureEnabled?: boolean; giftCardFeatureEnabled?: boolean };
+export type SiteKind = { hasTempleSchedule: boolean; hasInstitute?: boolean; hasSchool?: boolean; hasJewellery?: boolean; loyaltyFeatureEnabled?: boolean; giftCardFeatureEnabled?: boolean; /** Set for staff: what they may do. */ staffMay?: (permission: StaffPermission) => boolean };
+
+/** The views staff can be given, and what each needs. The other views are the owner's. */
+const STAFF_SECTIONS: Partial<Record<string, StaffPermission>> = {
+  category: "sales.view",
+  products: "sales.view",
+  customers: "sales.view",
+  orders: "sales.view",
+  returns: "sales.view",
+  inventory: "sales.view",
+  "inventory-log": "sales.view",
+  coupons: "sales.offers",
+  offers: "sales.offers",
+};
 
 /** School sites take fees and nothing else: no products, stock, delivery, returns or shop promotions. */
 const NOT_FOR_SCHOOLS = new Set<string>(["category", "products", "returns", "coupons", "delivery", "inventory", "inventory-log", "stock-alerts", "loyalty", "gift-cards", "whatsapp"]);
@@ -143,6 +158,10 @@ export function sectionLabel(tab: Tab, site: SiteKind): string {
 /** Temple sites also get Temple schedule, Festivals and Community programmes; institute sites Courses and Workshops;
  * jewellery sites Collections and Portfolio; school sites Admissions, Campus visits and the other school views. */
 export function sectionShown(id: string, site: SiteKind) {
+  if (site.staffMay) {
+    const needs = STAFF_SECTIONS[id];
+    if (!needs || !site.staffMay(needs)) return false;
+  }
   if (site.hasSchool && NOT_FOR_SCHOOLS.has(id)) return false;
   if (id.startsWith("temple-")) return site.hasTempleSchedule;
   if (id.startsWith("institute-")) return Boolean(site.hasInstitute);
@@ -158,6 +177,7 @@ const SHOP_SECTION_IDS = new Set<string>(
 );
 
 function defaultShopSection(shopEnabled: boolean, site: SiteKind): ShopSection {
+  if (site.staffMay) return site.hasSchool ? "orders" : "products";
   if (site.hasSchool) return "school-admissions";
   return shopEnabled ? "products" : "settings";
 }

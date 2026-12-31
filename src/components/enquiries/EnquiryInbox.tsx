@@ -6,6 +6,7 @@ import type { Enquiry, EnquiryList, EnquiryStatus } from "../../api/enquiries.ts
 import { errorMessage } from "../../api/http.ts";
 import ConfirmDialog from "../ui/ConfirmDialog.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
+import { useMay } from "../../auth/use-may.ts";
 import RowActionsMenu, { type RowActionItem } from "../ui/RowActionsMenu.tsx";
 import TablePagination from "../ui/TablePagination.tsx";
 import { useDebouncedValue } from "../../hooks/use-debounced-value.ts";
@@ -432,10 +433,11 @@ function RowMenu({
   inboxName: string;
   onAction: (action: RowAction) => void;
 }) {
+  const { isStaff } = useMay();
   const items: RowActionItem<RowAction>[] = [
     { id: "toggle-read", label: enquiry.read ? "Mark as unread" : "Mark as read" },
     ...(emailNotSent(enquiry) ? [{ id: "resend" as const, label: `Resend email to ${inboxName}` }] : []),
-    { id: "delete", label: "Delete", danger: true },
+    ...(isStaff ? [] : [{ id: "delete" as const, label: "Delete", danger: true }]),
   ];
 
   return (

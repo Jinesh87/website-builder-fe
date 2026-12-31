@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
-import type { ProjectPerson, ProjectsApi, Workflow, WorkflowStage } from "../../api/projects.ts";
+import { NO_PEOPLE, type ProjectPeople, type ProjectsApi, type Workflow, type WorkflowStage } from "../../api/projects.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import TextInput from "../ui/TextInput.tsx";
 import { BackButton, Card } from "../accounts/accounts-ui.tsx";
@@ -23,13 +23,13 @@ export default function WorkflowEditor({ api, workflow, start, onBack, onSaved }
   const [name, setName] = useState(start.name);
   const [description, setDescription] = useState(start.description ?? "");
   const [stages, setStages] = useState<WorkflowStage[]>(start.stages);
-  const [people, setPeople] = useState<ProjectPerson[]>([]);
+  const [people, setPeople] = useState<ProjectPeople>(NO_PEOPLE);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const problem = draftProblem(name, stages);
 
   useEffect(() => {
-    api.people().then(setPeople).catch(() => setPeople([]));
+    api.people().then(setPeople).catch(() => setPeople(NO_PEOPLE));
   }, [api]);
   const billed = billTotal(stages);
 

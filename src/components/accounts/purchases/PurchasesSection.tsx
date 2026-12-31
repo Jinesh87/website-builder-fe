@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Allowed from "../../../auth/Allowed.tsx";
 import { Button } from "@heroui/react";
 import { Plus, Undo2 } from "lucide-react";
 import { itemLabel, type AccountsApi } from "../../../api/accounts.ts";
@@ -38,9 +39,11 @@ function PurchaseList({ api, onNew, onOpen }: { api: AccountsApi; onNew: () => v
       actions={
         <>
           <ShopSearchField value={search} onChange={setSearch} label="Supplier, bill number or item" />
-          <Button size="sm" onPress={onNew}>
+          <Allowed to="accounts.edit">
+<Button size="sm" onPress={onNew}>
             <Plus className="size-4" aria-hidden /> New purchase
           </Button>
+</Allowed>
         </>
       }
     >
@@ -120,9 +123,11 @@ function PurchaseView({ api, purchaseId, onBack }: { api: AccountsApi; purchaseI
               </Button>
             )}
             {purchase.units > 0 && (
-              <Button size="sm" variant="outline" onPress={() => setReturning(true)}>
+              <Allowed to="accounts.edit">
+<Button size="sm" variant="outline" onPress={() => setReturning(true)}>
                 <Undo2 className="size-4" aria-hidden /> Return goods
               </Button>
+</Allowed>
             )}
           </>
         }
