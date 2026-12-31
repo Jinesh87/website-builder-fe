@@ -562,6 +562,10 @@ function base(websiteId: string): string {
   return `/websites/${websiteId}/shop`;
 }
 
+/** Poojas the temple template's Home page shows. */
+export const HOME_PRODUCTS_MAX = 4;
+export type HomeProduct = { id: string; name: string; categoryName: string; picked: boolean };
+
 export const shopApi = {
   categories: (websiteId: string) =>
     request<{ categories: ShopCategory[] }>(`${base(websiteId)}/categories`).then((data) => data.categories),
@@ -587,6 +591,13 @@ export const shopApi = {
   /** `withProducts`: delete the category's products too (after the owner confirms). */
   deleteCategory: (websiteId: string, categoryId: string, withProducts = false) =>
     request<void>(`${base(websiteId)}/categories/${categoryId}${withProducts ? "?withProducts=true" : ""}`, { method: "DELETE" }),
+
+  /** Every pooja on the site; `picked` ones are chosen for the Home page, in order. */
+  homeProducts: (websiteId: string) =>
+    request<{ products: HomeProduct[] }>(`${base(websiteId)}/home-products`).then((data) => data.products),
+
+  saveHomeProducts: (websiteId: string, productIds: string[]) =>
+    request<{ products: HomeProduct[] }>(`${base(websiteId)}/home-products`, { method: "PUT", body: { productIds } }).then((data) => data.products),
 
   products: (websiteId: string, params: ShopProductQuery = {}) =>
     request<ShopProductPage>(`${base(websiteId)}/products${productQuery(params)}`),
