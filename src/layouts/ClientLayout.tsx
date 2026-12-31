@@ -117,5 +117,5 @@ export default function ClientLayout() {
     enquiries.total,
     unreadTickets,
   );
-  return <AppShell tone="light" nav={nav} roleLabel="Client" />;
+  return <AppShell tone="navy" nav={nav} roleLabel="Client" />;
 }
