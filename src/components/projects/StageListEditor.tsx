@@ -1,12 +1,12 @@
 import { useState } from "react";
-import type { ProjectPerson, WorkflowStage } from "../../api/projects.ts";
+import type { ProjectPeople, WorkflowStage } from "../../api/projects.ts";
 import StageCard from "./StageCard.tsx";
 import { isStarted, type StageLock } from "./stage-locks.ts";
 import { firstOn, moveStage } from "./workflow-draft.ts";
 
 type Props = {
   stages: WorkflowStage[];
-  people: ProjectPerson[];
+  people: ProjectPeople;
   onChange: (update: (current: WorkflowStage[]) => WorkflowStage[]) => void;
   /** Only in a running project: what can't change on each stage. */
   locks?: Map<string, StageLock>;

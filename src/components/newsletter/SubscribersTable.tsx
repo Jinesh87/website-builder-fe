@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useMay } from "../../auth/use-may.ts";
 import { Button, SearchField, Spinner } from "@heroui/react";
 import { Download, Mail, Trash2 } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
@@ -35,6 +36,7 @@ export default function SubscribersTable({ api, onChanged }: { api: NewsletterAp
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const { isStaff } = useMay();
   const [exporting, setExporting] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Subscriber | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -130,10 +132,12 @@ export default function SubscribersTable({ api, onChanged }: { api: NewsletterAp
             <SearchField.ClearButton />
           </SearchField.Group>
         </SearchField>
+        {!isStaff && (
         <Button size="sm" variant="outline" onPress={() => void exportCsv()} isPending={exporting} isDisabled={!data || data.total === 0}>
           <Download className="size-4" aria-hidden />
           Download CSV
         </Button>
+        )}
         {loading && data && <Spinner size="sm" aria-label="Updating" />}
       </div>
 
@@ -187,9 +191,11 @@ export default function SubscribersTable({ api, onChanged }: { api: NewsletterAp
                       </td>
                       <td className={`${TD} whitespace-nowrap text-ink-body`}>{formatWhen(item.createdAt)}</td>
                       <td className={`${TD} text-right`}>
+                        {!isStaff && (
                         <Button size="sm" variant="ghost" aria-label={`Remove ${item.email}`} onPress={() => setPendingDelete(item)}>
                           <Trash2 className="size-4" aria-hidden />
                         </Button>
+                        )}
                       </td>
                     </tr>
                   );

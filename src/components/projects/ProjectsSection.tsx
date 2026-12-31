@@ -12,11 +12,13 @@ import { Card, ListState, Pager } from "../accounts/accounts-ui.tsx";
 import StatusBadge from "../accounts/StatusBadge.tsx";
 import { useList } from "../accounts/use-list.ts";
 import NewProjectDialog, { type ProjectSource } from "./NewProjectDialog.tsx";
+import { useProjectAccess } from "./project-access.ts";
 import { PROJECT_FILTERS, PROJECT_STATUS } from "./project-labels.ts";
 import ProjectView from "./ProjectView.tsx";
 
 /** Projects → Projects: every job, where it stands and who has it now. */
 export default function ProjectsSection({ api, workflowsApi, websiteId, onWorkflows }: { api: ProjectRunsApi; workflowsApi: ProjectsApi; websiteId: string; onWorkflows: () => void }) {
+  const access = useProjectAccess();
   const [search, setSearch] = useState("");
   const query = useDebouncedValue(search.trim(), 250);
   const [filter, setFilter] = useState<ProjectFilter>("open");
@@ -47,16 +49,18 @@ export default function ProjectsSection({ api, workflowsApi, websiteId, onWorkfl
         title="Projects"
         text="Each job, the stage it is at and who has it now. Open one to tick tasks, add files and move it on."
         actions={
-          <Button size="sm" onPress={() => setCreating({ from: null })}>
-            <Plus className="size-4" /> New project
-          </Button>
+          access.edit && (
+            <Button size="sm" onPress={() => setCreating({ from: null })}>
+              <Plus className="size-4" /> New project
+            </Button>
+          )
         }
       >
         <div className="flex flex-wrap gap-3 border-b border-line px-5 py-3">
           <ShopSearchField value={search} onChange={setSearch} label="Search by project, customer or phone" />
           <SelectInput ariaLabel="Show" value={filter} onChange={setFilter} options={PROJECT_FILTERS} className="w-56" />
         </div>
-        <ListState error={error} loading={!data && !error} empty={data?.total === 0 ? (query ? "No projects match." : "No projects here yet.") : null} />
+        <ListState error={error} loading={!data && !error} empty={data?.total === 0 ? (query ? "No projects match." : access.view ? "No projects here yet." : "No projects with a stage for you here.") : null} />
         {data && data.projects.length > 0 && (
           <ul className="divide-y divide-line">
             {data.projects.map((row) => (
@@ -93,7 +97,7 @@ export default function ProjectsSection({ api, workflowsApi, websiteId, onWorkfl
         )}
         {data && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
       </Card>
-      {creating && (
+      {creating && access.edit && (
         <NewProjectDialog
           api={api}
           workflowsApi={workflowsApi}

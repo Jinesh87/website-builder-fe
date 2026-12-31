@@ -11,10 +11,11 @@ export function announceWebsiteEnquiriesChanged(): void {
 }
 
 /** New enquiries across the client's websites; polls while the tab is visible. */
-export function useWebsiteEnquiryCounts(): WebsiteEnquiryCounts {
+export function useWebsiteEnquiryCounts(enabled = true): WebsiteEnquiryCounts {
   const [counts, setCounts] = useState(EMPTY);
 
   useEffect(() => {
+    if (!enabled) return;
     let cancelled = false;
     const load = () => {
       websiteEnquiryCountsApi()
@@ -31,7 +32,7 @@ export function useWebsiteEnquiryCounts(): WebsiteEnquiryCounts {
       window.clearInterval(timer);
       window.removeEventListener(CHANGED_EVENT, load);
     };
-  }, []);
+  }, [enabled]);
 
   return counts;
 }

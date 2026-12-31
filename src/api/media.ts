@@ -184,6 +184,17 @@ export function uploadProblem(file: File, onlyKind?: MediaKind): string | null {
   return null;
 }
 
+/** Project stages also take Word and Excel files. Browsers often leave their type empty, so the name decides. */
+const OFFICE_FILE = /\.(docx?|xlsx?)$/i;
+export const STAGE_FILE_ACCEPT = "image/*,video/mp4,video/webm,application/pdf,.doc,.docx,.xls,.xlsx";
+
+export function stageFileProblem(file: File): string | null {
+  if (OFFICE_FILE.test(file.name)) {
+    return file.size > MAX_UPLOAD_BYTES.DOCUMENT ? `“${file.name}” is ${formatBytes(file.size)}. The limit is ${formatBytes(MAX_UPLOAD_BYTES.DOCUMENT)}.` : null;
+  }
+  return kindOfFile(file) ? uploadProblem(file) : `“${file.name}” isn't a supported file. Use a photo, video, PDF, Word or Excel file.`;
+}
+
 /** A client as the Super Admin media page lists it. */
 export type MediaClientSummary = {
   id: string;

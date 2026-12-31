@@ -1,3 +1,4 @@
+import { useMay } from "../../auth/use-may.ts";
 import { Suspense, useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 import { Button, SearchField, Spinner } from "@heroui/react";
 import { AlertCircle, CheckCircle2, Folder, FolderPlus, Images, Pencil, Trash2, Type, Upload, X } from "lucide-react";
@@ -76,6 +77,7 @@ type MediaLibraryProps = {
 };
 
 export default function MediaLibrary({ clientId, requiresClient = false, websiteId, onPick, onlyKind }: MediaLibraryProps) {
+  const { isStaff } = useMay();
   const canManage = !requiresClient || Boolean(clientId);
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState<KindFilter>(onlyKind ?? "");
@@ -193,8 +195,8 @@ export default function MediaLibrary({ clientId, requiresClient = false, website
     if (!canManage) return;
     const chosen = [...list];
     const [single] = chosen;
-    // Animated GIFs and SVGs can't be used as a source for AI variations, so they upload directly.
-    if (chosen.length === 1 && kindOfFile(single) === "IMAGE" && single.type !== "image/gif" && single.type !== "image/svg+xml" &&!uploadProblem(single, onlyKind)) {
+    // Animated GIFs and SVGs can't be used as a source for AI variations, so they upload directly. So do staff uploads: AI is the owner's.
+    if (!isStaff && chosen.length === 1 && kindOfFile(single) === "IMAGE" && single.type !== "image/gif" && single.type !== "image/svg+xml" &&!uploadProblem(single, onlyKind)) {
       setPendingImage(single);
       return;
     }
@@ -431,6 +433,7 @@ export default function MediaLibrary({ clientId, requiresClient = false, website
                 )}
               </div>
             ))}
+            {!isStaff && (
             <button
               type="button"
               onClick={() => setFolderDialog({ mode: "create" })}
@@ -438,6 +441,7 @@ export default function MediaLibrary({ clientId, requiresClient = false, website
             >
               <FolderPlus className="size-4" aria-hidden /> New folder
             </button>
+            )}
           </nav>
         )}
 

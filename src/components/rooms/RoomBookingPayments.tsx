@@ -1,3 +1,4 @@
+import { useMay } from "../../auth/use-may.ts";
 import { useState } from "react";
 import { Button } from "@heroui/react";
 import { errorMessage } from "../../api/http.ts";
@@ -21,6 +22,8 @@ const when = (value: string) => new Date(value).toLocaleString("en-IN", { day: "
 /** A booking's money: what is paid and due, every payment, and ways to take the rest (at the hotel or by link). */
 export default function RoomBookingPayments({ api, booking, onChanged }: { api: RoomsApi; booking: RoomBooking; onChanged: (booking: RoomBooking) => void }) {
   const [adding, setAdding] = useState(false);
+  // Refunds are the owner's.
+  const { isStaff } = useMay();
   const [refunding, setRefunding] = useState(false);
   const [refundAmount, setRefundAmount] = useState("");
   const [refundNote, setRefundNote] = useState("");
@@ -191,7 +194,7 @@ export default function RoomBookingPayments({ api, booking, onChanged }: { api: 
                 </span>
               </span>
               <span className="flex items-center gap-2">
-                {item.method === "HOTEL" && item.status === "PENDING" ? (
+                {!isStaff && item.method === "HOTEL" && item.status === "PENDING" ? (
                   <Button size="sm" variant="secondary" onPress={() => givenBack(item.id)} isDisabled={busy}>
                     Mark given back
                   </Button>
@@ -215,7 +218,7 @@ export default function RoomBookingPayments({ api, booking, onChanged }: { api: 
 
       {feedback && <FormAlert status={feedback.status}>{feedback.message}</FormAlert>}
 
-      {!adding && !refunding && (due || booking.netPaidPaise > 0) && (
+      {!adding && !refunding && (due || (booking.netPaidPaise > 0 && !isStaff)) && (
         <div className="flex flex-wrap gap-2">
           {due && (
             <Button size="sm" onPress={openForm}>
@@ -232,7 +235,7 @@ export default function RoomBookingPayments({ api, booking, onChanged }: { api: 
               </Button>
             </>
           )}
-          {booking.netPaidPaise > 0 && (
+          {booking.netPaidPaise > 0 && !isStaff && (
             <Button size="sm" variant="secondary" onPress={openRefund}>
               Refund
             </Button>

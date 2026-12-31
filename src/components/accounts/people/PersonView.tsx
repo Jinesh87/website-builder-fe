@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Allowed from "../../../auth/Allowed.tsx";
 import { Button } from "@heroui/react";
 import { Pencil } from "lucide-react";
 import { INVOICE_STATUS_LABEL, type AccountsApi, type InvoiceStatus, type PurchaseStatus } from "../../../api/accounts.ts";
@@ -68,9 +69,11 @@ export default function PersonView({ api, kind, partyId, onBack }: { api: Accoun
             <span className="font-medium">{other.name}</span>
             {other.onWebsite && " (website customer)"} has the same phone, email or GSTIN. Is it the same person?
           </p>
-          <Button size="sm" variant="outline" onPress={() => setJoining(other)}>
+          <Allowed to="accounts.delete">
+<Button size="sm" variant="outline" onPress={() => setJoining(other)}>
             Yes, join them
           </Button>
+</Allowed>
         </div>
       ))}
       <Card
@@ -79,13 +82,17 @@ export default function PersonView({ api, kind, partyId, onBack }: { api: Accoun
         actions={
           <>
             {person.records.length === 0 && (
-              <Button size="sm" variant="ghost" onPress={() => setDeleting(true)}>
+              <Allowed to="accounts.delete">
+<Button size="sm" variant="ghost" onPress={() => setDeleting(true)}>
                 Delete
               </Button>
+</Allowed>
             )}
-            <Button size="sm" variant="outline" onPress={() => setEditing(true)}>
+            <Allowed to="accounts.edit">
+<Button size="sm" variant="outline" onPress={() => setEditing(true)}>
               <Pencil className="size-4" aria-hidden /> Edit
             </Button>
+</Allowed>
           </>
         }
       >

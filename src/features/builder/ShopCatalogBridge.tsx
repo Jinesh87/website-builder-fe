@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { pricesHidden, shopApi, type ShopCoupon, type ShopProduct } from "../../api/shop.ts";
+import { useMay } from "../../auth/use-may.ts";
 import { shopDeliveryApi } from "../../api/shop-delivery.ts";
 import { ShopCatalogProvider } from "../../site-kit/shop-catalog.tsx";
 import { RoomsPreviewProvider } from "../../site-kit/room-preview.tsx";
@@ -103,6 +104,7 @@ export function WebsiteShopCatalogProvider({
   selection?: Record<string, string>;
   children: ReactNode;
 }) {
+  const seesCoupons = useMay().may("sales.offers");
   const [products, setProducts] = useState<ShopCatalogProduct[] | null>(null);
   const [coupons, setCoupons] = useState<ShopCoupon[]>([]);
   const [delivery, setDelivery] = useState<ShopCatalogDelivery | null>(null);
@@ -128,7 +130,7 @@ export function WebsiteShopCatalogProvider({
       .catch(() => {
         if (!cancel) setProducts([]);
       });
-    shopApi
+    if (seesCoupons) shopApi
       .coupons(website.id)
       .then((rows) => {
         if (!cancel) setCoupons(rows.filter(isPublicCoupon));
@@ -164,7 +166,7 @@ export function WebsiteShopCatalogProvider({
     return () => {
       cancel = true;
     };
-  }, [website?.id, website?.shopEnabled, website?.shopFeatureEnabled, website?.shopReturnDays]);
+  }, [website?.id, website?.shopEnabled, website?.shopFeatureEnabled, website?.shopReturnDays, seesCoupons]);
 
   // Match ProductDetailSection: with no slug, the canvas previews products[0].
   const previewProduct =

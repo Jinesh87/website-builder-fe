@@ -1,4 +1,5 @@
 import type { ProjectDetails } from "../../api/project-runs.ts";
+import { useProjectAccess } from "./project-access.ts";
 import { rupeeText } from "../accounts/accounts-draft.ts";
 import { DateInput } from "../accounts/accounts-ui.tsx";
 import { rupeesToPaise } from "../shop/pos/pos-cart.ts";
@@ -46,6 +47,7 @@ export function projectFormProblem(form: ProjectForm): string | null {
 
 /** Name, customer, scope, budget and timeline of a project. The start date is set once, when it is created. */
 export default function ProjectFields({ form, onChange, isNew = false }: { form: ProjectForm; onChange: (form: ProjectForm) => void; isNew?: boolean }) {
+  const { money } = useProjectAccess();
   const set = (key: keyof ProjectForm) => (value: string) => onChange({ ...form, [key]: value });
   return (
     <div className="space-y-4">
@@ -57,8 +59,8 @@ export default function ProjectFields({ form, onChange, isNew = false }: { form:
       </div>
       <TextAreaInput label="Agreed scope" name="scope" rows={3} value={form.scope} onChange={set("scope")} placeholder="What you agreed to do" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <TextInput label="Agreed price ₹" name="value" value={form.value} onChange={set("value")} description="What the customer pays." />
-        <TextInput label="Budget ₹" name="budget" value={form.budget} onChange={set("budget")} description="What the job may cost you." />
+        {money && <TextInput label="Agreed price ₹" name="value" value={form.value} onChange={set("value")} description="What the customer pays." />}
+        {money && <TextInput label="Budget ₹" name="budget" value={form.budget} onChange={set("budget")} description="What the job may cost you." />}
         {isNew && <DateInput label="Start date" value={form.startDate} onChange={set("startDate")} />}
         <DateInput label="Deadline" value={form.deadline} min={form.startDate} onChange={set("deadline")} />
       </div>

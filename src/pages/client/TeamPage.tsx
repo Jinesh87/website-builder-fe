@@ -1,25 +1,16 @@
-import { Users } from "lucide-react";
 import PageHeader from "../../components/app/PageHeader.tsx";
 import TeamPanel from "../../components/team/TeamPanel.tsx";
 import { useAuth } from "../../auth/auth-context.ts";
 
-/** Client "Team" page: staff logins that answer support tickets. */
+/** Client "Team" page: staff logins, each with its own access. */
 export default function TeamPage() {
   const { user } = useAuth();
-  const enabled = Boolean(user?.client?.supportTicketsFeatureEnabled);
+  const modules = user?.client?.activeModules ?? [];
   return (
     <div className="px-6 py-8 sm:px-8">
-      <PageHeader title="Team" description="Add staff to answer support tickets and follow up leads." />
+      <PageHeader title="Team" description="Give each person their own login, and choose what they can see and do." />
       <div className="mt-6">
-        {enabled ? (
-          <TeamPanel />
-        ) : (
-          <div className="rounded-xl border border-line bg-surface px-6 py-14 text-center">
-            <Users className="mx-auto size-8 text-ink-muted" aria-hidden />
-            <p className="mt-3 font-medium text-ink">Team isn't available yet</p>
-            <p className="mt-1 text-sm text-ink-muted">Install Support tickets under Apps to add your team.</p>
-          </div>
-        )}
+        <TeamPanel modules={modules} />
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDebouncedValue } from "../../hooks/use-debounced-value.ts";
+import Allowed from "../../auth/Allowed.tsx";
+import { useMay } from "../../auth/use-may.ts";
 import { Button, Spinner } from "@heroui/react";
 import { ChevronLeft, Plus, Upload } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
@@ -40,8 +42,11 @@ export function ShopInventoryPanel({ websiteId, lowStockAt }: { websiteId: strin
   const optionNames = optionColumns(items ?? []);
   // Shoppers waiting for an out-of-stock option ("Notify me when it's back"), shown next to its stock.
   const [waiting, setWaiting] = useState<Record<string, number>>({});
+  const { isStaff } = useMay();
 
   useEffect(() => {
+    // Stock alerts are the owner's.
+    if (isStaff) return;
     let cancelled = false;
     stockAlertsApi(websiteId)
       .waiting()
@@ -52,7 +57,7 @@ export function ShopInventoryPanel({ websiteId, lowStockAt }: { websiteId: strin
     return () => {
       cancelled = true;
     };
-  }, [websiteId, reloadKey]);
+  }, [websiteId, reloadKey, isStaff]);
 
   useEffect(() => {
     setPage(1);
@@ -108,12 +113,14 @@ export function ShopInventoryPanel({ websiteId, lowStockAt }: { websiteId: strin
             </Button>
           )}
           <StockListDownloadButton websiteId={websiteId} onError={setError} size="sm" />
-          <Button size="sm" variant="outline" onPress={() => setUploading(true)} isDisabled={!data || (data.total === 0 && !query && !lowOnly)}>
+          <Allowed to={["sales.products", "accounts.edit"]}>
+<Button size="sm" variant="outline" onPress={() => setUploading(true)} isDisabled={!data || (data.total === 0 && !query && !lowOnly)}>
             <Upload className="size-4" aria-hidden /> Upload stock list
           </Button>
           <Button size="sm" onPress={() => setAdding({})} isDisabled={!data || (data.total === 0 && !query && !lowOnly)}>
             <Plus className="size-4" aria-hidden /> Add quantity
           </Button>
+</Allowed>
         </div>
       </div>
       {error && (
@@ -182,9 +189,11 @@ export function ShopInventoryPanel({ websiteId, lowStockAt }: { websiteId: strin
                     )}
                   </td>
                   <td className="px-5 py-3 text-right">
-                    <Button size="sm" variant="outline" onPress={() => setAdding({ variant: item })}>
+                    <Allowed to={["sales.products", "accounts.edit"]}>
+<Button size="sm" variant="outline" onPress={() => setAdding({ variant: item })}>
                       Add
                     </Button>
+</Allowed>
                   </td>
                 </tr>
               ))}

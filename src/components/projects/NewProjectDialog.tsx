@@ -3,12 +3,13 @@ import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
 import type { Project, ProjectRunsApi, SourceChoice } from "../../api/project-runs.ts";
-import type { ProjectPerson, ProjectsApi, Workflow, WorkflowStage } from "../../api/projects.ts";
+import { NO_PEOPLE, type ProjectPeople, type ProjectsApi, type Workflow, type WorkflowStage } from "../../api/projects.ts";
 import { formatInr } from "../shop/shop-format.ts";
 import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 import { todayInIndia } from "../accounts/accounts-draft.ts";
+import { useProjectAccess } from "./project-access.ts";
 import ProjectFields, { projectForm, projectFormProblem, readProjectForm } from "./ProjectFields.tsx";
 import StageListEditor from "./StageListEditor.tsx";
 import { copyStages, daysText, newStage, plannedDays, stagesProblem } from "./workflow-draft.ts";
@@ -29,10 +30,11 @@ const key = (source: ProjectSource) => `${source.kind}:${source.id}`;
 
 /** Starts a project: the sale it comes from, its scope, budget and timeline, then the workflow and its stages set up for this job. */
 export default function NewProjectDialog({ api, workflowsApi, startFrom, onClose, onCreated, onNoWorkflow }: Props) {
+  const { money } = useProjectAccess();
   const [workflows, setWorkflows] = useState<Workflow[] | null>(null);
   const [workflowId, setWorkflowId] = useState("");
   const [stages, setStages] = useState<WorkflowStage[]>([]);
-  const [people, setPeople] = useState<ProjectPerson[]>([]);
+  const [people, setPeople] = useState<ProjectPeople>(NO_PEOPLE);
   const [form, setForm] = useState(() => projectForm({ startDate: todayInIndia() }));
   const [choices, setChoices] = useState<Choice[]>([]);
   const [source, setSource] = useState<Choice | null>(null);
@@ -47,10 +49,12 @@ export default function NewProjectDialog({ api, workflowsApi, startFrom, onClose
         if (list[0]) pick(list[0]);
       })
       .catch((err: unknown) => setError(errorMessage(err)));
-    workflowsApi.people().then(setPeople).catch(() => setPeople([]));
+    workflowsApi.people().then(setPeople).catch(() => setPeople(NO_PEOPLE));
   }, [workflowsApi]);
 
   useEffect(() => {
+    // Orders and quotations show prices.
+    if (!money) return;
     const of = (kind: ProjectSource["kind"]) => (list: SourceChoice[]): Choice[] => list.map((item) => ({ ...item, kind }));
     const none = (): Choice[] => [];
     const wantedOrder = startFrom?.kind === "order" ? startFrom.id : null;
@@ -66,7 +70,7 @@ export default function NewProjectDialog({ api, workflowsApi, startFrom, onClose
       if (first) applySource(first);
       else if (startFrom) setError(startFrom.kind === "order" ? "That order already has a project, or it isn't confirmed yet." : "That quotation already has a project, or it isn't accepted yet.");
     });
-  }, [api]);
+  }, [api, money]);
 
   /** Fills the form from the sale. Phone, email and scope are copied from it when the project is saved. */
   function applySource(next: Choice | null) {

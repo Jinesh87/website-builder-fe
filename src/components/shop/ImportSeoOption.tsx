@@ -1,3 +1,4 @@
+import { useMay } from "../../auth/use-may.ts";
 import { Checkbox, Label } from "@heroui/react";
 
 type Props = {
@@ -18,7 +19,9 @@ function costText(count: number, connectsEach: number | null): string {
 
 /** The import's "Write SEO with AI" tick box, with how many products and roughly what it costs. */
 export default function ImportSeoOption({ count, connectsEach, checked, onChange }: Props) {
-  if (count === 0) return null;
+  // AI spends the owner's connects.
+  const { isStaff } = useMay();
+  if (count === 0 || isStaff) return null;
   return (
     <div className="rounded-lg border border-line p-3">
       <Checkbox isSelected={checked} onChange={onChange}>

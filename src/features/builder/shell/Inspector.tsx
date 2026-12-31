@@ -1,3 +1,4 @@
+import { useMay } from "../../../auth/use-may.ts";
 import ImportedStyleForm from "../../../pages/websites/editor/ImportedStyleForm.tsx";
 import { alternateOf, convertDraftToBuilder, hasImportedHtml, switchToAlternate } from "../../../site-kit/imported-html-convert.ts";
 import { SwitchBackBar } from "../../../pages/websites/editor/ImportedHtmlForm.tsx";
@@ -250,6 +251,7 @@ function SectionInspector({ item, index }: { item: BuilderItem; index: number })
 function SiteInspector() {
   const { draft, page, themes, editDraft, selectPage, website, setWebsite, notify } = useEditor();
 
+  const { isStaff } = useMay();
   // Only the flag is taken from the response, so the editor's draft state is never replaced.
   const setSeoTools = async (seoToolsEnabled: boolean) => {
     const updated = await websitesApi.update(website.id, { seoToolsEnabled });
@@ -299,7 +301,8 @@ function SiteInspector() {
               key={page.id}
               page={page}
               pages={draft.pages}
-              website={website}
+              // The SEO tools use AI, which spends the owner's connects.
+              website={isStaff ? { ...website, seoToolsEnabled: false } : website}
               onChange={(patch) => {
                 const nextDraft = updatePageMeta(draft, page.id, patch);
                 editDraft(() => nextDraft);
@@ -314,10 +317,10 @@ function SiteInspector() {
                   updatePage(current, page.id, (p) => ({ ...p, sections }))
                 );
               }}
-              onSeoToolsChange={setSeoTools}
+              onSeoToolsChange={isStaff ? undefined : setSeoTools}
             />
 
-            {website?.seoToolsEnabled && (
+            {website?.seoToolsEnabled && !isStaff && (
               <div className="flex flex-col gap-2 border-t border-ed-border/70 px-4 py-4">
                 <p className="text-ed-xs font-semibold uppercase tracking-wider text-ed-muted">Whole site</p>
                 <p className="text-ed-xs text-ed-muted">Find pages and products with missing or weak SEO, and fix them with AI.</p>

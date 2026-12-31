@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import Allowed from "../../auth/Allowed.tsx";
 import { Button } from "@heroui/react";
 import { Eye, EyeOff, ImagePlus, Pencil, Trash2, X } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
@@ -148,6 +149,7 @@ export default function CategoryRow({
           </span>
         </div>
         <div className="flex shrink-0 gap-1">
+          <Allowed to="sales.products">
           <button
             type="button"
             onClick={() => void toggleVisible()}
@@ -166,6 +168,8 @@ export default function CategoryRow({
           >
             {editing ? <X className="size-3.5" aria-hidden /> : <Pencil className="size-3.5" aria-hidden />}
           </button>
+          </Allowed>
+          <Allowed to="sales.delete">
           <button
             type="button"
             onClick={() => onDelete(category)}
@@ -174,6 +178,7 @@ export default function CategoryRow({
           >
             <Trash2 className="size-3.5" aria-hidden />
           </button>
+          </Allowed>
         </div>
       </div>
 

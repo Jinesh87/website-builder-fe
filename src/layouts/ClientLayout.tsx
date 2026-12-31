@@ -54,6 +54,7 @@ const APPOINTMENT_LINKS: ShellNavChild[] = [
 const PROJECT_LINKS: ShellNavChild[] = [
   { label: "Projects", to: "/projects?section=projects", isDefault: true },
   { label: "Workflow templates", to: "/projects?section=workflows" },
+  { label: "Reports", to: "/projects?section=reports" },
 ];
 
 type NavFlags = { schoolOn: boolean; shopOn: boolean; posOn: boolean; appointmentsOn: boolean; supportOn: boolean; chatbotOn: boolean; newsletterOn: boolean; accountsOn: boolean; activeModules: string[] };
@@ -86,8 +87,8 @@ function clientNav({ schoolOn, shopOn, posOn, appointmentsOn, supportOn, chatbot
     ...(supportOn
       ? [{ label: "Support", icon: LifeBuoy, to: "/tickets", activePrefixes: ["/tickets"], badge: unreadTickets }]
       : []),
-    // Staff logins (for support tickets and leads) are added on the Team page.
-    ...(supportOn || activeModules.includes("crm") ? [{ label: "Team", icon: Users, to: "/team" }] : []),
+    // Staff logins, each with its own access.
+    { label: "Team", icon: Users, to: "/team" },
     { label: "Apps", icon: Blocks, to: "/apps" },
     { label: "Connects", icon: Coins, to: "/connects" },
     { label: "Account settings", icon: UserCog, to: "/account" },

@@ -2,6 +2,7 @@ import { memo, type ComponentType, type ReactNode } from "react";
 import { BookUp, Files, Images, Layers, LayoutTemplate, Plus, type LucideProps } from "lucide-react";
 import AppTooltip from "../../../components/ui/AppTooltip.tsx";
 import { AiSparklesIcon } from "../../../components/icons/AiSparklesIcon.tsx";
+import { useMay } from "../../../auth/use-may.ts";
 import { useEditor, type LeftPanelId } from "../editor-context.ts";
 import AddPanel from "./panels/AddPanel.tsx";
 import AssetsPanel from "./panels/AssetsPanel.tsx";
@@ -76,7 +77,9 @@ function RailButton({
 
 export default memo(function LeftRail() {
   const { leftPanel, setLeftPanel, aiOpen, setAiOpen, aiLock, role, website } = useEditor();
-  const isAiSite = website.builderType === "AI";
+  // AI spends the owner's connects.
+  const { isStaff } = useMay();
+  const isAiSite = website.builderType === "AI" && !isStaff;
   const inTemplateStudio = role === "SUPER_ADMIN" && website.isTemplateStudio;
   const panels = PANELS.filter((panel) => !panel.templateStudioOnly || inTemplateStudio);
   const active = panels.find((panel) => panel.id === leftPanel);

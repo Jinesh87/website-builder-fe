@@ -1,5 +1,6 @@
 import { Smartphone } from "lucide-react";
 import { withAppAnswer } from "../../../pages/websites/editor/AppField.tsx";
+import { useMay } from "../../../auth/use-may.ts";
 import { useEditor } from "../editor-context.ts";
 
 /**
@@ -8,7 +9,9 @@ import { useEditor } from "../editor-context.ts";
  */
 export default function AppOfferBar() {
   const { website, draft, editDraft, notify } = useEditor();
-  if (!website.appReady || draft.theme.app !== undefined) return null;
+  // The owner's choice.
+  const { isStaff } = useMay();
+  if (isStaff || !website.appReady || draft.theme.app !== undefined) return null;
 
   const answer = (enabled: boolean) => {
     editDraft((current) => ({ ...current, theme: withAppAnswer(current.theme, enabled) }));

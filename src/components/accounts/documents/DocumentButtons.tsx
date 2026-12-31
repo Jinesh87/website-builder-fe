@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Allowed from "../../../auth/Allowed.tsx";
 import { Button } from "@heroui/react";
 import { Download, Mail, Printer } from "lucide-react";
 import { errorMessage } from "../../../api/http.ts";
@@ -50,9 +51,11 @@ export default function DocumentButtons({
       <Button size="sm" variant="outline" onPress={() => void output("pdf")} isPending={busy === "pdf"}>
         <Download className="size-4" aria-hidden /> PDF
       </Button>
-      <Button size="sm" variant="outline" onPress={() => setEmailing(true)}>
+      <Allowed to="accounts.edit">
+<Button size="sm" variant="outline" onPress={() => setEmailing(true)}>
         <Mail className="size-4" aria-hidden /> Email
       </Button>
+</Allowed>
       {emailing && (
         <EmailDialog
           name={name}

@@ -3,14 +3,14 @@ import { Button } from "@heroui/react";
 import { Plus } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
 import type { Project, ProjectRunsApi } from "../../api/project-runs.ts";
-import type { ProjectPerson } from "../../api/projects.ts";
+import type { ProjectPeople } from "../../api/projects.ts";
 import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import { stageLock, toDraft, type StageLock } from "./stage-locks.ts";
 import StageListEditor from "./StageListEditor.tsx";
 import { newStage, stagesProblem } from "./workflow-draft.ts";
 
-type Props = { api: ProjectRunsApi; project: Project; people: ProjectPerson[]; onClose: () => void; onSaved: (project: Project) => void };
+type Props = { api: ProjectRunsApi; project: Project; people: ProjectPeople; onClose: () => void; onSaved: (project: Project) => void };
 
 /** Adds, removes, reorders and changes the stages of this project only. The workflow template stays as it is. */
 export default function ProjectStagesDialog({ api, project, people, onClose, onSaved }: Props) {

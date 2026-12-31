@@ -3,6 +3,7 @@ import { Button, Spinner } from "@heroui/react";
 import { ArrowLeft } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
 import { shopApi, type ShopOrder, type ShopOrderStatus } from "../../api/shop.ts";
+import { useMay } from "../../auth/use-may.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import { CodBadge, GuestBadge, PosBadge, RefundBadge, StatusBadge } from "./ShopOrderBadges.tsx";
 import PosOrderInfo from "./pos/PosOrderInfo.tsx";
@@ -143,7 +144,9 @@ export default function ShopOrderDetail({
     !!order && !!order.razorpayPaymentId && (order.refundStatus === "none" || order.refundStatus === "failed");
 
   const isPos = order?.channel === "pos";
-  const posCancellable = isPos && (order.status === "delivered" || order.status === "paid");
+  const { may } = useMay();
+  const statuses = UPDATE_STATUSES.filter((value) => may("sales.refunds") || value === order?.status || !["failed", "cancelled", "returned"].includes(value));
+  const posCancellable = may("sales.refunds") && isPos && (order.status === "delivered" || order.status === "paid");
 
   function applyRefund(next: ShopOrder, message: string) {
     setOrder(next);
@@ -203,6 +206,8 @@ export default function ShopOrderDetail({
             </div>
           ) : (
           <div className="flex flex-wrap items-end gap-3">
+            {may("sales.orders") && (
+            <>
             <label className="grid gap-1 text-xs font-medium text-ink-muted">
               Status
               <select
@@ -210,7 +215,7 @@ export default function ShopOrderDetail({
                 onChange={(event) => setStatus(event.target.value as ShopOrderStatus)}
                 className="h-9 min-w-[10rem] rounded-lg border border-ed-border bg-surface px-3 text-sm text-ink"
               >
-                {UPDATE_STATUSES.map((value) => (
+                {statuses.map((value) => (
                   <option key={value} value={value}>
                     {statusLabel(value)}
                   </option>
@@ -224,6 +229,8 @@ export default function ShopOrderDetail({
             >
               {saving ? "Saving…" : "Update status"}
             </Button>
+            </>
+            )}
             <div className="flex flex-wrap gap-2">
               <StatusBadge status={order.status} />
               <RefundBadge status={order.refundStatus} />
@@ -268,7 +275,7 @@ export default function ShopOrderDetail({
             />
           )}
 
-          {awaitingRefund(order) && (
+          {awaitingRefund(order) && may("sales.refunds") && (
             <OrderRefundBox
               websiteId={websiteId}
               order={order}

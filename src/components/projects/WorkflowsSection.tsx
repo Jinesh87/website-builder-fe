@@ -7,6 +7,7 @@ import CommonModal from "../ui/AppModal.tsx";
 import ConfirmDialog from "../ui/ConfirmDialog.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import { Card, ListState } from "../accounts/accounts-ui.tsx";
+import { useProjectAccess } from "./project-access.ts";
 import WorkflowEditor from "./WorkflowEditor.tsx";
 import { copyStages, daysText } from "./workflow-draft.ts";
 import { WORKFLOW_PRESETS } from "./workflow-presets.ts";
@@ -15,6 +16,7 @@ type Editing = { workflow: Workflow | null; start: { name: string; description: 
 
 /** Projects → Workflow templates: the client's own steps for each kind of job. */
 export default function WorkflowsSection({ api }: { api: ProjectsApi }) {
+  const access = useProjectAccess();
   const [workflows, setWorkflows] = useState<Workflow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -119,9 +121,11 @@ export default function WorkflowsSection({ api }: { api: ProjectsApi }) {
                   >
                     <Copy className="size-4" />
                   </Button>
-                  <Button size="sm" variant="ghost" isIconOnly aria-label={`Delete ${workflow.name}`} onPress={() => setRemoving(workflow)}>
-                    <Trash2 className="size-4" />
-                  </Button>
+                  {access.remove && (
+                    <Button size="sm" variant="ghost" isIconOnly aria-label={`Delete ${workflow.name}`} onPress={() => setRemoving(workflow)}>
+                      <Trash2 className="size-4" />
+                    </Button>
+                  )}
                 </div>
               </li>
             ))}

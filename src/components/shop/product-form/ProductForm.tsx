@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import Allowed from "../../../auth/Allowed.tsx";
 import { Button, toast } from "@heroui/react";
 import { Layers, Plus } from "lucide-react";
 import { ApiError, errorMessage, type FieldIssue } from "../../../api/http.ts";
@@ -398,11 +399,13 @@ export default function ProductForm({
         />
 
         {draft.id && (
-          <div className="border-t border-line pt-4">
+          <Allowed to="sales.delete">
+<div className="border-t border-line pt-4">
             <Button size="sm" variant="danger-soft" onPress={() => setConfirm("delete")} isDisabled={saving}>
               Delete product
             </Button>
           </div>
+</Allowed>
         )}
       </div>
 

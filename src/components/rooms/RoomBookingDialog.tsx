@@ -4,6 +4,7 @@ import { Button } from "@heroui/react";
 import { errorMessage } from "../../api/http.ts";
 import { rupees, STATUS_LABEL, type RoomBooking, type RoomsApi } from "../../api/rooms.ts";
 import CommonModal from "../ui/AppModal.tsx";
+import { useMay } from "../../auth/use-may.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
@@ -38,13 +39,15 @@ export default function RoomBookingDialog({
   onChanged: (booking: RoomBooking) => void;
   onClose: () => void;
 }) {
+  // Refunds are the owner's.
+  const { isStaff } = useMay();
   const [cancelling, setCancelling] = useState(false);
   const [editing, setEditing] = useState(false);
   const [pickingRooms, setPickingRooms] = useState(false);
   const getsRooms = booking.status === "CONFIRMED" || booking.status === "CHECKED_IN";
   const [reason, setReason] = useState("");
   const [notifyGuest, setNotifyGuest] = useState(true);
-  const [refundChoice, setRefundChoice] = useState<RefundChoice>(booking.netPaidPaise > 0 ? "FULL" : "NONE");
+  const [refundChoice, setRefundChoice] = useState<RefundChoice>(booking.netPaidPaise > 0 && !isStaff ? "FULL" : "NONE");
   const [refundAmount, setRefundAmount] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -129,7 +132,8 @@ export default function RoomBookingDialog({
             <div className="space-y-3">
               <p className="text-sm text-ink-body">The rooms become free again.</p>
               <TextAreaInput name="reason" label="Reason" rows={3} value={reason} onChange={setReason} isRequired />
-              {paid > 0 && (
+              {paid > 0 && isStaff && <p className="text-sm text-ink-body">The guest has paid {rupees(paid)}. Cancelling doesn't refund it; ask the owner to do that.</p>}
+              {paid > 0 && !isStaff && (
                 <fieldset className="space-y-2">
                   <legend className="mb-1 text-sm font-medium text-ink">Refund (the guest has paid {rupees(paid)})</legend>
                   {(

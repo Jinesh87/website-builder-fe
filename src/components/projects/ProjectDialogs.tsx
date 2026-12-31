@@ -1,11 +1,13 @@
 import { useState } from "react";
 import type { Project, ProjectDetails, ProjectStage, StageChange } from "../../api/project-runs.ts";
-import type { ProjectPerson } from "../../api/projects.ts";
+import type { ProjectPeople } from "../../api/projects.ts";
 import CommonModal from "../ui/AppModal.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
+import TeamSelect from "../team/TeamSelect.tsx";
 import { DateInput } from "../accounts/accounts-ui.tsx";
+import { personOptions } from "./project-access.ts";
 import ProjectFields, { projectForm, projectFormProblem, readProjectForm } from "./ProjectFields.tsx";
 
 type Save<T> = { onClose: () => void; onSave: (value: T) => Promise<void> };
@@ -44,7 +46,7 @@ export function ProjectDetailsDialog({ project, onClose, onSave }: { project: Pr
 }
 
 /** Changes one stage for this project only: who, days, due day, note. */
-export function StageChangeDialog({ stage, people, onClose, onSave }: { stage: ProjectStage; people: ProjectPerson[] } & Save<StageChange>) {
+export function StageChangeDialog({ stage, people, onClose, onSave }: { stage: ProjectStage; people: ProjectPeople } & Save<StageChange>) {
   const [form, setForm] = useState({
     ownerUserId: stage.owner?.id ?? "",
     ownerTeam: stage.ownerTeam ?? "",
@@ -79,9 +81,9 @@ export function StageChangeDialog({ stage, people, onClose, onSave }: { stage: P
           label="Responsible person"
           value={form.ownerUserId}
           onChange={set("ownerUserId")}
-          options={[{ value: "", label: "Nobody yet" }, ...people.map((person) => ({ value: person.id, label: person.fullName }))]}
+          options={[{ value: "", label: "Nobody yet" }, ...personOptions(people.people)]}
         />
-        <TextInput label="Team / department" name="team" value={form.ownerTeam} onChange={set("ownerTeam")} />
+        <TeamSelect label="Team / department" value={form.ownerTeam} onChange={set("ownerTeam")} teams={people.teams} />
         <TextInput label="Expected days" name="days" value={form.days} onChange={set("days")} error={bad ? "Whole days, 0 to 999" : undefined} />
         <DateInput label="Due date" value={form.dueOn} onChange={set("dueOn")} />
         <div className="sm:col-span-2">

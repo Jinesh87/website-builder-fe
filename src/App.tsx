@@ -48,7 +48,9 @@ const RoomsPage = lazy(() => import("./pages/client/RoomsPage.tsx"));
 const TeamPage = lazy(() => import("./pages/client/TeamPage.tsx"));
 const TicketsPage = lazy(() => import("./pages/support/TicketsPage.tsx"));
 const LeadsPage = lazy(() => import("./pages/crm/LeadsPage.tsx"));
+const MyWorkPage = lazy(() => import("./pages/staff/MyWorkPage.tsx"));
 const StaffAccountPage = lazy(() => import("./pages/staff/StaffAccountPage.tsx"));
+const EditWebsitePage = lazy(() => import("./pages/staff/EditWebsitePage.tsx"));
 const ShopPosPage = lazy(() => import("./pages/client/ShopPosPage.tsx"));
 const ShopPosSalesPage = lazy(() => import("./pages/client/ShopPosSalesPage.tsx"));
 const ShopSalesSummaryPage = lazy(() => import("./pages/client/ShopSalesSummaryPage.tsx"));
@@ -150,21 +152,11 @@ export default function App() {
                 <Route path="questionnaire" element={<ClientQuestionnairePage />} />
                 <Route path="websites" element={<MyWebsitesPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
-                <Route path="enquiries" element={<WebsiteEnquiriesPage />} />
-                <Route path="shop" element={<ShopPage />} />
-                <Route path="shop/pos" element={<ShopPosPage />} />
-                <Route path="shop/pos/sales" element={<ShopPosSalesPage />} />
-                <Route path="shop/sales" element={<ShopSalesSummaryPage />} />
-                <Route path="appointments" element={<AppointmentsPage />} />
                 <Route path="offers" element={<OffersPage />} />
                 <Route path="festivals" element={<FestivalsPage />} />
                 <Route path="chatbot" element={<ChatbotPage />} />
-                <Route path="accounts" element={<AccountsPage />} />
-                <Route path="newsletter" element={<NewsletterPage />} />
                 <Route path="qr-codes" element={<QrCodesPage />} />
                 <Route path="production" element={<ProductionPage />} />
-                <Route path="rooms" element={<RoomsPage />} />
-                <Route path="projects" element={<ProjectsPage />} />
                 <Route path="apps" element={<AppsPage />} />
                 <Route path="team" element={<TeamPage />} />
                 {/* The media library lives in Account settings now; old links land on that tab. */}
@@ -182,9 +174,27 @@ export default function App() {
               </Route>
             </Route>
 
+            <Route element={<RequireAuth roles={["CLIENT", "STAFF"]} />}>
+              <Route element={<SupportLayout />}>
+                <Route path="projects" element={<ProjectsPage />} />
+                {/* Shared by the owner and the staff who were given them (Team page). */}
+                <Route path="enquiries" element={<WebsiteEnquiriesPage />} />
+                <Route path="shop" element={<ShopPage />} />
+                <Route path="shop/pos" element={<ShopPosPage />} />
+                <Route path="shop/pos/sales" element={<ShopPosSalesPage />} />
+                <Route path="shop/sales" element={<ShopSalesSummaryPage />} />
+                <Route path="appointments" element={<AppointmentsPage />} />
+                <Route path="accounts" element={<AccountsPage />} />
+                <Route path="newsletter" element={<NewsletterPage />} />
+                <Route path="rooms" element={<RoomsPage />} />
+              </Route>
+            </Route>
+
             <Route element={<RequireAuth roles={["STAFF"]} />}>
               <Route element={<StaffLayout />}>
+                <Route path="my-work" element={<MyWorkPage />} />
                 <Route path="my-account" element={<StaffAccountPage />} />
+                <Route path="edit-website" element={<EditWebsitePage />} />
               </Route>
             </Route>
 
@@ -193,6 +203,9 @@ export default function App() {
               <Route element={<RoleLayout />}>
                 <Route path="websites/:id" element={<ProjectDashboardPage />} />
               </Route>
+            </Route>
+            {/* Staff who may change the website open the editor too; the server refuses the others. */}
+            <Route element={<RequireAuth roles={["CLIENT", "SUPER_ADMIN", "PARTNER", "STAFF"]} />}>
               <Route path="websites/:id/preview" element={<WebsitePreviewPage />} />
               <Route path="websites/:id/edit" element={<BuilderRoute />} />
             </Route>

@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useMay } from "../../auth/use-may.ts";
 
 /** A link to Accounts → Settings. Works on the client's own Accounts page and on the Super Admin's view of a website alike. */
 export default function SettingsLink({ children = "Accounts settings" }: { children?: ReactNode }) {
   const location = useLocation();
+  const { isStaff } = useMay();
   const params = new URLSearchParams(location.search);
   params.set("section", "settings");
+  // The settings are the owner's.
+  if (isStaff) return <>{children}</>;
   return (
     <Link to={`${location.pathname}?${params.toString()}`} className="font-medium text-brand underline">
       {children}

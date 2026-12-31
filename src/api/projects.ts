@@ -32,7 +32,11 @@ export type WorkflowStage = {
   remindOverdue: boolean;
 };
 
-export type ProjectPerson = { id: string; fullName: string };
+/** canOpen: false for staff without access to Projects, who can't see a stage given to them. */
+export type ProjectPerson = { id: string; fullName: string; canOpen: boolean };
+/** Who a stage can be given to: the company's logins, and the team names it uses already. */
+export type ProjectPeople = { people: ProjectPerson[]; teams: string[] };
+export const NO_PEOPLE: ProjectPeople = { people: [], teams: [] };
 
 export type WorkflowInput = { name: string; description: string | null; stages: WorkflowStage[] };
 
@@ -48,7 +52,7 @@ export function projectsApi(websiteId: string) {
   const base = `/websites/${websiteId}/projects`;
   const one = (data: { workflow: Workflow }) => data.workflow;
   return {
-    people: () => request<{ people: ProjectPerson[] }>(`${base}/people`).then((data) => data.people),
+    people: () => request<ProjectPeople>(`${base}/people`),
     workflows: () => request<{ workflows: Workflow[] }>(`${base}/workflows`).then((data) => data.workflows),
     createWorkflow: (input: WorkflowInput) => request<{ workflow: Workflow }>(`${base}/workflows`, { method: "POST", body: input }).then(one),
     updateWorkflow: (id: string, input: WorkflowInput) =>

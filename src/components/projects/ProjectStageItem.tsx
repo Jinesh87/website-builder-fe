@@ -4,6 +4,7 @@ import { AlertTriangle, Check, ChevronDown, Pencil, X } from "lucide-react";
 import type { Project, ProjectRunsApi, ProjectStage } from "../../api/project-runs.ts";
 import { formatDay } from "../accounts/accounts-draft.ts";
 import StatusBadge from "../accounts/StatusBadge.tsx";
+import { useProjectAccess } from "./project-access.ts";
 import { STAGE_STATUS } from "./project-labels.ts";
 import StageBillingBlock from "./StageBillingBlock.tsx";
 import StageFilesBlock from "./StageFilesBlock.tsx";
@@ -33,7 +34,9 @@ export default function ProjectStageItem({ api, project, stage, index, websiteId
   }, [working]);
   const [task, setTask] = useState("");
   const live = project.status === "ACTIVE";
-  const editable = live && stage.status !== "DONE";
+  const access = useProjectAccess();
+  const works = access.edit || access.isMine(stage);
+  const editable = live && works && stage.status !== "DONE" && (access.edit || stage.status !== "AWAITING_APPROVAL");
   const who = stage.owner?.fullName ?? stage.ownerTeam;
   const status = STAGE_STATUS[stage.status];
   const when = stage.status === "DONE" && stage.doneAt ? `Done ${formatDay(stage.doneAt.slice(0, 10))}` : stage.dueOn ? `Due ${formatDay(stage.dueOn)}` : `Expected by ${formatDay(stage.expectedEnd)}`;
@@ -82,7 +85,7 @@ export default function ProjectStageItem({ api, project, stage, index, websiteId
                     aria-label={item.text}
                   />
                   <span className={item.done ? "text-ink-muted line-through" : "text-ink"}>{item.text}</span>
-                  {editable && (
+                  {editable && access.edit && (
                     <button type="button" onClick={() => run(() => api.removeTask(project.id, stage.id, item.id))} className="text-ink-muted opacity-0 hover:text-red-600 group-hover:opacity-100 focus:opacity-100" aria-label={`Remove task ${item.text}`}>
                       <X className="size-3.5" />
                     </button>
@@ -106,13 +109,12 @@ export default function ProjectStageItem({ api, project, stage, index, websiteId
           {stage.files !== "off" && (
             <StageFilesBlock
               stage={stage}
-              websiteId={websiteId}
               editable={editable}
-              onAttach={(mediaId) => run(() => api.attach(project.id, stage.id, mediaId))}
+              onUpload={(file) => run(() => api.upload(project.id, stage.id, file))}
               onDetach={(mediaId) => run(() => api.detach(project.id, stage.id, mediaId))}
             />
           )}
-          {stage.billing !== "none" && <StageBillingBlock api={api} project={project} stage={stage} websiteId={websiteId} run={run} />}
+          {access.money && stage.billing !== "none" && <StageBillingBlock api={api} project={project} stage={stage} websiteId={websiteId} run={run} />}
           {(stage.approval !== "none" || stage.approvedBy) && (
             <p className="text-xs text-ink-muted">
               {[
@@ -124,12 +126,13 @@ export default function ProjectStageItem({ api, project, stage, index, websiteId
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-            {live && stage.status === "IN_PROGRESS" && (
+            {live && works && stage.status === "IN_PROGRESS" && (
               <Button size="sm" onPress={() => run(() => api.complete(project.id, stage.id))}>
                 {stage.approval === "none" ? "Mark as done" : "Done, send for approval"}
               </Button>
             )}
-            {live && stage.status === "AWAITING_APPROVAL" && (
+            {live && !access.approve && stage.status === "AWAITING_APPROVAL" && <p className="text-xs text-ink-muted">Sent for approval. Nothing more for you to do here.</p>}
+            {live && access.approve && stage.status === "AWAITING_APPROVAL" && (
               <>
                 <Button size="sm" onPress={() => run(() => api.approve(project.id, stage.id))}>
                   {stage.approval === "customer" ? "Customer approved" : "Approve"}
@@ -137,9 +140,11 @@ export default function ProjectStageItem({ api, project, stage, index, websiteId
                 <Button size="sm" variant="outline" onPress={onSendBack}>Send back</Button>
               </>
             )}
-            <Button size="sm" variant="ghost" onPress={onEdit}>
-              <Pencil className="size-3.5" /> Change for this project
-            </Button>
+            {access.edit && (
+              <Button size="sm" variant="ghost" onPress={onEdit}>
+                <Pencil className="size-3.5" /> Change for this project
+              </Button>
+            )}
           </div>
         </div>
       )}

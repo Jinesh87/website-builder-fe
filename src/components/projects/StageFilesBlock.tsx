@@ -2,19 +2,18 @@ import { useRef, useState } from "react";
 import { Button } from "@heroui/react";
 import { Paperclip, Upload, X } from "lucide-react";
 import { errorMessage } from "../../api/http.ts";
-import { mediaApi, uploadProblem } from "../../api/media.ts";
+import { STAGE_FILE_ACCEPT, stageFileProblem } from "../../api/media.ts";
 import type { ProjectStage } from "../../api/project-runs.ts";
 
 type Props = {
   stage: ProjectStage;
-  websiteId: string;
   editable: boolean;
-  onAttach: (mediaId: string) => Promise<void>;
+  onUpload: (file: File) => Promise<void>;
   onDetach: (mediaId: string) => void;
 };
 
-/** A stage's files: drawings, photos, PDFs. Uploaded to the media library, then linked to the stage. */
-export default function StageFilesBlock({ stage, websiteId, editable, onAttach, onDetach }: Props) {
+/** A stage's files: drawings, photos, PDFs, Word and Excel. */
+export default function StageFilesBlock({ stage, editable, onUpload, onDetach }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,10 +24,9 @@ export default function StageFilesBlock({ stage, websiteId, editable, onAttach, 
     setBusy(true);
     try {
       for (const file of Array.from(files)) {
-        const problem = uploadProblem(file);
+        const problem = stageFileProblem(file);
         if (problem) throw new Error(problem);
-        const saved = await mediaApi.upload({ file, websiteId });
-        await onAttach(saved.id);
+        await onUpload(file);
       }
     } catch (err) {
       setError(errorMessage(err));
@@ -62,7 +60,7 @@ export default function StageFilesBlock({ stage, websiteId, editable, onAttach, 
       )}
       {editable && (
         <>
-          <input ref={input} type="file" multiple hidden accept="image/*,video/mp4,video/webm,application/pdf" onChange={(event) => upload(event.target.files)} />
+          <input ref={input} type="file" multiple hidden accept={STAGE_FILE_ACCEPT} onChange={(event) => upload(event.target.files)} />
           <Button size="sm" variant="outline" isPending={busy} onPress={() => input.current?.click()}>
             <Upload className="size-4" /> Add files
           </Button>

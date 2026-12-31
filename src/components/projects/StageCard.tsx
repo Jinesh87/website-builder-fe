@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, GripVertical, Trash2 } from "lucide-react";
-import type { ProjectPerson, WorkflowStage } from "../../api/projects.ts";
+import type { ProjectPeople, WorkflowStage } from "../../api/projects.ts";
 import SelectInput from "../ui/SelectInput.tsx";
 import TextAreaInput from "../ui/TextAreaInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
+import TeamSelect from "../team/TeamSelect.tsx";
 import { CheckRow } from "../accounts/accounts-ui.tsx";
+import { personOptions } from "./project-access.ts";
 import type { StageLock } from "./stage-locks.ts";
 import { APPROVALS, BILLING, daysText, FILES, REMINDERS } from "./workflow-draft.ts";
 
@@ -20,7 +22,7 @@ type Props = {
   lock: StageLock | null;
   /** The first stage that is on: it has nothing before it to wait for. */
   isFirstOn: boolean;
-  people: ProjectPerson[];
+  people: ProjectPeople;
   onChange: (stage: WorkflowStage) => void;
   onMove: (to: number) => void;
   onRemove: () => void;
@@ -38,7 +40,7 @@ export default function StageCard({ stage, index, canMoveUp, canMoveDown, canRem
   const movable = !lock?.label;
   const set = <Key extends keyof WorkflowStage>(key: Key, value: WorkflowStage[Key]) => onChange({ ...stage, [key]: value });
   const taskCount = stage.tasks.filter((task) => task.trim()).length;
-  const owner = people.find((person) => person.id === stage.ownerUserId)?.fullName ?? stage.ownerTeam;
+  const owner = people.people.find((person) => person.id === stage.ownerUserId)?.fullName ?? stage.ownerTeam;
   const parallel = !stage.waitsForPrevious && !isFirstOn;
   const facts = stage.enabled
     ? [
@@ -105,9 +107,9 @@ export default function StageCard({ stage, index, canMoveUp, canMoveDown, canRem
               isDisabled={done}
               value={stage.ownerUserId ?? ""}
               onChange={(v) => set("ownerUserId", v || null)}
-              options={[{ value: "", label: "Nobody yet" }, ...people.map((person) => ({ value: person.id, label: person.fullName }))]}
+              options={[{ value: "", label: "Nobody yet" }, ...personOptions(people.people)]}
             />
-            <TextInput label="Team / department" name="team" isDisabled={done} value={stage.ownerTeam ?? ""} onChange={(v) => set("ownerTeam", v)} placeholder="e.g. Design team" />
+            <TeamSelect label="Team / department" isDisabled={done} value={stage.ownerTeam ?? ""} onChange={(v) => set("ownerTeam", v)} teams={people.teams} />
             <SelectInput label="Approval" isDisabled={done || lock?.approval} value={stage.approval} onChange={(v) => set("approval", v)} options={APPROVALS} />
             <SelectInput label="Files" isDisabled={done} value={stage.files} onChange={(v) => set("files", v)} options={lock?.hasFiles ? FILES.filter((item) => item.value !== "off") : FILES} />
             <SelectInput label="Billing" isDisabled={lock?.billing} value={stage.billing} onChange={(v) => set("billing", v)} options={BILLING} />
