@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import DeleteCategoryDialog from "./DeleteCategoryDialog.tsx";
 import { Button, Label, Spinner, Switch } from "@heroui/react";
-import { ChevronLeft, FileSpreadsheet, ImagePlus, Pencil, Plus, Search } from "lucide-react";
+import { ArrowUpDown, ChevronLeft, FileSpreadsheet, ImagePlus, Pencil, Plus, Search } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { shopApi, type ShopCategory, type ShopProduct } from "../../api/shop.ts";
 import { errorMessage } from "../../api/http.ts";
@@ -34,6 +34,7 @@ import ShopRazorpayPanel from "./ShopRazorpayPanel.tsx";
 import ShopWhatsAppPanel from "./whatsapp/ShopWhatsAppPanel.tsx";
 import ProductForm from "./product-form/ProductForm.tsx";
 import ProductImportModal from "./ProductImportModal.tsx";
+import HomeProductsDialog from "./HomeProductsDialog.tsx";
 import { blankProduct, draftFromProduct, type ProductDraft } from "./product-form/product-draft.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import TempleSchedulePanel from "../temple/TempleSchedulePanel.tsx";
@@ -630,6 +631,7 @@ function ShopCatalog({
   const [draft, setDraft] = useState<ProductDraft | null>(null);
   const [viewing, setViewing] = useState<ShopProduct | null>(null);
   const [importing, setImporting] = useState(false);
+  const [arranging, setArranging] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -735,6 +737,7 @@ function ShopCatalog({
 
   return (
     <div>
+      {arranging && <HomeProductsDialog websiteId={websiteId} onClose={() => setArranging(false)} />}
       {importing && (
         <ProductImportModal
           websiteId={websiteId}
@@ -831,6 +834,11 @@ function ShopCatalog({
             <p className="mt-0.5 text-xs text-ink-muted">Search by name, description, or variant.</p>
           </div>
           <div className="flex gap-2">
+            {templeGroups && categories.some((item) => item.productCount > 0) && (
+              <Button size="sm" variant="outline" onPress={() => setArranging(true)}>
+                <ArrowUpDown className="size-4" aria-hidden /> Arrange order
+              </Button>
+            )}
             <Button size="sm" variant="outline" onPress={() => setImporting(true)}>
               <FileSpreadsheet className="size-4" aria-hidden /> Import
             </Button>
