@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { errorMessage } from "../../api/http.ts";
 import { shopApi, type ShopProduct } from "../../api/shop.ts";
-import { amountsOf, amountsProblem, parseAmounts, withAmounts } from "./festival-amounts.ts";
+import { amountsOf, amountsProblem, newSponsorship, parseAmounts, withAmounts } from "./festival-amounts.ts";
+
+const CATEGORY = "Festival sevas";
 
 async function loadSevas(websiteId: string): Promise<ShopProduct[]> {
   const categories = await shopApi.categories(websiteId);
-  const category = categories.find((c) => c.name.toLowerCase() === "festival sevas");
+  const category = categories.find((c) => c.name.toLowerCase() === CATEGORY.toLowerCase());
   return category ? (await shopApi.products(websiteId, { categoryId: category.id, page: 1, pageSize: 50 })).products : [];
 }
 
@@ -16,6 +18,7 @@ async function loadSevas(websiteId: string): Promise<ShopProduct[]> {
  */
 export function useFestivalSevas(websiteId: string, linked: string[]) {
   const [products, setProducts] = useState<ShopProduct[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -23,8 +26,13 @@ export function useFestivalSevas(websiteId: string, linked: string[]) {
 
   useEffect(() => {
     let live = true;
+    setLoaded(false);
     loadSevas(websiteId)
-      .then((list) => live && setProducts(list))
+      .then((list) => {
+        if (!live) return;
+        setProducts(list);
+        setLoaded(true);
+      })
       .catch(() => undefined);
     return () => {
       live = false;
@@ -66,7 +74,39 @@ export function useFestivalSevas(websiteId: string, linked: string[]) {
     }
   }
 
+  /**
+   * Makes a sponsorship for each festival (and the category, in a shop that has none). Returns the new products'
+   * names in order; fewer than asked when one failed (the reason is in `error`).
+   */
+  async function create(wanted: { festival: string; amounts: string[] }[]): Promise<string[]> {
+    const made: string[] = [];
+    setSaving(true);
+    setError(null);
+    try {
+      const categories = await shopApi.categories(websiteId);
+      const category = categories.find((c) => c.name.toLowerCase() === CATEGORY.toLowerCase()) ?? (await shopApi.createCategory(websiteId, CATEGORY));
+      const taken = new Set((await loadSevas(websiteId)).map((p) => p.name.toLowerCase()));
+      for (const { festival, amounts } of wanted) {
+        const base = `${festival.trim()} sponsorship`;
+        let name = base;
+        for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = `${base} ${n}`;
+        await shopApi.createProduct(websiteId, newSponsorship(name, category.id, amounts));
+        taken.add(name.toLowerCase());
+        made.push(name);
+      }
+      setProducts(await loadSevas(websiteId));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+    return made;
+  }
+
   return {
+    /** The shop's sponsorships have been read (never, while the shop is off). */
+    loaded,
+    create,
     names: products.map((p) => p.name),
     /** The amounts as typed ("101, 2001"). Null: not a product whose amounts can be edited here. */
     amounts: (name: string) => {

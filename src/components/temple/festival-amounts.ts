@@ -1,5 +1,5 @@
 import type { ShopProduct, ShopProductInput } from "../../api/shop.ts";
-import { blankOption, draftFromProduct, paiseToRupees, rupeesToPaise, toInput, valueKey, withoutOptions, type SetDraft } from "../shop/product-form/product-draft.ts";
+import { blankOption, blankProduct, draftFromProduct, paiseToRupees, rupeesToPaise, toInput, valueKey, withoutOptions, type ProductDraft, type SetDraft } from "../shop/product-form/product-draft.ts";
 
 /**
  * Shop → Festivals: the amounts a devotee can sponsor with, read from and written to the sponsorship product.
@@ -63,10 +63,25 @@ export function amountsProblem(amounts: string[]): string | null {
 
 /** The product, ready to save, with these amounts and everything else as it was. */
 export function withAmounts(product: ShopProduct, amounts: string[]): ShopProductInput {
+  return priced(draftFromProduct(product, 0, true), amounts);
+}
+
+/** The amounts typed on a festival that has no sponsorship yet ("Sponsor 101, 2001"), or null when there are none. */
+export function unlinkedAmounts(festival: { product?: string; button: string }): string[] | null {
+  const amounts = festival.product ? [] : parseAmounts(splitButton(festival.button).amounts);
+  return amountsProblem(amounts) ? null : amounts;
+}
+
+/** A new sponsorship for a festival: a service (no delivery, no returns) with these amounts. */
+export function newSponsorship(name: string, categoryId: string, amounts: string[]): ShopProductInput {
+  return priced({ ...blankProduct(categoryId), name, needsDelivery: false, returnsEnabled: false }, amounts);
+}
+
+function priced(start: ProductDraft, amounts: string[]): ShopProductInput {
   const problem = amountsProblem(amounts);
   if (problem) throw new Error(problem);
   const paise = amounts.map((typed) => typedPaise(typed)!);
-  let draft = draftFromProduct(product, 0, true);
+  let draft = start;
   const set = draft.sets[0]!;
   const price = paiseToRupees(paise[0]!);
   // Products saved before base prices existed have none; a sponsorship costs the shop nothing.

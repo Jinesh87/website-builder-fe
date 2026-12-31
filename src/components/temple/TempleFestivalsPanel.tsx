@@ -5,7 +5,7 @@ import type { WebsiteDetail } from "../../api/websites.ts";
 import FormAlert from "../ui/FormAlert.tsx";
 import { ImageField } from "../institute/institute-fields.tsx";
 import FestivalAmountsField from "./FestivalAmountsField.tsx";
-import { amountsProblem, buttonText, parseAmounts, splitButton } from "./festival-amounts.ts";
+import { amountLabels, amountsProblem, buttonText, parseAmounts, splitButton, unlinkedAmounts } from "./festival-amounts.ts";
 import FestivalDaysField from "./FestivalDaysField.tsx";
 import { useFestivalSevas } from "./useFestivalSevas.ts";
 import { useSavedList } from "./useSavedList.ts";
@@ -42,7 +42,12 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
   const missing = draft.some((f) => !f.date || !f.name.trim());
   const upcoming = draft.filter((f) => f.date && daysTo(lastDay(f)) >= 0).sort((a, b) => a.date.localeCompare(b.date));
   const next = upcoming[0];
-  const dirty = list.dirty || sevas.dirty;
+  /** Amounts typed on a festival without a sponsorship: saving makes one, so its buttons can take the money. */
+  const toCreate = draft.flatMap((f, index) => {
+    const amounts = sevas.loaded && f.date && f.name.trim() && daysTo(lastDay(f)) >= 0 ? unlinkedAmounts(f) : null;
+    return amounts ? [{ index, festival: f.name, amounts }] : [];
+  });
+  const dirty = list.dirty || sevas.dirty || toCreate.length > 0;
   const saving = list.saving || sevas.saving;
 
   /** One box holds the button's words and the amounts; festivals that share a product share its amounts. */
@@ -68,8 +73,20 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
   }
 
   async function submit() {
-    const festivalsChanged = list.dirty;
-    if ((await sevas.save()) && festivalsChanged) await list.submit();
+    let next = draft!;
+    let festivalsChanged = list.dirty;
+    if (toCreate.length > 0) {
+      const made = await sevas.create(toCreate);
+      made.forEach((product, n) => {
+        const { index, amounts } = toCreate[n]!;
+        next = next.map((f, i) => (i === index ? { ...f, product, button: buttonText(splitButton(f.button).words, amounts) } : f));
+      });
+      // Linked straight away: trying again after an error must not make them twice.
+      list.change(next);
+      if (made.length < toCreate.length) return;
+      festivalsChanged = true;
+    }
+    if ((await sevas.save()) && festivalsChanged) await list.saveList(next);
   }
 
   return (
@@ -91,9 +108,16 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
         </p>
       </section>
 
+      {!website.shopEnabled && (
+        <FormAlert status="warning">
+          The shop is off for this website, so devotees can't sponsor and you can't set amounts here. Turn the shop on in Shop → Settings, then come back.
+        </FormAlert>
+      )}
+
       {draft.map((festival, index) => {
         const product = festival.product ?? "";
         const amounts = product ? sevas.amounts(product) : null;
+        const newAmounts = toCreate.find((item) => item.index === index)?.amounts;
         const past = Boolean(festival.date) && daysTo(lastDay(festival)) < 0;
         return (
           <section key={index} className={`space-y-3 rounded-xl border border-line bg-surface p-5 ${past ? "opacity-60" : ""}`}>
@@ -151,10 +175,13 @@ export default function TempleFestivalsPanel({ website }: { website: WebsiteDeta
               <FestivalAmountsField key={product} button={festival.button} amounts={amounts} onChange={(typed) => changeSponsor(index, typed)} />
             ) : (
               <label className={labelClass}>
-                Button text (leave empty for no button)
-                <input className={inputClass} maxLength={40} value={festival.button} placeholder="Sponsor" onChange={(e) => list.edit(index, { button: e.target.value })} />
-                {!product && /\d/.test(festival.button) ? (
-                  <span className="font-normal text-ink-body">To let devotees pay this, choose a sponsorship just below.</span>
+                Sponsor button and amounts (put a comma between amounts; leave empty for no button)
+                <input className={inputClass} maxLength={40} value={festival.button} placeholder="Sponsor 101, 2001, 5001" onChange={(e) => list.edit(index, { button: e.target.value })} />
+                {newAmounts ? (
+                  <span className="font-normal text-ink-body">
+                    {newAmounts.length > 1 ? "Buttons on the site: " : "Button on the site: "}
+                    <b>{amountLabels(newAmounts).map((label) => `${splitButton(festival.button).words || "Sponsor"} ${label}`).join("  ·  ")}</b>. Press Save festivals to turn them on.
+                  </span>
                 ) : null}
               </label>
             )}

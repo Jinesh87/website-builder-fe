@@ -39,12 +39,13 @@ export function useSavedList<T>(load: () => Promise<T[]>, save: (list: T[]) => P
     change(list);
   }
 
-  async function submit() {
-    if (!draft) return;
+  /** Saves this list: for a draft changed just now, which `submit` does not see yet. */
+  async function saveList(list: T[] | null) {
+    if (!list) return;
     setSaving(true);
     setError(null);
     try {
-      const next = await save(draft);
+      const next = await save(list);
       setSaved(next);
       setDraft(next);
       setDone(true);
@@ -55,5 +56,5 @@ export function useSavedList<T>(load: () => Promise<T[]>, save: (list: T[]) => P
     }
   }
 
-  return { draft, saved, dirty, saving, error, done, change, edit, move, submit, discard: () => change(saved ?? []) };
+  return { draft, saved, dirty, saving, error, done, change, edit, move, saveList, submit: () => saveList(draft), discard: () => change(saved ?? []) };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ShopOptionSet, ShopProduct } from "../../api/shop.ts";
-import { amountsOf, amountsProblem, buttonText, parseAmounts, splitButton, withAmounts } from "./festival-amounts.ts";
+import { amountsOf, amountsProblem, buttonText, newSponsorship, parseAmounts, splitButton, unlinkedAmounts, withAmounts } from "./festival-amounts.ts";
 
 function product(set: Partial<ShopOptionSet>, more: Partial<ShopProduct> = {}): ShopProduct {
   return {
@@ -78,5 +78,15 @@ describe("festival sponsorship amounts", () => {
     expect(amountsProblem(["0"])).toMatch(/rupees/);
     expect(amountsProblem(["1001", "1,001"])).toMatch(/same/);
     expect(amountsProblem(["501", "1001"])).toBeNull();
+  });
+
+  it("makes a sponsorship from the amounts typed on a festival that has none", () => {
+    expect(unlinkedAmounts({ button: "Sponsor 101, 250, 1001" })).toEqual(["101", "250", "1001"]);
+    expect(unlinkedAmounts({ product: "", button: "Sponsor" })).toBeNull();
+    expect(unlinkedAmounts({ product: "Vishu sponsorship", button: "Sponsor 101" })).toBeNull();
+    const input = newSponsorship("Maha Nivedhyam sponsorship", "c1", ["101", "250", "1001"]);
+    expect(input).toMatchObject({ name: "Maha Nivedhyam sponsorship", categoryId: "c1", listed: true, needsDelivery: false, returnsEnabled: false });
+    expect(input.optionSets).toMatchObject([{ pricePaise: 10100, costPaise: 0, options: [{ name: "Amount", values: ["₹101", "₹250", "₹1,001"] }] }]);
+    expect(newSponsorship("Onam sponsorship", "c1", ["251"]).optionSets).toMatchObject([{ pricePaise: 25100, options: [] }]);
   });
 });
