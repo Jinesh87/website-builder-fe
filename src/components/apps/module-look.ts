@@ -1,4 +1,4 @@
-import { BedDouble, Blocks, BookOpenText, Bot, CalendarClock, FolderKanban, Languages, LifeBuoy, Mail, ScanLine, ShoppingBag, type LucideIcon } from "lucide-react";
+import { BedDouble, Blocks, Contact, BookOpenText, Bot, CalendarClock, FolderKanban, Languages, LifeBuoy, Mail, ScanLine, ShoppingBag, type LucideIcon } from "lucide-react";
 import type { ClientModule, ModuleCategory } from "../../api/client-modules.ts";
 
 /** Icon and page of each module; its texts come from the server. */
@@ -14,6 +14,7 @@ const LOOK: Record<string, { icon: LucideIcon; to: string }> = {
   production: { icon: ScanLine, to: "/production" },
   projects: { icon: FolderKanban, to: "/projects" },
   rooms: { icon: BedDouble, to: "/rooms" },
+  crm: { icon: Contact, to: "/leads" },
 };
 
 export const moduleLook = (key: string) => LOOK[key] ?? { icon: Blocks, to: "/dashboard" };

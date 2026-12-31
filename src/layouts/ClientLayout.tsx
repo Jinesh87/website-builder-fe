@@ -1,4 +1,4 @@
-import { BarChart3, BedDouble, Blocks, BookOpenText, Bot, CalendarClock, Coins, FolderKanban, Globe, GraduationCap, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, PartyPopper, QrCode, ScanLine, ShoppingBag, UserCog } from "lucide-react";
+import { BarChart3, BedDouble, Blocks, BookOpenText, Bot, CalendarClock, Coins, FolderKanban, Globe, GraduationCap, Inbox, LayoutDashboard, LifeBuoy, Mail, Megaphone, PartyPopper, QrCode, ScanLine, ShoppingBag, UserCog, Users } from "lucide-react";
 import { useAuth } from "../auth/auth-context.ts";
 import { accountsSections } from "../components/accounts/accounts-sections.ts";
 import { SETTINGS_SECTION_IDS } from "../components/shop/shop-sections.ts";
@@ -70,7 +70,10 @@ function clientNav({ schoolOn, shopOn, posOn, appointmentsOn, supportOn, chatbot
   return [
     { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard", end: true },
     { label: "My websites", icon: Globe, to: "/websites", activePrefixes: ["/websites"] },
-    { label: "Enquiries", icon: Inbox, to: "/enquiries", badge: newEnquiries },
+    // With the CRM app, enquiries are worked on as leads.
+    activeModules.includes("crm")
+      ? { label: "Leads", icon: Inbox, to: "/leads", badge: newEnquiries }
+      : { label: "Enquiries", icon: Inbox, to: "/enquiries", badge: newEnquiries },
     { label: "Analytics", icon: BarChart3, to: "/analytics" },
     { label: "Offers", icon: Megaphone, to: "/offers" },
     { label: "Festival display", icon: PartyPopper, to: "/festivals" },
@@ -89,6 +92,8 @@ function clientNav({ schoolOn, shopOn, posOn, appointmentsOn, supportOn, chatbot
     ...(supportOn
       ? [{ label: "Support", icon: LifeBuoy, to: "/tickets", activePrefixes: ["/tickets", "/team"], badge: unreadTickets, children: SUPPORT_LINKS, collapsible: true }]
       : []),
+    // Staff are added on the Team page, which sits under Support when that is installed.
+    ...(!supportOn && activeModules.includes("crm") ? [{ label: "Team", icon: Users, to: "/team" }] : []),
     { label: "Apps", icon: Blocks, to: "/apps" },
     { label: "Connects", icon: Coins, to: "/connects" },
     { label: "Account settings", icon: UserCog, to: "/account" },

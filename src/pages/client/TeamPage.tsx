@@ -9,7 +9,7 @@ export default function TeamPage() {
   const enabled = Boolean(user?.client?.supportTicketsFeatureEnabled);
   return (
     <div className="px-6 py-8 sm:px-8">
-      <PageHeader title="Team" description="Add staff to answer your customers' support tickets." />
+      <PageHeader title="Team" description="Add staff to answer support tickets and follow up leads." />
       <div className="mt-6">
         {enabled ? (
           <TeamPanel />

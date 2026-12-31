@@ -47,6 +47,7 @@ const ProductionPage = lazy(() => import("./pages/client/ProductionPage.tsx"));
 const RoomsPage = lazy(() => import("./pages/client/RoomsPage.tsx"));
 const TeamPage = lazy(() => import("./pages/client/TeamPage.tsx"));
 const TicketsPage = lazy(() => import("./pages/support/TicketsPage.tsx"));
+const LeadsPage = lazy(() => import("./pages/crm/LeadsPage.tsx"));
 const StaffAccountPage = lazy(() => import("./pages/staff/StaffAccountPage.tsx"));
 const ShopPosPage = lazy(() => import("./pages/client/ShopPosPage.tsx"));
 const ShopPosSalesPage = lazy(() => import("./pages/client/ShopPosSalesPage.tsx"));
@@ -177,6 +178,7 @@ export default function App() {
             <Route element={<RequireAuth roles={["CLIENT", "STAFF"]} />}>
               <Route element={<SupportLayout />}>
                 <Route path="tickets" element={<TicketsPage />} />
+                <Route path="leads" element={<LeadsPage />} />
               </Route>
             </Route>
 

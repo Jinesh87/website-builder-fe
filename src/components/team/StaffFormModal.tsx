@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { ApiError, errorMessage } from "../../api/http.ts";
-import { teamApi, type StaffMember, type StaffTicketAccess } from "../../api/team.ts";
+import { teamApi, type StaffMember, type StaffCrmAccess, type StaffTicketAccess } from "../../api/team.ts";
 import CommonModal from "../ui/AppModal.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 import TextInput from "../ui/TextInput.tsx";
-import { ACCESS_OPTIONS } from "./team-labels.ts";
+import { ACCESS_OPTIONS, CRM_ACCESS_OPTIONS } from "./team-labels.ts";
 
 type Props = {
   /** Omit to add a new staff member. */
@@ -21,6 +21,7 @@ export default function StaffFormModal({ member, onClose, onSaved }: Props) {
   const [email, setEmail] = useState(member?.email ?? "");
   const [phone, setPhone] = useState(member?.phone ?? "");
   const [ticketAccess, setTicketAccess] = useState<StaffTicketAccess>(member?.ticketAccess ?? "ASSIGNED");
+  const [crmAccess, setCrmAccess] = useState<StaffCrmAccess>(member?.crmAccess ?? "NONE");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -31,9 +32,9 @@ export default function StaffFormModal({ member, onClose, onSaved }: Props) {
     setFieldErrors({});
     try {
       if (member) {
-        onSaved(await teamApi.update(member.id, { fullName: fullName.trim(), phone: phone.trim(), ticketAccess }));
+        onSaved(await teamApi.update(member.id, { fullName: fullName.trim(), phone: phone.trim(), ticketAccess, crmAccess }));
       } else {
-        const result = await teamApi.add({ fullName: fullName.trim(), email: email.trim(), phone: phone.trim() || undefined, ticketAccess });
+        const result = await teamApi.add({ fullName: fullName.trim(), email: email.trim(), phone: phone.trim() || undefined, ticketAccess, crmAccess });
         onSaved(result.member, result.inviteSent);
       }
     } catch (err) {
@@ -72,6 +73,7 @@ export default function StaffFormModal({ member, onClose, onSaved }: Props) {
         )}
         <TextInput label="Phone (optional)" name="staff-phone" type="tel" value={phone} onChange={setPhone} error={fieldErrors.phone} />
         <SelectInput label="Which tickets can they see?" value={ticketAccess} onChange={setTicketAccess} options={ACCESS_OPTIONS} />
+        <SelectInput label="Which leads can they see? (CRM app)" value={crmAccess} onChange={setCrmAccess} options={CRM_ACCESS_OPTIONS} />
       </div>
     </CommonModal>
   );

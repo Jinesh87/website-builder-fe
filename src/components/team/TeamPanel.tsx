@@ -8,7 +8,7 @@ import ConfirmDialog from "../ui/ConfirmDialog.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import RowActionsMenu, { type RowActionItem } from "../ui/RowActionsMenu.tsx";
 import StaffFormModal from "./StaffFormModal.tsx";
-import { ACCESS_SHORT, STATUS_META } from "./team-labels.ts";
+import { ACCESS_SHORT, CRM_ACCESS_SHORT, STATUS_META } from "./team-labels.ts";
 
 type RowAction = "edit" | "invite" | "disable" | "enable" | "remove";
 
@@ -87,7 +87,7 @@ export default function TeamPanel() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-ink-body">
-          Staff sign in with their own email and password. They only see support tickets: never your websites, billing or settings.
+          Staff sign in with their own email and password. They only see support tickets and the leads you allow: never your websites, billing or settings.
         </p>
         <Button onPress={() => setEditing("new")}>
           <UserPlus className="size-4" aria-hidden />
@@ -136,7 +136,9 @@ export default function TeamPanel() {
                           {member.phone ? ` · ${member.phone}` : ""}
                         </p>
                       </td>
-                      <td className={`${TD} whitespace-nowrap text-ink-body`}>{ACCESS_SHORT[member.ticketAccess]}</td>
+                      <td className={`${TD} whitespace-nowrap text-ink-body`}>{ACCESS_SHORT[member.ticketAccess]}
+                        <span className="block text-xs text-ink-muted">{CRM_ACCESS_SHORT[member.crmAccess ?? "NONE"]}</span>
+                      </td>
                       <td className={TD}>
                         <span title={status.hint} className={`rounded-full px-2.5 py-1 text-xs font-medium ${status.className}`}>
                           {status.label}
