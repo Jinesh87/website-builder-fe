@@ -72,6 +72,36 @@ export function unlinkedAmounts(festival: { product?: string; button: string }):
   return amountsProblem(amounts) ? null : amounts;
 }
 
+/** The sponsorship made for a festival is named after it. */
+export const sponsorshipName = (festival: string) => `${festival.trim()} sponsorship`;
+
+type SponsoredFestival = { name: string; product?: string; button: string };
+
+/**
+ * The Sponsor box of one festival was typed in. Amounts belong to one festival: when others use the same
+ * sponsorship, the festival it is named after keeps it and the rest get their own on save (they lose the link here
+ * and keep their amounts as text, see unlinkedAmounts). `shared` = that sponsorship's amounts before this change;
+ * `shows` = is this festival still on the site. `amounts` = the linked sponsorship's new amounts, null = as saved,
+ * undefined = not touched.
+ */
+export function typeSponsor<F extends SponsoredFestival>(
+  festivals: F[], index: number, typed: string, shared: string, shows: (f: F) => boolean,
+): { festivals: F[]; amounts: string | null | undefined } {
+  const me = festivals[index]!;
+  const put = (patch: Partial<SponsoredFestival>) => festivals.map((f, i) => (i === index ? { ...f, ...patch } : f));
+  if (!typed.trim()) return { festivals: put({ button: "" }), amounts: me.product ? null : undefined };
+  if (!me.product) return { festivals: put({ button: typed }), amounts: undefined };
+  const shares = (f: F, i: number) => i !== index && f.product === me.product && Boolean(f.button) && shows(f);
+  if (festivals.some(shares) && me.product !== sponsorshipName(me.name)) return { festivals: put({ product: "", button: typed }), amounts: undefined };
+  const { words, amounts } = splitButton(typed);
+  return {
+    festivals: put({ button: buttonText(words, parseAmounts(amounts)) }).map((f, i) =>
+      shares(f, i) ? { ...f, product: "", button: `${splitButton(f.button).words || "Sponsor"} ${shared}` } : f,
+    ),
+    amounts,
+  };
+}
+
 /** A new sponsorship for a festival: a service (no delivery, no returns) with these amounts. */
 export function newSponsorship(name: string, categoryId: string, amounts: string[]): ShopProductInput {
   return priced({ ...blankProduct(categoryId), name, needsDelivery: false, returnsEnabled: false }, amounts);

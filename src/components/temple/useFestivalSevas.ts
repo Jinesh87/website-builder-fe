@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { errorMessage } from "../../api/http.ts";
 import { shopApi, type ShopProduct } from "../../api/shop.ts";
-import { amountsOf, amountsProblem, newSponsorship, parseAmounts, withAmounts } from "./festival-amounts.ts";
+import { amountsOf, amountsProblem, newSponsorship, parseAmounts, sponsorshipName, withAmounts } from "./festival-amounts.ts";
 
 const CATEGORY = "Festival sevas";
 
@@ -87,7 +87,7 @@ export function useFestivalSevas(websiteId: string, linked: string[]) {
       const category = categories.find((c) => c.name.toLowerCase() === CATEGORY.toLowerCase()) ?? (await shopApi.createCategory(websiteId, CATEGORY));
       const taken = new Set((await loadSevas(websiteId)).map((p) => p.name.toLowerCase()));
       for (const { festival, amounts } of wanted) {
-        const base = `${festival.trim()} sponsorship`;
+        const base = sponsorshipName(festival);
         let name = base;
         for (let n = 2; taken.has(name.toLowerCase()); n += 1) name = `${base} ${n}`;
         await shopApi.createProduct(websiteId, newSponsorship(name, category.id, amounts));

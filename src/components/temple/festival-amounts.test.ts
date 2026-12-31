@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ShopOptionSet, ShopProduct } from "../../api/shop.ts";
-import { amountsOf, amountsProblem, buttonText, newSponsorship, parseAmounts, splitButton, unlinkedAmounts, withAmounts } from "./festival-amounts.ts";
+import { amountsOf, amountsProblem, buttonText, newSponsorship, parseAmounts, splitButton, typeSponsor, unlinkedAmounts, withAmounts } from "./festival-amounts.ts";
 
 function product(set: Partial<ShopOptionSet>, more: Partial<ShopProduct> = {}): ShopProduct {
   return {
@@ -88,5 +88,33 @@ describe("festival sponsorship amounts", () => {
     expect(input).toMatchObject({ name: "Maha Nivedhyam sponsorship", categoryId: "c1", listed: true, needsDelivery: false, returnsEnabled: false });
     expect(input.optionSets).toMatchObject([{ pricePaise: 10100, costPaise: 0, options: [{ name: "Amount", values: ["₹101", "₹250", "₹1,001"] }] }]);
     expect(newSponsorship("Onam sponsorship", "c1", ["251"]).optionSets).toMatchObject([{ pricePaise: 25100, options: [] }]);
+  });
+
+  describe("festivals on one sponsorship", () => {
+    const shared = "Maha Nivedhyam sponsorship";
+    const list = ["Maha Nivedhyam", "Vishu", "Onam"].map((name) => ({ name, product: shared, button: "Sponsor" }));
+    const type = (index: number, typed: string, festivals = list) => typeSponsor(festivals, index, typed, "501, 1001", (f) => f.name !== "Past");
+
+    it("gives only the festival typed in new amounts", () => {
+      const { festivals, amounts } = type(1, "Sponsor 101, 251");
+      expect(amounts).toBeUndefined();
+      expect(festivals).toEqual([list[0], { name: "Vishu", product: "", button: "Sponsor 101, 251" }, list[2]]);
+      expect(unlinkedAmounts(festivals[1]!)).toEqual(["101", "251"]);
+    });
+
+    it("lets the festival it is named after keep it, and the others keep their amounts", () => {
+      const { festivals, amounts } = type(0, "Sponsor 51, 101");
+      expect(amounts).toBe("51, 101");
+      expect(festivals[0]).toEqual({ name: "Maha Nivedhyam", product: shared, button: "Sponsor" });
+      expect(festivals.slice(1).map(unlinkedAmounts)).toEqual([["501", "1001"], ["501", "1001"]]);
+    });
+
+    it("changes the sponsorship itself when no other festival on the site uses it", () => {
+      const alone = [{ ...list[1]! }, { ...list[2]!, button: "" }, { ...list[2]!, name: "Past" }];
+      const { festivals, amounts } = type(0, "Sponsor 101", alone);
+      expect(amounts).toBe("101");
+      expect(festivals).toEqual([{ name: "Vishu", product: shared, button: "Sponsor ₹101" }, alone[1], alone[2]]);
+      expect(type(1, "", list)).toEqual({ festivals: [list[0], { ...list[1], button: "" }, list[2]], amounts: null });
+    });
   });
 });
