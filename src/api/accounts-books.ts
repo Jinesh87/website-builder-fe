@@ -87,6 +87,8 @@ export type QuotationRow = {
 
 export type QuotationDetail = QuotationRow & {
   customerId: string | null;
+  /** The CRM lead it was made for. */
+  lead: { id: string; referenceId: string } | null;
   items: {
     id: string;
     productName: string;

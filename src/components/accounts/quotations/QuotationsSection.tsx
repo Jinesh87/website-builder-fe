@@ -25,7 +25,7 @@ const STATUSES: { value: QuotationStatus | ""; label: string }[] = [
 /** Accounts → Quotations. */
 export default function QuotationsSection({ api, settings, onInvoiceMade }: { api: AccountsApi; settings: AccountsSettings; onInvoiceMade: () => void }) {
   const [view, setView] = useRecordView("quotations");
-  const fromLead = useQuotationFromLead();
+  const fromLead = useQuotationFromLead(api);
   const back = () => setView({ kind: "list" });
   if (fromLead.prefill) {
     const done = fromLead.clear;

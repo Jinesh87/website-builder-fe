@@ -255,7 +255,7 @@ export default function LeadDialog({ leadId, meta, onClose, onChanged, onDeleted
                 )}
               </section>
             )}
-            <LeadSalesCard lead={lead} quotations={detail.quotations} onChanged={load} onError={setError} onNotice={setNotice} />
+            <LeadSalesCard lead={lead} quotations={detail.quotations} onChanged={load} onError={setError} />
             <LeadFiles lead={lead} files={detail.files} meta={meta} onChanged={load} onError={setError} />
 
             <LeadFollowUps lead={lead} followUps={detail.followUps} meta={meta} onChanged={load} />

@@ -6,6 +6,7 @@ import { crmExtrasApi } from "../../api/crm-extras.ts";
 import { errorMessage } from "../../api/http.ts";
 import { downloadBlob } from "../../utils/download.ts";
 import { formatSize } from "../support/support-labels.ts";
+import ConfirmDialog from "../ui/ConfirmDialog.tsx";
 
 const ACCEPT = ".jpg,.jpeg,.png,.webp,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.dwg,.dxf,.zip";
 const MAX_MB = 10;
@@ -18,6 +19,7 @@ export default function LeadFiles({ lead, files, meta, onChanged, onError }: Pro
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<LeadFile | null>(null);
   const manager = meta.role !== "STAFF";
 
   async function upload(list: FileList | null) {
@@ -96,12 +98,7 @@ export default function LeadFiles({ lead, files, meta, onChanged, onError }: Pro
                     variant="ghost"
                     className="text-ink-muted hover:text-rose-600"
                     aria-label={`Remove ${file.fileName}`}
-                    onPress={() =>
-                      void run(file.id, async () => {
-                        await crmExtrasApi.removeFile(lead.id, file.id);
-                        onChanged();
-                      })
-                    }
+                    onPress={() => setRemoving(file)}
                   >
                     <Trash2 className="size-4" />
                   </Button>
@@ -111,6 +108,25 @@ export default function LeadFiles({ lead, files, meta, onChanged, onError }: Pro
           })}
         </ul>
       )}
+      <ConfirmDialog
+        isOpen={removing !== null}
+        title={`Remove ${removing?.fileName ?? "this file"}?`}
+        confirmLabel="Remove"
+        tone="danger"
+        isPending={removing !== null && busy === removing.id}
+        onCancel={() => setRemoving(null)}
+        onConfirm={async () => {
+          if (!removing) return;
+          const file = removing;
+          await run(file.id, async () => {
+            await crmExtrasApi.removeFile(lead.id, file.id);
+            onChanged();
+          });
+          setRemoving(null);
+        }}
+      >
+        It is deleted for good and can't be downloaded again. The lead's history will say you removed it.
+      </ConfirmDialog>
     </section>
   );
 }

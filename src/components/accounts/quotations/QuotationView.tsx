@@ -19,6 +19,7 @@ import StartProjectLink from "../../projects/StartProjectLink.tsx";
 import QuotationActions from "./QuotationActions.tsx";
 import QuotationForm from "./QuotationForm.tsx";
 import QuotationStatusBadge from "./QuotationStatusBadge.tsx";
+import LeadLink from "./LeadLink.tsx";
 
 /** One quotation: print, PDF, email, change it, or turn it into an invoice. */
 export default function QuotationView({
@@ -82,6 +83,7 @@ export default function QuotationView({
     <div className="space-y-4">
       <BackButton label="Quotations" onPress={onBack} />
       {message && <FormAlert status={message.status}>{message.text}</FormAlert>}
+      {quotation.lead && <LeadLink lead={quotation.lead} />}
       <Card
         title={`Quotation ${quotation.number}`}
         text={`${formatWhen(quotation.createdAt)}${quotation.createdBy ? ` · made by ${quotation.createdBy}` : ""}`}
