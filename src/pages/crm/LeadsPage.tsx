@@ -7,6 +7,7 @@ import { errorMessage } from "../../api/http.ts";
 import PageHeader from "../../components/app/PageHeader.tsx";
 import FollowUpAlert from "../../components/crm/FollowUpAlert.tsx";
 import FollowUpCalendar from "../../components/crm/FollowUpCalendar.tsx";
+import CrmReports from "../../components/crm/reports/CrmReports.tsx";
 import LeadBoard from "../../components/crm/LeadBoard.tsx";
 import LeadDialog from "../../components/crm/LeadDialog.tsx";
 import LeadFilters from "../../components/crm/LeadFilters.tsx";
@@ -60,6 +61,10 @@ export default function LeadsPage() {
       .catch((err: unknown) => setError(errorMessage(err)));
   }, []);
   useEffect(loadMeta, [loadMeta]);
+  // Reports are for managers: staff who had it picked in this browser see the list.
+  useEffect(() => {
+    if (meta?.role === "STAFF" && view === "reports") setView("list");
+  }, [meta, view]);
 
   const load = useCallback(() => {
     const current = { ...filter, search: debounced };
@@ -132,7 +137,7 @@ export default function LeadsPage() {
         description={meta.role === "STAFF" ? "The leads you look after." : "Every enquiry from your website, plus the leads your team adds by hand."}
         actions={
           <div className="flex flex-wrap items-center gap-3">
-            <LeadViewTabs value={view} onChange={pickView} />
+            <LeadViewTabs value={view} onChange={pickView} reports={meta.role !== "STAFF"} />
             {meta.role !== "STAFF" && (
               <Button variant="secondary" onPress={() => setTeamsOpen(true)}>
                 <UsersRound className="size-4" aria-hidden /> Teams
@@ -144,15 +149,17 @@ export default function LeadsPage() {
           </div>
         }
       />
-      {page && <FollowUpAlert overdue={page.followUps.overdue} today={page.followUps.today} active={filter.followUp} onPick={(followUp) => { if (view === "calendar") pickView("list"); update({ followUp }); }} />}
+      {page && view !== "reports" && <FollowUpAlert overdue={page.followUps.overdue} today={page.followUps.today} active={filter.followUp} onPick={(followUp) => { if (view === "calendar") pickView("list"); update({ followUp }); }} />}
       {view === "list" && <LeadStageTabs value={(filter.stage === "OPEN" ? "ALL" : filter.stage) ?? "ALL"} counts={page?.counts ?? null} onChange={(stage) => update({ stage })} />}
-      {view !== "calendar" && (
+      {(view === "list" || view === "board") && (
         <LeadFilters meta={meta} filter={filter} search={search} onSearch={(value) => { setSearch(value); setFilter((current) => ({ ...current, page: 1 })); }} onChange={update} />
       )}
       {error && <FormAlert status="danger">{error}</FormAlert>}
       {notice && view === "board" && <FormAlert status="success">{notice}</FormAlert>}
 
-      {view === "calendar" ? (
+      {view === "reports" ? (
+        <CrmReports meta={meta} />
+      ) : view === "calendar" ? (
         <FollowUpCalendar meta={meta} onOpen={setOpenId} refreshKey={calendarKey} />
       ) : view === "board" ? (
         !board ? (

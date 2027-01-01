@@ -55,6 +55,8 @@ export type Lead = {
   updatedAt: string;
   stageChangedAt: string | null;
   nextFollowUp: FollowUp | null;
+  /** The Accounts customer it became, if converted. */
+  customer: { id: string; name: string } | null;
 };
 
 export type LeadActivity = {
@@ -66,8 +68,18 @@ export type LeadActivity = {
   createdAt: string;
 };
 
-export type LeadFile = { id: string; label: string; fileName: string; mimeType: string; sizeBytes: number };
-export type LeadDetail = { lead: Lead; activity: LeadActivity[]; files: LeadFile[]; followUps: FollowUp[] };
+export type LeadFile = {
+  id: string;
+  label: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  addedAt: string;
+  /** Staff who added it; null = the visitor sent it with the form. */
+  addedBy: LeadPerson | null;
+};
+export type LeadQuotation = { id: string; number: string; status: string; totalPaise: number; createdAt: string };
+export type LeadDetail = { lead: Lead; activity: LeadActivity[]; files: LeadFile[]; followUps: FollowUp[]; quotations: LeadQuotation[] };
 
 export type LeadFilter = {
   search?: string;

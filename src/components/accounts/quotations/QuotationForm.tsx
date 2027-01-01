@@ -14,6 +14,7 @@ import SaleLinesCard from "../documents/SaleLinesCard.tsx";
 import { NO_DISCOUNT, typedLine, useSaleLines, type SaleLine } from "../documents/use-sale-lines.ts";
 import BillPartyFields from "../people/BillPartyFields.tsx";
 import { EMPTY_PERSON, personDetails, personDraft, useBillParty } from "../people/use-bill-party.tsx";
+import type { LeadPrefill } from "./use-quotation-from-lead.ts";
 
 /** The saved lines as they were offered. Items deleted since are left out. */
 function savedLines(quotation: QuotationDetail | null): SaleLine[] {
@@ -61,16 +62,19 @@ export default function QuotationForm({
   quotation,
   onBack,
   onSaved,
+  fromLead,
 }: {
   api: AccountsApi;
   settings: AccountsSettings;
   quotation: QuotationDetail | null;
   onBack: () => void;
   onSaved: (quotation: QuotationDetail) => void;
+  /** A new quotation opened from a CRM lead: its customer is filled in and the quotation remembers the lead. */
+  fromLead?: LeadPrefill;
 }) {
   const customer = useBillParty(api, "customer", {
-    partyId: quotation?.customerId ?? null,
-    details: quotation ? personDraft(quotation.customer) : EMPTY_PERSON,
+    partyId: quotation?.customerId ?? fromLead?.partyId ?? null,
+    details: quotation ? personDraft(quotation.customer) : fromLead ? personDraft(fromLead.details) : EMPTY_PERSON,
   });
   const lines = useSaleLines({ lines: savedLines(quotation), discount: savedDiscount(quotation) }, false);
   const [validUntil, setValidUntil] = useState(quotation?.validUntil ?? "");
@@ -102,7 +106,7 @@ export default function QuotationForm({
       const party = await customer.settle();
       if (!party) return;
       const input = formInput(party);
-      onSaved(quotation ? await api.updateQuotation(quotation.id, input) : await api.createQuotation(input));
+      onSaved(quotation ? await api.updateQuotation(quotation.id, input) : await api.createQuotation({ ...input, leadId: fromLead?.leadId ?? null }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -113,6 +117,11 @@ export default function QuotationForm({
   return (
     <div className="space-y-4">
       <BackButton label={quotation ? quotation.number : "Quotations"} onPress={onBack} />
+      {fromLead && (
+        <p className="rounded-lg border border-brand/20 bg-brand-soft/40 px-4 py-2.5 text-sm text-ink">
+          For lead <strong>{fromLead.referenceId}</strong>. It will show on the lead, and the lead becomes this customer.
+        </p>
+      )}
       {!settings.business.gstin && (
         <FormAlert status="warning">
           <SettingsHints kind="quotation" gstin={settings.business.gstin} canPay />

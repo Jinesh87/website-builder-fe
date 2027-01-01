@@ -5,16 +5,17 @@ import { Mail, MessageCircle, Pencil, Phone, Trash2 } from "lucide-react";
 import { crmApi, type CrmMeta, type Lead, type LeadDetail, type LeadPriority, type LeadStage } from "../../api/crm.ts";
 import { errorMessage } from "../../api/http.ts";
 import { formatWhen } from "../enquiries/enquiry-labels.ts";
-import EnquiryFiles from "../enquiries/EnquiryFiles.tsx";
 import CommonModal from "../ui/CommonModal.tsx";
 import ConfirmDialog from "../ui/ConfirmDialog.tsx";
 import FormAlert from "../ui/FormAlert.tsx";
 import SelectInput from "../ui/SelectInput.tsx";
 import { LEAD_PRIORITIES, LEAD_STAGES, ORIGIN_LABEL, PRIORITY_META, SOURCE_LABEL, STAGE_META } from "./lead-labels.ts";
 import LeadActivityForm from "./LeadActivityForm.tsx";
+import LeadFiles from "./LeadFiles.tsx";
 import LeadFollowUps from "./LeadFollowUps.tsx";
 import LeadFormDialog from "./LeadFormDialog.tsx";
 import LeadReplyModal from "./LeadReplyModal.tsx";
+import LeadSalesCard from "./LeadSalesCard.tsx";
 import LeadTimeline from "./LeadTimeline.tsx";
 import TagsInput from "./TagsInput.tsx";
 
@@ -254,7 +255,8 @@ export default function LeadDialog({ leadId, meta, onClose, onChanged, onDeleted
                 )}
               </section>
             )}
-            <EnquiryFiles files={detail.files} load={(fileId) => crmApi.file(lead.id, fileId)} onError={setError} />
+            <LeadSalesCard lead={lead} quotations={detail.quotations} onChanged={load} onError={setError} onNotice={setNotice} />
+            <LeadFiles lead={lead} files={detail.files} meta={meta} onChanged={load} onError={setError} />
 
             <LeadFollowUps lead={lead} followUps={detail.followUps} meta={meta} onChanged={load} />
 

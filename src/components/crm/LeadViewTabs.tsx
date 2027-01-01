@@ -1,18 +1,19 @@
-import { CalendarDays, Columns3, List } from "lucide-react";
+import { BarChart3, CalendarDays, Columns3, List } from "lucide-react";
 
-export type LeadViewMode = "list" | "board" | "calendar";
+export type LeadViewMode = "list" | "board" | "calendar" | "reports";
 
 const VIEWS = [
   { value: "list", label: "List", icon: List },
   { value: "board", label: "Board", icon: Columns3 },
   { value: "calendar", label: "Calendar", icon: CalendarDays },
+  { value: "reports", label: "Reports", icon: BarChart3 },
 ] as const;
 
-/** List, Kanban board or follow-up calendar. */
-export default function LeadViewTabs({ value, onChange }: { value: LeadViewMode; onChange: (view: LeadViewMode) => void }) {
+/** List, Kanban board, follow-up calendar, and Reports for managers. */
+export default function LeadViewTabs({ value, onChange, reports }: { value: LeadViewMode; onChange: (view: LeadViewMode) => void; reports: boolean }) {
   return (
     <div role="tablist" aria-label="View" className="flex gap-1 rounded-lg bg-canvas p-1">
-      {VIEWS.map(({ value: key, label, icon: Icon }) => (
+      {VIEWS.filter((view) => reports || view.value !== "reports").map(({ value: key, label, icon: Icon }) => (
         <button
           key={key}
           type="button"

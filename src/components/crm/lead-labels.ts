@@ -73,6 +73,10 @@ export const ACTIVITY_LABEL: Record<string, string> = {
   FOLLOW_UP_SET: "Follow-up planned",
   FOLLOW_UP_DONE: "Follow-up done",
   FOLLOW_UP_REMOVED: "Follow-up removed",
+  CONVERTED: "Became a customer",
+  FILE_ADDED: "Files added",
+  FILE_REMOVED: "File removed",
+  QUOTATION_ADDED: "Quotation made",
 };
 
 export const FOLLOW_UP_FILTERS: { value: "OVERDUE" | "TODAY" | "NONE"; label: string }[] = [

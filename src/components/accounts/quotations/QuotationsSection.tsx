@@ -15,6 +15,7 @@ import { useRecordView } from "../use-record-view.ts";
 import QuotationForm from "./QuotationForm.tsx";
 import QuotationStatusBadge from "./QuotationStatusBadge.tsx";
 import QuotationView from "./QuotationView.tsx";
+import { useQuotationFromLead } from "./use-quotation-from-lead.ts";
 
 const STATUSES: { value: QuotationStatus | ""; label: string }[] = [
   { value: "", label: "All quotations" },
@@ -24,7 +25,28 @@ const STATUSES: { value: QuotationStatus | ""; label: string }[] = [
 /** Accounts → Quotations. */
 export default function QuotationsSection({ api, settings, onInvoiceMade }: { api: AccountsApi; settings: AccountsSettings; onInvoiceMade: () => void }) {
   const [view, setView] = useRecordView("quotations");
+  const fromLead = useQuotationFromLead();
   const back = () => setView({ kind: "list" });
+  if (fromLead.prefill) {
+    const done = fromLead.clear;
+    return (
+      <QuotationForm
+        key={fromLead.prefill.leadId}
+        api={api}
+        settings={settings}
+        quotation={null}
+        fromLead={fromLead.prefill}
+        onBack={() => {
+          done();
+          back();
+        }}
+        onSaved={(quotation) => {
+          done();
+          setView({ kind: "open", id: quotation.id });
+        }}
+      />
+    );
+  }
   if (view.kind === "new") {
     return <QuotationForm api={api} settings={settings} quotation={null} onBack={back} onSaved={(quotation) => setView({ kind: "open", id: quotation.id })} />;
   }

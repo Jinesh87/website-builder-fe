@@ -137,6 +137,8 @@ export type QuotationInput = {
   validUntil: string | null;
   note: string | null;
   terms: string | null;
+  /** New quotations only: the CRM lead it is for. */
+  leadId?: string | null;
 };
 
 export type ExpenseInput = {
