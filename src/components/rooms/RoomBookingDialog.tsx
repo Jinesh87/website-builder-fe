@@ -11,6 +11,7 @@ import TextInput from "../ui/TextInput.tsx";
 import RoomBookingCharges from "./RoomBookingCharges.tsx";
 import RoomBookingEditDialog from "./RoomBookingEditDialog.tsx";
 import RoomNumbersDialog from "./RoomNumbersDialog.tsx";
+import RoomBookingWhatsApp from "./RoomBookingWhatsApp.tsx";
 import RoomBookingPayments from "./RoomBookingPayments.tsx";
 
 const day = (value: string) => new Date(`${value.slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -244,6 +245,7 @@ export default function RoomBookingDialog({
               </dl>
               <RoomBookingCharges booking={booking} />
               <RoomBookingPayments api={api} booking={booking} onChanged={onChanged} />
+              <RoomBookingWhatsApp booking={booking} />
               <dl className="divide-y divide-line">
                 <Row label="Booked">{when(booking.createdAt)}</Row>
                 {booking.checkedInAt && <Row label="Checked in">{when(booking.checkedInAt)}</Row>}

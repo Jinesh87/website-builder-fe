@@ -59,6 +59,9 @@ export const ROOMS_CSS = `
 .wb-rooms-card h3 { margin: 0 0 12px; font-family: var(--wb-font-heading); font-size: 1.25rem; }
 .wb-rooms-fields { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
 .wb-rooms-fields .is-wide { grid-column: 1 / -1; }
+.wb-rooms-wa { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.wb-rooms-wa input { width: auto !important; margin: 0; }
+.wb-rooms-wa[hidden] { display: none !important; }
 .wb-rooms-fields span small { font-weight: 400; color: var(--wb-muted); }
 .wb-rooms-sum { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 15px; }
 .wb-rooms-sum li { display: flex; justify-content: space-between; gap: 12px; }

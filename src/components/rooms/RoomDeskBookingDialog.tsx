@@ -43,6 +43,7 @@ export default function RoomDeskBookingDialog({ api, onCreated, onClose }: { api
   const [method, setMethod] = useState<HotelPaymentMethod>("CASH");
   const [plan, setPlan] = useState<PayPlan>("FULL");
   const [notify, setNotify] = useState(true);
+  const [whatsapp, setWhatsapp] = useState(true);
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -77,7 +78,7 @@ export default function RoomDeskBookingDialog({ api, onCreated, onClose }: { api
     }
     setBusy(true);
     try {
-      onCreated(await api.createBooking({ ...stay, lines, extraIds, code: code.trim() || null, guest: { ...guest, email: guest.email?.trim() || null }, payment, notifyGuest: notify }));
+      onCreated(await api.createBooking({ ...stay, lines, extraIds, code: code.trim() || null, guest: { ...guest, email: guest.email?.trim() || null, whatsappUpdates: whatsapp }, payment, notifyGuest: notify }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -151,6 +152,12 @@ export default function RoomDeskBookingDialog({ api, onCreated, onClose }: { api
           <input type="checkbox" checked={notify} onChange={(event) => setNotify(event.target.checked)} />
           Email the guest a confirmation (when an email is given)
         </label>
+        {availability?.whatsapp && (
+          <label className="flex items-center gap-2 text-sm text-ink">
+            <input type="checkbox" checked={whatsapp} onChange={(event) => setWhatsapp(event.target.checked)} />
+            Send the guest booking updates on WhatsApp (the guest agreed)
+          </label>
+        )}
       </div>
     </CommonModal>
   );

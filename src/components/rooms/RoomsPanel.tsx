@@ -9,14 +9,17 @@ import FormAlert from "../ui/FormAlert.tsx";
 import RoomBookingsList from "./RoomBookingsList.tsx";
 import RoomCalendarTab from "./RoomCalendarTab.tsx";
 import RoomPricesPanel from "./RoomPricesPanel.tsx";
+import RoomReportsTab from "./RoomReportsTab.tsx";
 import RoomSettingsCard from "./RoomSettingsCard.tsx";
 import RoomTypesList from "./RoomTypesList.tsx";
+import RoomWhatsApp from "./RoomWhatsApp.tsx";
 
-type Tab = "bookings" | "calendar" | "rooms" | "prices" | "settings" | "payments";
+type Tab = "bookings" | "calendar" | "reports" | "rooms" | "prices" | "settings" | "payments";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "bookings", label: "Bookings" },
   { id: "calendar", label: "Calendar" },
+  { id: "reports", label: "Reports" },
   { id: "rooms", label: "Room types" },
   { id: "prices", label: "Prices & offers" },
   { id: "settings", label: "Settings" },
@@ -71,11 +74,17 @@ export default function RoomsPanel({ website }: { website: WebsiteDetail }) {
 
       {tab === "bookings" && <RoomBookingsList api={api} rooms={overview.rooms} />}
       {tab === "calendar" && <RoomCalendarTab api={api} rooms={overview.rooms} />}
+      {tab === "reports" && <RoomReportsTab websiteId={website.id} api={api} />}
       {tab === "prices" && <RoomPricesPanel api={api} rooms={overview.rooms} />}
       {tab === "rooms" && (
         <RoomTypesList api={api} rooms={overview.rooms} clientId={website.clientId} websiteId={website.id} onChange={(rooms) => setOverview({ ...overview, rooms })} />
       )}
-      {tab === "settings" && <RoomSettingsCard api={api} settings={overview.settings} onSaved={(settings) => setOverview({ ...overview, settings })} />}
+      {tab === "settings" && (
+        <div className="space-y-6">
+          <RoomSettingsCard api={api} settings={overview.settings} onSaved={(settings) => setOverview({ ...overview, settings })} />
+          <RoomWhatsApp websiteId={website.id} onEnabled={(whatsappEnabled) => setOverview((current) => current && { ...current, settings: { ...current.settings, whatsappEnabled } })} />
+        </div>
+      )}
       {tab === "payments" && <ShopRazorpayPanel websiteId={website.id} />}
     </section>
   );

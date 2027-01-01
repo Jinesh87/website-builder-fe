@@ -237,11 +237,22 @@ ${ROOMS_QUOTE_JS}
         '<label class="wb-rooms-plan-opt"><input type="radio" name="wbRoomsPlan" value="FULL"'+(state.plan==="FULL"?" checked":"")+'><span><b>Pay the full '+inr(total)+' now</b><small>Nothing left to pay at the hotel</small></span></label>';
     }
     if(planEl) planEl.addEventListener("change",function(e){ if(e.target&&e.target.name==="wbRoomsPlan") state.plan=e.target.value==="FULL"?"FULL":"ADVANCE"; });
+    // When the hotel sends updates on WhatsApp, the details form gets a tick box (added here, so every design and imported form has it).
+    function whatsappBox(){
+      if(!guestForm) return;
+      var box=guestForm.querySelector('[name="whatsapp"]');
+      if(!state.data.whatsapp){ if(box&&box.closest(".wb-rooms-wa")) box.closest(".wb-rooms-wa").hidden=true; return; }
+      if(box){ var wrap=box.closest(".wb-rooms-wa"); if(wrap) wrap.hidden=false; return; }
+      var label=document.createElement("label"); label.className="wb-rooms-wa is-wide";
+      label.innerHTML='<input type="checkbox" name="whatsapp" checked> <span>Send me booking updates on WhatsApp</span>';
+      (guestForm.querySelector(".wb-rooms-fields")||guestForm).appendChild(label);
+    }
     function toGuest(){
       var problem=guestProblem();
       if(problem){ msg(problem,true); msgEl.scrollIntoView({ behavior:"smooth", block:"center" }); return; }
       msg(""); renderExtras(); fetchQuote();
       if(policyEl){ policyEl.hidden=!state.data.policy; policyEl.textContent=state.data.policy?"Booking policy: "+state.data.policy:""; }
+      whatsappBox();
       listEl.hidden=true; barEl.hidden=true; form.hidden=true; guestEl.hidden=false;
       guestEl.scrollIntoView({ behavior:"smooth", block:"start" });
     }
@@ -268,7 +279,7 @@ ${ROOMS_QUOTE_JS}
       var f=new FormData(guestForm), g=guests();
       var body={ checkIn:state.data.checkIn, checkOut:state.data.checkOut, adults:g.adults, children:g.children,
         lines:lines().map(function(l){ return { roomTypeId:l.room.id, occupancy:l.occupancy, rooms:l.rooms }; }),
-        guest:{ name:String(f.get("name")||""), phone:String(f.get("phone")||""), email:String(f.get("email")||""), address:String(f.get("address")||""), requests:String(f.get("requests")||"") },
+        guest:{ name:String(f.get("name")||""), phone:String(f.get("phone")||""), email:String(f.get("email")||""), address:String(f.get("address")||""), requests:String(f.get("requests")||""), whatsappUpdates:Boolean(state.data.whatsapp)&&f.get("whatsapp")==="on" },
         payPlan:payPlan(), extraIds:state.extras, code:state.code||null };
       setPaying(true); msg("");
       call(base,"POST","/bookings",body).then(function(r){

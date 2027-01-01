@@ -44,6 +44,8 @@ export type RoomSettings = {
   paymentMode: PaymentMode;
   /** Advance share in basis points: 3000 = 30%. */
   advanceBps: number;
+  /** Set on Settings → WhatsApp, not with the rest. */
+  whatsappEnabled: boolean;
 };
 
 export type RoomPayment = {
@@ -123,6 +125,9 @@ export type RoomBooking = {
   cancelReason: string | null;
   refundPaise: number | null;
   staffNote: string | null;
+  /** The guest agreed to updates on WhatsApp, and the updates sent so far. */
+  whatsappUpdates: boolean;
+  whatsappMessages: { id: string; kind: string; status: "SENT" | "DELIVERED" | "READ" | "FAILED"; error: string | null; sentAt: string }[];
   createdAt: string;
 };
 
@@ -136,7 +141,7 @@ export type TodayCounts = { date: string; arrivals: number; departures: number; 
 export type PriceChoices = { extraIds?: string[]; code?: string | null };
 export type LineInput = { roomTypeId: string; occupancy: Occupancy; rooms: number };
 export type StayInput = { checkIn: string; checkOut: string; adults: number; children: number };
-export type DeskGuest = { name: string; phone: string; email?: string | null; address?: string | null; requests?: string | null };
+export type DeskGuest = { name: string; phone: string; email?: string | null; address?: string | null; requests?: string | null; whatsappUpdates?: boolean };
 export type DeskPayment =
   | { mode: "DESK"; amountPaise: number; method: HotelPaymentMethod; note?: string | null }
   | { mode: "LINK"; plan: PayPlan }
@@ -155,7 +160,7 @@ export type DeskRoom = {
   stayPaise: { SINGLE: number; DOUBLE: number } | null;
 };
 export type GuestExtra = { id: string; name: string; description: string | null; pricePaise: number; per: ExtraUnit; optional: boolean };
-export type DeskAvailability = { checkIn: string; checkOut: string; nights: number; taxBps: number; advanceBps: number; rooms: DeskRoom[]; extras: GuestExtra[] };
+export type DeskAvailability = { checkIn: string; checkOut: string; nights: number; taxBps: number; advanceBps: number; rooms: DeskRoom[]; extras: GuestExtra[]; whatsapp: boolean };
 
 export type CalendarNight = { booked: number; held: number; blocked: number; free: number };
 export type RoomCalendar = {

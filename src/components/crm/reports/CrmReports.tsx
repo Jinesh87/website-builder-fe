@@ -6,23 +6,12 @@ import { errorMessage } from "../../../api/http.ts";
 import FormAlert from "../../ui/FormAlert.tsx";
 import SelectInput from "../../ui/SelectInput.tsx";
 import { SOURCE_LABEL, STAGE_META } from "../lead-labels.ts";
-import { BarList, ReportCard, StatTile } from "./ReportBits.tsx";
+import { BarList, ReportCard, StatTile } from "../../reports/ReportBits.tsx";
 import LeadTrend from "./LeadTrend.tsx";
+import ReportRangePicker from "../../reports/ReportRangePicker.tsx";
+import { indiaDate, rangeQuery } from "../../reports/report-range.ts";
 
-const RANGES = [
-  { value: "7", label: "Last 7 days" },
-  { value: "30", label: "Last 30 days" },
-  { value: "90", label: "Last 3 months" },
-  { value: "365", label: "Last 12 months" },
-  { value: "custom", label: "Pick dates" },
-];
 const ALL = "ALL";
-const INPUT = "h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink";
-
-/** "YYYY-MM-DD" in India, `days` ago. */
-function indiaDate(daysAgo = 0): string {
-  return new Date(Date.now() + 5.5 * 3600_000 - daysAgo * 86_400_000).toISOString().slice(0, 10);
-}
 
 /** Managers and the owner: how leads are doing over the chosen days. */
 export default function CrmReports({ meta }: { meta: CrmMeta }) {
@@ -34,7 +23,7 @@ export default function CrmReports({ meta }: { meta: CrmMeta }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const query = range === "custom" ? { from, to } : { from: indiaDate(Number(range) - 1), to: indiaDate() };
+    const query = rangeQuery(range, from, to);
     let live = true;
     crmExtrasApi
       .report({ ...query, websiteId: websiteId === ALL ? undefined : websiteId })
@@ -49,21 +38,7 @@ export default function CrmReports({ meta }: { meta: CrmMeta }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <div className="w-44">
-          <SelectInput label="Leads that came in" value={range} onChange={setRange} options={RANGES} />
-        </div>
-        {range === "custom" && (
-          <>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
-              From
-              <input type="date" className={INPUT} value={from} max={to} onChange={(event) => event.target.value && setFrom(event.target.value)} />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
-              To
-              <input type="date" className={INPUT} value={to} min={from} max={indiaDate()} onChange={(event) => event.target.value && setTo(event.target.value)} />
-            </label>
-          </>
-        )}
+        <ReportRangePicker label="Leads that came in" range={range} from={from} to={to} onRange={setRange} onFrom={setFrom} onTo={setTo} />
         {meta.websites.length > 1 && (
           <div className="w-52">
             <SelectInput label="Website" value={websiteId} onChange={setWebsiteId} options={[{ value: ALL, label: "All websites" }, ...meta.websites.map((site) => ({ value: site.id, label: site.name }))]} />
